@@ -463,12 +463,15 @@
       } catch { return { ...defaultState }; }
     }
     function saveLocalState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ eas: state.eas, logs: state.logs })); } catch {} }
+    // Hanya key lama (JWT, diawali eyJ) yang dikirim sebagai Bearer
+    function authHeader(key) { return key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}; }
     function getApiConfig() {
       try {
         const c = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
         if (!c.url || !c.key) return null;
         const clean = String(c.url).trim().replace(/\/+$/, '');
-        return { url: clean, baseUrl: clean.replace(/\/rest\/v1\/.*$/, ''), key: String(c.key).trim() };
+        const baseUrl = clean.replace(/\/rest\/v1(\/.*)?$/, '');
+        return { url: `${baseUrl}/rest/v1/ea_control`, baseUrl, key: String(c.key).trim() };
       } catch { return null; }
     }
     function addLog(msg) { state.logs.unshift({ time: nowTime(), msg }); if (state.logs.length > 40) state.logs.pop(); saveLocalState(); }
@@ -481,7 +484,7 @@
 
     async function fetchTelemetry(api) {
       try {
-        const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=*&order=closed_at.asc&limit=5000`, { headers: { apikey: api.key, Authorization: `Bearer ${api.key}` } });
+        const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=*&order=closed_at.asc&limit=5000`, { headers: { apikey: api.key, ...authHeader(api.key) } });
         if (res.ok) { const rows = await res.json(); if (Array.isArray(rows)) { state.rows = rows; state.telemetryLive = rows.length > 0; } }
       } catch {}
     }
@@ -491,7 +494,7 @@
       if (!api) { state.connected = false; render(); return; }
       if (isSaving) return;
       try {
-        const res = await fetch(`${api.url}?select=*&order=id.asc`, { headers: { apikey: api.key, Authorization: `Bearer ${api.key}` } });
+        const res = await fetch(`${api.url}?select=*&order=id.asc`, { headers: { apikey: api.key, ...authHeader(api.key) } });
         if (!res.ok) throw new Error(`GET ${res.status}`);
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length) {
@@ -519,7 +522,7 @@
       try {
         const res = await fetch(`${api.url}?id=eq.${encodeURIComponent(id)}`, {
           method: 'PATCH',
-          headers: { apikey: api.key, Authorization: `Bearer ${api.key}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          headers: { apikey: api.key, ...authHeader(api.key), 'Content-Type': 'application/json', Prefer: 'return=representation' },
           body: JSON.stringify({ ...fields, updated_at: new Date().toISOString() })
         });
         if (!res.ok) throw new Error(`PATCH ${res.status}`);
