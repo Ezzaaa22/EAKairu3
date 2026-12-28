@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f4f6fb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>EA Portal • Control & Portfolio</title>
+  <title>Portal Robot</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
@@ -151,36 +151,36 @@
     <!-- Sidebar Kiri -->
     <aside class="hidden md:flex md:flex-col md:w-20 lg:w-60 shrink-0 ui-card rounded-none border-y-0 border-l-0 sticky top-0 h-screen z-30">
       <div class="px-5 py-5 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 text-sm">EA</div>
+        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 text-sm">🤖</div>
         <div class="hidden lg:block min-w-0">
-          <p class="text-[15px] font-bold tracking-tight leading-tight truncate">EA Portal</p>
-          <p class="text-[11px] text-muted truncate">Control & Portfolio</p>
+          <p class="text-[15px] font-bold tracking-tight leading-tight truncate">Portal Robot</p>
+          <p class="text-[11px] text-muted truncate">Kontrol dan Portofolio</p>
         </div>
       </div>
 
       <nav class="flex-1 px-3 space-y-1 text-sm">
         <button data-page="overview" onclick="switchPage('overview')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-          <span class="hidden lg:inline">Overview</span>
+          <span class="hidden lg:inline">Ringkasan</span>
         </button>
         <button data-page="control" onclick="switchPage('control')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-          <span class="hidden lg:inline">Control Hub</span>
+          <span class="hidden lg:inline">Pusat Kontrol</span>
         </button>
         <button data-page="performance" onclick="switchPage('performance')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
-          <span class="hidden lg:inline">Performance</span>
+          <span class="hidden lg:inline">Kinerja</span>
         </button>
         <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-          <span class="hidden lg:inline">Calendar</span>
+          <span class="hidden lg:inline">Kalender</span>
         </button>
       </nav>
 
       <!-- Toggle Night / Light Mode -->
       <div class="p-4 border-t flex items-center justify-between gap-2" style="border-color: var(--border-soft);">
-        <span id="sidebar-theme-label" class="hidden lg:inline text-xs font-medium text-muted">Light Mode</span>
-        <label class="theme-switch" title="Ganti Night / Light Mode">
+        <span id="sidebar-theme-label" class="hidden lg:inline text-xs font-medium text-muted">Mode Terang</span>
+        <label class="theme-switch" title="Ganti mode terang atau gelap">
           <input id="theme-toggle" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
           <span class="theme-track">
             <span id="theme-thumb" class="theme-thumb">☀️</span>
@@ -193,28 +193,28 @@
     <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
       <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3.5 flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <h1 id="page-title" class="text-lg font-bold tracking-tight truncate">Overview</h1>
+          <h1 id="page-title" class="text-lg font-bold tracking-tight truncate">Ringkasan</h1>
           <div class="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
             <span class="inline-flex items-center gap-1.5">
               <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
               <span id="heartbeat-text" class="truncate">Menunggu API</span>
             </span>
-            <span class="text-muted">•</span>
+            
             <span id="ea-server-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/15 text-muted">
               <span id="ea-server-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-              <span id="ea-server-text">EA Server Disconnected</span>
+              <span id="ea-server-text">Robot terputus</span>
             </span>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <label class="md:hidden theme-switch" title="Ganti Night / Light Mode">
+          <label class="md:hidden theme-switch" title="Ganti mode terang atau gelap">
             <input id="theme-toggle-mobile" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
             <span class="theme-track">
               <span class="theme-thumb">🌓</span>
             </span>
           </label>
           <button onclick="openSettingsModal()" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-lg text-xs font-medium transition">
-            API Setting
+            Pengaturan Koneksi
           </button>
         </div>
       </header>
@@ -226,23 +226,23 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-5 ui-card p-4 grid grid-cols-2 kpi-split">
               <div class="p-3 border-r border-b min-w-0">
-                <p class="text-xs text-muted">Balance Akun</p>
+                <p class="text-xs text-muted">Saldo Akun</p>
                 <p id="ov-balance" class="text-lg sm:text-xl font-bold mt-1.5 truncate">-</p>
-                <p id="ov-hb" class="text-[11px] text-muted mt-1 truncate">Menunggu EA</p>
+                <p id="ov-hb" class="text-[11px] text-muted mt-1 truncate">Menunggu robot</p>
               </div>
               <div class="p-3 border-b min-w-0">
-                <p class="text-xs text-muted">Net Profit (incl. costs)</p>
+                <p class="text-xs text-muted">Laba Bersih</p>
                 <p id="ov-net-profit" class="text-xl sm:text-2xl font-bold mt-1.5 truncate">$0.00</p>
-                <p id="ov-trade-count" class="text-[11px] text-muted mt-1 truncate">0 trade tercatat</p>
-                <p id="ov-cost-meta" class="text-[10px] text-muted mt-0.5 truncate">C $0.00 • S $0.00 • F $0.00</p>
+                <p id="ov-trade-count" class="text-[11px] text-muted mt-1 truncate">0 transaksi tercatat</p>
+                <p id="ov-cost-meta" class="text-[10px] text-muted mt-0.5 whitespace-pre-line">Komisi $0.00</p>
               </div>
               <div class="p-3 border-r min-w-0">
-                <p class="text-xs text-muted">EA Berjalan</p>
+                <p class="text-xs text-muted">Robot Berjalan</p>
                 <p id="ov-active" class="text-xl sm:text-2xl font-bold mt-1.5 truncate">0 / 0</p>
-                <p id="ov-sync" class="text-[11px] text-muted mt-1 truncate">Belum sync</p>
+                <p id="ov-sync" class="text-[11px] text-muted mt-1 truncate">Belum diperbarui</p>
               </div>
               <div class="p-3 min-w-0">
-                <p class="text-xs text-muted">Max Drawdown</p>
+                <p class="text-xs text-muted">Penurunan Maksimum</p>
                 <p id="ov-dd" class="text-xl sm:text-2xl font-bold text-blue-600 mt-1.5 truncate">-</p>
                 <p id="ov-source" class="text-[11px] text-muted mt-1 truncate">Menunggu deposit</p>
               </div>
@@ -251,14 +251,14 @@
             <div class="lg:col-span-7 ui-card p-5 flex flex-col justify-between">
               <div class="flex items-center justify-between mb-3">
                 <div>
-                  <h2 class="text-sm font-bold">Heatmap Profit Harian</h2>
-                  <p id="heatmap-sub" class="text-xs text-muted">Gradasi distribusi kuantil (net PnL) • kotak 1:1</p>
+                  <h2 class="text-sm font-bold">Peta Laba Harian</h2>
+                  <p id="heatmap-sub" class="text-xs text-muted">Warna lebih pekat menandakan laba atau rugi lebih besar</p>
                 </div>
-                <button onclick="switchPage('calendar')" class="text-xs font-medium text-blue-600 hover:underline">Calendar →</button>
+                <button onclick="switchPage('calendar')" class="text-xs font-medium text-blue-600 hover:underline">Lihat Kalender</button>
               </div>
               <div id="overview-heatmap" class="grid grid-cols-7 sm:grid-cols-14 gap-1.5"></div>
               <div class="flex items-center justify-between text-[11px] text-muted mt-3 pt-2 border-t" style="border-color: var(--border-soft);">
-                <span>Loss kuat</span>
+                <span>Rugi besar</span>
                 <div class="flex items-center gap-1">
                   <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(244,63,94,0.85);"></span>
                   <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(244,63,94,0.38);"></span>
@@ -267,42 +267,42 @@
                   <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,0.65);"></span>
                   <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,1);"></span>
                 </div>
-                <span>Profit kuat</span>
+                <span>Laba besar</span>
               </div>
             </div>
           </div>
 
           <!-- Baris Metrik Kuantitatif -->
           <div class="ui-card kpi-metrics-bar grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0">
-            <div class="p-3.5"><p class="text-[11px] text-muted">Win Rate</p><p id="ov-winrate" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Profit Factor</p><p id="ov-pf" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Avg Holding</p><p id="ov-holding" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Avg R:R</p><p id="ov-rr" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Sharpe Ratio</p><p id="ov-sharpe" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Avg SL / TP</p><p id="ov-sltp" class="text-base font-bold mt-1">-</p></div>
+            <div class="p-3.5"><p class="text-[11px] text-muted">Persentase Menang</p><p id="ov-winrate" class="text-base font-bold mt-1">-</p></div>
+            <div class="p-3.5"><p class="text-[11px] text-muted">Faktor Laba</p><p id="ov-pf" class="text-base font-bold mt-1">-</p></div>
+            <div class="p-3.5"><p class="text-[11px] text-muted">Rata-rata Durasi</p><p id="ov-holding" class="text-base font-bold mt-1">-</p></div>
+            <div class="p-3.5"><p class="text-[11px] text-muted">Rasio Imbal Risiko</p><p id="ov-rr" class="text-base font-bold mt-1">-</p></div>
+            <div class="p-3.5"><p class="text-[11px] text-muted">Rasio Sharpe</p><p id="ov-sharpe" class="text-base font-bold mt-1">-</p></div>
+            <div class="p-3.5"><p class="text-[11px] text-muted">Rata-rata Stop Loss dan Take Profit</p><p id="ov-sltp" class="text-base font-bold mt-1">-</p></div>
           </div>
 
           <div class="ui-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h2 class="text-sm font-bold">Balance Growth</h2>
-                <p class="text-xs text-muted">Deposit + close trade (profit + commission + swap + fee)</p>
+                <h2 class="text-sm font-bold">Pertumbuhan Saldo</h2>
+                <p class="text-xs text-muted">Gabungan deposit dan transaksi tertutup, sudah termasuk komisi, swap, dan biaya</p>
               </div>
               <div class="flex items-center gap-2 text-xs font-medium">
                 <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
-                <span>Balance</span>
+                <span>Saldo</span>
               </div>
             </div>
             <div id="ov-chart-empty" class="h-64 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--border-soft);">
-              Belum ada histori deposit atau trade dari MT5.
+              Belum ada riwayat deposit atau transaksi dari MetaTrader 5.
             </div>
             <div id="ov-chart-wrap" class="hidden h-64 w-full"><canvas id="overviewBalanceChart"></canvas></div>
           </div>
 
           <div class="ui-card p-5">
             <div class="flex items-center justify-between mb-3">
-              <h2 class="text-sm font-bold">Portofolio EA & Simbol Ticker</h2>
-              <button onclick="switchPage('control')" class="text-xs font-medium text-blue-600 hover:underline">Kelola EA →</button>
+              <h2 class="text-sm font-bold">Portofolio Robot</h2>
+              <button onclick="switchPage('control')" class="text-xs font-medium text-blue-600 hover:underline">Kelola Robot</button>
             </div>
             <div id="overview-ea-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
           </div>
@@ -311,15 +311,15 @@
         <!-- CONTROL HUB -->
         <section id="page-control" class="hidden space-y-4">
           <div class="grid grid-cols-2 gap-3">
-            <div class="ui-card p-4"><p class="text-xs text-muted">Balance (EA)</p><p id="total-equity" class="text-xl font-bold mt-1">-</p><p id="heartbeat-age" class="text-xs text-muted mt-0.5">Belum ada heartbeat</p></div>
-            <div class="ui-card p-4"><p class="text-xs text-muted">EA Aktif</p><p id="active-ea-count" class="text-xl font-bold mt-1">0 / 0</p><p id="last-sync" class="text-xs text-muted mt-0.5">Belum sync</p></div>
+            <div class="ui-card p-4"><p class="text-xs text-muted">Saldo Akun</p><p id="total-equity" class="text-xl font-bold mt-1">-</p><p id="heartbeat-age" class="text-xs text-muted mt-0.5">Belum ada sinyal robot</p></div>
+            <div class="ui-card p-4"><p class="text-xs text-muted">Robot Aktif</p><p id="active-ea-count" class="text-xl font-bold mt-1">0 / 0</p><p id="last-sync" class="text-xs text-muted mt-0.5">Belum diperbarui</p></div>
           </div>
           <div class="space-y-3" id="ea-list"></div>
-          <button onclick="openEmergencyModal()" class="w-full py-3.5 rounded-xl bg-red-600/10 hover:bg-red-600/20 border border-red-500/40 text-red-600 font-semibold text-sm transition">Emergency Close All Positions</button>
+          <button onclick="openEmergencyModal()" class="w-full py-3.5 rounded-xl bg-red-600/10 hover:bg-red-600/20 border border-red-500/40 text-red-600 font-semibold text-sm transition">Tutup Semua Posisi Darurat</button>
           <div class="ui-card overflow-hidden">
             <div class="flex border-b text-xs font-medium" style="border-color: var(--border-soft);">
-              <button id="tab-log" onclick="switchTab('log')" class="flex-1 py-2.5 bg-blue-600 text-white">Log Perintah</button>
-              <button id="tab-json" onclick="switchTab('json')" class="flex-1 py-2.5 text-muted hover:text-current">JSON Payload (MT5)</button>
+              <button id="tab-log" onclick="switchTab('log')" class="flex-1 py-2.5 bg-blue-600 text-white">Riwayat Perintah</button>
+              <button id="tab-json" onclick="switchTab('json')" class="flex-1 py-2.5 text-muted hover:text-current">Data Kontrol</button>
             </div>
             <div id="panel-log" class="p-3 max-h-44 overflow-y-auto space-y-1.5 text-xs font-mono"></div>
             <pre id="panel-json" class="hidden p-3 max-h-44 overflow-y-auto text-[11px] font-mono text-blue-600 ui-subtle border-0 rounded-none"></pre>
@@ -331,22 +331,22 @@
           <div class="ui-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h2 class="text-sm font-bold">Balance per Pair (Net)</h2>
-                <p id="perf-mode-note" class="text-xs text-muted mt-0.5">Menunggu histori deposit & trade dari MT5.</p>
+                <h2 class="text-sm font-bold">Laba Bersih per Pasangan</h2>
+                <p id="perf-mode-note" class="text-xs text-muted mt-0.5">Menunggu riwayat deposit dan transaksi dari MetaTrader 5.</p>
               </div>
               <div id="pair-legend" class="flex flex-wrap items-center gap-3.5 text-xs"></div>
             </div>
-            <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--border-soft);">Belum ada histori trade per pair dari MT5.</div>
+            <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--border-soft);">Belum ada riwayat transaksi per pasangan dari MetaTrader 5.</div>
             <div id="pair-chart-wrap" class="hidden h-72 w-full"><canvas id="pairBalanceChart"></canvas></div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="ui-card p-5">
-              <h2 class="text-sm font-bold mb-3">Kontribusi Net Profit per EA</h2>
+              <h2 class="text-sm font-bold mb-3">Kontribusi Laba per Robot</h2>
               <div id="ea-growth-list" class="space-y-3"></div>
             </div>
             <div class="ui-card p-5">
-              <h2 class="text-sm font-bold mb-3">Kontribusi PnL per Pair (%)</h2>
+              <h2 class="text-sm font-bold mb-3">Kontribusi Laba per Pasangan</h2>
               <div id="pair-contribution-list" class="space-y-3"></div>
             </div>
           </div>
@@ -362,7 +362,7 @@
                 <button onclick="changeMonth(1)" class="ui-subtle px-3 py-1.5 rounded-lg text-xs font-medium">→</button>
               </div>
             </div>
-            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-muted mb-2"><div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div></div>
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-muted mb-2"><div>Minggu</div><div>Senin</div><div>Selasa</div><div>Rabu</div><div>Kamis</div><div>Jumat</div><div>Sabtu</div></div>
             <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
           </div>
         </section>
@@ -372,17 +372,17 @@
 
   <!-- Mobile Nav -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 ui-card rounded-none border-x-0 border-b-0 grid grid-cols-4 px-2 py-1.5">
-    <button data-page="overview" onclick="switchPage('overview')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Home</button>
-    <button data-page="control" onclick="switchPage('control')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Control</button>
-    <button data-page="performance" onclick="switchPage('performance')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Growth</button>
-    <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Calendar</button>
+    <button data-page="overview" onclick="switchPage('overview')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Ringkasan</button>
+    <button data-page="control" onclick="switchPage('control')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Kontrol</button>
+    <button data-page="performance" onclick="switchPage('performance')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Kinerja</button>
+    <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Kalender</button>
   </nav>
 
   <!-- Modals & Toast -->
   <div id="emergency-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="ui-card p-5 w-full max-w-sm">
-      <h2 class="text-base font-bold">Konfirmasi Close All?</h2>
-      <p class="text-xs text-muted mt-1.5">Mengirim sinyal <code class="text-red-600">force_close: true</code> ke semua EA.</p>
+      <h2 class="text-base font-bold">Tutup semua posisi?</h2>
+      <p class="text-xs text-muted mt-1.5">Semua robot akan diminta menutup posisinya dan berhenti.</p>
       <div class="flex gap-2 mt-5">
         <button onclick="closeEmergencyModal()" class="flex-1 ui-subtle py-2.5 rounded-xl text-sm font-medium">Batal</button>
         <button onclick="confirmEmergencyClose()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold">Ya, Tutup Semua</button>
@@ -392,12 +392,12 @@
 
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="ui-card p-5 w-full max-w-sm space-y-3">
-      <h2 class="text-base font-bold">Pengaturan Endpoint API</h2>
-      <div><label class="block text-[11px] text-muted mb-1">API Endpoint URL</label><input id="api-url" type="text" class="w-full ui-subtle px-3 py-2 rounded-lg text-xs" /></div>
-      <div><label class="block text-[11px] text-muted mb-1">API Key / Anon Key</label><input id="api-key" type="password" class="w-full ui-subtle px-3 py-2 rounded-lg text-xs" /></div>
+      <h2 class="text-base font-bold">Pengaturan Koneksi</h2>
+      <div><label class="block text-[11px] text-muted mb-1">Alamat Supabase</label><input id="api-url" type="text" class="w-full ui-subtle px-3 py-2 rounded-lg text-xs" /></div>
+      <div><label class="block text-[11px] text-muted mb-1">Kunci Publik Supabase</label><input id="api-key" type="password" class="w-full ui-subtle px-3 py-2 rounded-lg text-xs" /></div>
       <div class="flex gap-2 pt-2">
         <button onclick="closeSettingsModal()" class="flex-1 ui-subtle py-2 rounded-xl text-xs font-medium">Tutup</button>
-        <button onclick="saveApiSettings()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan & Tes</button>
+        <button onclick="saveApiSettings()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan dan Uji</button>
       </div>
     </div>
   </div>
@@ -409,14 +409,14 @@
     const API_KEY_STORAGE = 'ea_control_hub_api_v1';
     const THEME_STORAGE = 'ea_control_hub_theme_v1';
     const PAIR_COLORS = ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
-    const pageTitles = { overview: 'Overview', control: 'Control Hub', performance: 'Performance', calendar: 'Calendar' };
+    const pageTitles = { overview: 'Ringkasan', control: 'Pusat Kontrol', performance: 'Kinerja', calendar: 'Kalender' };
 
     const defaultState = {
       eas: [
         { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, floating: null, last_heartbeat: null },
         { id: 'ea_uj_gotobi', name: 'Gotobi Time Breakout', pair: 'USDJPY • M15', is_paused: false, risk_percent: 0.5, max_spread: 20, force_close: false, equity: null, floating: null, last_heartbeat: null }
       ],
-      logs: [{ time: nowTime(), msg: 'Portal siap. Isi API Setting untuk hubungkan ke Supabase.' }],
+      logs: [{ time: nowTime(), msg: 'Portal siap. Isi Pengaturan Koneksi untuk menghubungkan Supabase.' }],
       connected: false, lastError: null, rows: [], telemetryLive: false
     };
 
@@ -425,7 +425,7 @@
     let state = loadState(), isSaving = false;
 
     function nowTime() { return new Date().toLocaleTimeString('id-ID', { hour12: false }); }
-    function formatDateLabel(iso) { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }); }
+    function formatDateLabel(iso) { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long' }); }
     function tradeNetPnl(r) {
       return Number(r.profit || 0) + Number(r.commission || 0) + Number(r.swap || 0) + Number(r.fee || 0);
     }
@@ -439,7 +439,7 @@
       const thumb = document.getElementById('theme-thumb'), label = document.getElementById('sidebar-theme-label');
       if (t1) t1.checked = isDark; if (t2) t2.checked = isDark;
       if (thumb) thumb.textContent = isDark ? '🌙' : '☀️';
-      if (label) label.textContent = isDark ? 'Night Mode' : 'Light Mode';
+      if (label) label.textContent = isDark ? 'Mode Gelap' : 'Mode Terang';
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0b1120' : '#f4f6fb');
       lastOvSig = ''; lastPairSig = ''; render();
     }
@@ -447,7 +447,7 @@
 
     function switchPage(page) {
       currentPage = page;
-      document.getElementById('page-title').textContent = pageTitles[page] || 'EA Portal';
+      document.getElementById('page-title').textContent = pageTitles[page] || 'Portal Robot';
       ['overview', 'control', 'performance', 'calendar'].forEach(p => document.getElementById(`page-${p}`).classList.toggle('hidden', p !== page));
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.page === page));
       const m = computeMetrics();
@@ -522,17 +522,17 @@
             last_heartbeat: r.last_heartbeat || null
           }));
           state.connected = true; state.lastError = null; saveLocalState();
-          const t = `Sync ${nowTime()}`;
+          const t = `Diperbarui ${nowTime()}`;
           document.getElementById('last-sync').textContent = t; document.getElementById('ov-sync').textContent = t;
         }
         await fetchTelemetry(api, !silent);
-      } catch (e) { state.connected = false; state.lastError = e.message; if (!silent) addLog(`Sync gagal: ${e.message}`); }
+      } catch (e) { state.connected = false; state.lastError = e.message; if (!silent) addLog(`Gagal memperbarui. Kode ${e.message}`); }
       render();
     }
 
     async function patchRemoteEA(id, fields) {
       const api = getApiConfig();
-      if (!api) { showToast('Tersimpan lokal', false); return false; }
+      if (!api) { showToast('Tersimpan di perangkat ini', false); return false; }
       isSaving = true;
       try {
         const res = await fetch(`${api.url}?id=eq.${encodeURIComponent(id)}`, {
@@ -549,8 +549,8 @@
     async function togglePause(id) {
       const ea = state.eas.find(x => x.id === id); if (!ea) return;
       ea.is_paused = !ea.is_paused; ea.force_close = false;
-      addLog(`${ea.name} → ${ea.is_paused ? 'PAUSED' : 'RESUMED'}`); render();
-      if (await patchRemoteEA(id, { is_paused: ea.is_paused, force_close: false })) showToast(`${ea.name}: ${ea.is_paused ? 'Dijeda' : 'Aktif'}`);
+      addLog(`${ea.name} ${ea.is_paused ? 'dijeda' : 'dilanjutkan'}`); render();
+      if (await patchRemoteEA(id, { is_paused: ea.is_paused, force_close: false })) showToast(`${ea.name} ${ea.is_paused ? 'dijeda' : 'aktif'}`);
     }
     function updateRisk(id, val) {
       const ea = state.eas.find(x => x.id === id); if (!ea) return;
@@ -561,16 +561,16 @@
     async function saveEaSettings(id) {
       const ea = state.eas.find(x => x.id === id); if (!ea) return;
       const sp = document.getElementById(`spread-${id}`); if (sp) ea.max_spread = parseInt(sp.value || ea.max_spread, 10);
-      addLog(`Simpan ${ea.name}`); render();
-      if (await patchRemoteEA(id, { risk_percent: ea.risk_percent, max_spread: ea.max_spread })) showToast(`Setting ${ea.name} tersimpan`);
+      addLog(`Menyimpan pengaturan ${ea.name}`); render();
+      if (await patchRemoteEA(id, { risk_percent: ea.risk_percent, max_spread: ea.max_spread })) showToast(`Pengaturan ${ea.name} tersimpan`);
     }
     function openEmergencyModal() { document.getElementById('emergency-modal').classList.remove('hidden'); }
     function closeEmergencyModal() { document.getElementById('emergency-modal').classList.add('hidden'); }
     async function confirmEmergencyClose() {
       closeEmergencyModal(); state.eas.forEach(ea => { ea.is_paused = true; ea.force_close = true; });
-      addLog('EMERGENCY: force_close=true'); render();
+      addLog('Perintah darurat untuk menutup semua posisi'); render();
       const ok = await Promise.all(state.eas.map(ea => patchRemoteEA(ea.id, { is_paused: true, force_close: true })));
-      if (ok.every(Boolean)) showToast('Sinyal Close All terkirim');
+      if (ok.every(Boolean)) showToast('Perintah tutup semua posisi terkirim');
     }
     function openSettingsModal() {
       const api = getApiConfig() || {};
@@ -583,7 +583,7 @@
       localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ url, key })); closeSettingsModal();
       if (!url || !key) { state.connected = false; render(); return; }
       await fetchRemoteEAs(false);
-      showToast(state.connected ? 'Terhubung ke Supabase' : 'Cek URL / anon key', !state.connected);
+      showToast(state.connected ? 'Terhubung ke Supabase' : 'Periksa alamat dan kunci Supabase', !state.connected);
     }
     function switchTab(tab) {
       const isLog = tab === 'log';
@@ -596,12 +596,16 @@
       document.getElementById('panel-json').textContent = JSON.stringify({ updated_at: new Date().toISOString(), connected_to_supabase: state.connected, controls: state.eas }, null, 2);
     }
     function formatHeartbeatAge(iso) {
-      if (!iso) return 'Belum ada heartbeat';
+      if (!iso) return 'Belum ada sinyal robot';
       const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-      return s < 60 ? `Heartbeat ${s}s lalu` : `Heartbeat ${Math.floor(s / 60)}m lalu`;
+      return s < 60 ? `Aktif ${s} detik lalu` : `Aktif ${Math.floor(s / 60)} menit lalu`;
+    }
+    function money(v) { return `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`; }
+    function pairLabel(p) {
+      return String(p || '').replace(/\s*•\s*/, ' ').replace(/\bM(\d+)\b/, '$1 menit').replace(/\bH(\d+)\b/, '$1 jam');
     }
     function tickerBadge(pairStr) {
-      const t = (pairStr || 'SYM').split('•')[0].trim().toUpperCase();
+      const t = (pairStr || 'SYM').split(/[•\s]+/)[0].trim().toUpperCase();
       const m = { XAUUSD: { bg: 'bg-amber-500/15 text-amber-600 border-amber-500/30', icon: 'Au' }, USDJPY: { bg: 'bg-blue-500/15 text-blue-600 border-blue-500/30', icon: '¥' } };
       return { ticker: t, ...(m[t] || { bg: 'bg-slate-500/15 text-slate-600 border-slate-500/30', icon: t.slice(0, 2) }) };
     }
@@ -612,7 +616,7 @@
     function formatDuration(ms) {
       if (!Number.isFinite(ms) || ms <= 0) return '-';
       const mins = Math.floor(ms / 60000), hrs = Math.floor(mins / 60), days = Math.floor(hrs / 24);
-      return days > 0 ? `${days}h ${hrs % 24}j` : (hrs > 0 ? `${hrs}j ${mins % 60}m` : `${mins}m`);
+      return days > 0 ? `${days} hari ${hrs % 24} jam` : (hrs > 0 ? `${hrs} jam ${mins % 60} menit` : `${mins} menit`);
     }
     function quantile(sortedVals, q) {
       if (!sortedVals.length) return 0;
@@ -669,7 +673,7 @@
       const avgHolding = holdingMsList.length ? formatDuration(holdingMsList.reduce((a, b) => a + b, 0) / holdingMsList.length) : '-';
       const avgSl = slPipsList.length ? (slPipsList.reduce((a, b) => a + b, 0) / slPipsList.length).toFixed(1) : null;
       const avgTp = tpPipsList.length ? (tpPipsList.reduce((a, b) => a + b, 0) / tpPipsList.length).toFixed(1) : null;
-      const avgSlTp = (avgSl || avgTp) ? `${avgSl || '-'} / ${avgTp || '-'}p` : '-';
+      const avgSlTp = (avgSl || avgTp) ? `${avgSl || '-'} dan ${avgTp || '-'} pip` : '-';
 
       let balance = 0, peak = -Infinity, maxDdPct = 0;
       const labels = [], balanceSeries = [];
@@ -740,7 +744,7 @@
       if (!overviewChart) {
         overviewChart = new Chart(canvas, {
           type: 'line',
-          data: { labels: m.labels, datasets: [{ label: 'Balance', data: m.balanceSeries, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.12)', borderWidth: 2.2, fill: true, tension: 0.25, pointRadius: 0 }] },
+          data: { labels: m.labels, datasets: [{ label: 'Saldo', data: m.balanceSeries, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.12)', borderWidth: 2.2, fill: true, tension: 0.25, pointRadius: 0 }] },
           options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 8 } }, y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } } } }
         });
         lastOvSig = sig; return;
@@ -754,7 +758,7 @@
     function renderPerformance() {
       const m = computeMetrics();
       const emptyEl = document.getElementById('pair-chart-empty'), wrapEl = document.getElementById('pair-chart-wrap'), legendEl = document.getElementById('pair-legend'), noteEl = document.getElementById('perf-mode-note'), canvas = document.getElementById('pairBalanceChart');
-      noteEl.textContent = m.pairDatasets.length ? `${m.pairDatasets.length} pair digabung dalam satu grafik (net PnL) • ${m.trades.length} trade tertutup.` : 'Menunggu histori trade per pair dari MT5.';
+      noteEl.textContent = m.pairDatasets.length ? `Menampilkan ${m.pairDatasets.length} pasangan dari ${m.trades.length} transaksi tertutup.` : 'Menunggu riwayat transaksi per pasangan dari MetaTrader 5.';
       legendEl.innerHTML = m.pairDatasets.map(d => `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${d.color}"></span><span class="font-medium">${d.sym}</span></span>`).join('');
       if (!m.pairDatasets.length) { emptyEl.classList.remove('hidden'); wrapEl.classList.add('hidden'); if (pairChart) { pairChart.destroy(); pairChart = null; } lastPairSig = ''; }
       else {
@@ -782,14 +786,14 @@
       const pairEntries = Object.entries(m.byPair);
       const totalAbsPair = pairEntries.reduce((s, [, v]) => s + Math.abs(v), 0);
       if (!pairEntries.length) {
-        pairWrap.innerHTML = '<p class="text-xs text-muted">Belum ada kontribusi PnL per pair.</p>';
+        pairWrap.innerHTML = '<p class="text-xs text-muted">Belum ada kontribusi laba per pasangan.</p>';
       } else {
         const maxPairAbs = Math.max(1, ...pairEntries.map(([, v]) => Math.abs(v)));
         pairWrap.innerHTML = pairEntries.map(([sym, val], idx) => {
           const share = totalAbsPair > 0 ? (Math.abs(val) / totalAbsPair) * 100 : 0;
           const barPct = Math.min(100, Math.max(4, (Math.abs(val) / maxPairAbs) * 100));
           const color = PAIR_COLORS[idx % PAIR_COLORS.length];
-          return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${color}"></span><span class="font-semibold">${sym}</span></div><span class="font-bold ${val >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${val >= 0 ? '+' : '-'}$${Math.abs(val).toFixed(2)} (${share.toFixed(1)}%)</span></div><div class="w-full h-2 rounded-full ui-subtle overflow-hidden"><div class="h-full rounded-full" style="width:${barPct}%;background:${val >= 0 ? color : '#f43f5e'};"></div></div></div>`;
+          return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${color}"></span><span class="font-semibold">${sym}</span></div><span class="font-bold ${val >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${val >= 0 ? '+' : '-'}$${Math.abs(val).toFixed(2)} <span class="ml-3 text-muted">${share.toFixed(1)}%</span></span></div><div class="w-full h-2 rounded-full ui-subtle overflow-hidden"><div class="h-full rounded-full" style="width:${barPct}%;background:${val >= 0 ? color : '#f43f5e'};"></div></div></div>`;
         }).join('');
       }
     }
@@ -811,9 +815,9 @@
 
     function render() {
       const dot = document.getElementById('heartbeat-dot'), text = document.getElementById('heartbeat-text');
-      if (state.connected) { dot.className = 'inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse'; text.textContent = 'Supabase Connected • 4s'; }
-      else if (getApiConfig()) { dot.className = 'inline-block w-2 h-2 rounded-full bg-rose-500'; text.textContent = state.lastError || 'Offline'; }
-      else { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400'; text.textContent = 'Isi API Setting untuk sync'; }
+      if (state.connected) { dot.className = 'inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse'; text.textContent = 'Terhubung ke Supabase'; }
+      else if (getApiConfig()) { dot.className = 'inline-block w-2 h-2 rounded-full bg-rose-500'; text.textContent = state.lastError ? 'Koneksi gagal' : 'Tidak terhubung'; }
+      else { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400'; text.textContent = 'Isi Pengaturan Koneksi'; }
 
       const m = computeMetrics();
       let activeCount = 0, latestEquity = null, latestFloating = null, latestHb = null;
@@ -834,8 +838,8 @@
           latestHb = ea.last_heartbeat;
         }
         const t = tickerBadge(ea.pair);
-        ovCards.innerHTML += `<div class="ui-subtle rounded-xl p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div><div class="min-w-0"><p class="text-sm font-bold truncate">${ea.name}</p><p class="text-xs text-muted truncate">${ea.pair} • Risk ${Number(ea.risk_percent).toFixed(1)}%</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'}">${ea.is_paused ? 'PAUSED' : 'RUNNING'}</span></div>`;
-        if (!skipList) list.innerHTML += `<div class="ui-card p-4 space-y-3"><div class="flex items-start justify-between gap-3"><div class="flex items-center gap-2.5"><span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span><div><h3 class="text-sm font-bold">${ea.name}</h3><p class="text-xs text-muted">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}</p></div></div><button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ui-subtle">${ea.is_paused ? 'Resume' : 'Pause'}</button></div><div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-soft);"><div><div class="flex justify-between text-xs mb-1"><span class="text-muted">Risk per Trade</span><span id="risk-val-${ea.id}" class="font-semibold text-blue-600">${Number(ea.risk_percent).toFixed(1)}%</span></div><input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" /></div><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="text-xs text-muted">Max Spread (pt)</span><input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 ui-subtle px-2 py-1 rounded-lg text-xs text-center" /></div><button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Save</button></div></div></div>`;
+        ovCards.innerHTML += `<div class="ui-subtle rounded-xl p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div><div class="min-w-0"><p class="text-sm font-bold truncate">${ea.name}</p><p class="text-xs text-muted truncate">${pairLabel(ea.pair)} <br>Risiko ${Number(ea.risk_percent).toFixed(1)}%</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'}">${ea.is_paused ? 'Dijeda' : 'Berjalan'}</span></div>`;
+        if (!skipList) list.innerHTML += `<div class="ui-card p-4 space-y-3"><div class="flex items-start justify-between gap-3"><div class="flex items-center gap-2.5"><span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span><div><h3 class="text-sm font-bold">${ea.name}</h3><p class="text-xs text-muted">${pairLabel(ea.pair)}<br>${ea.is_paused ? 'Dijeda' : 'Berjalan'}</p></div></div><button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ui-subtle">${ea.is_paused ? 'Lanjutkan' : 'Jeda'}</button></div><div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-soft);"><div><div class="flex justify-between text-xs mb-1"><span class="text-muted">Risiko per Transaksi</span><span id="risk-val-${ea.id}" class="font-semibold text-blue-600">${Number(ea.risk_percent).toFixed(1)}%</span></div><input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" /></div><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="text-xs text-muted">Spread Maksimum</span><input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 ui-subtle px-2 py-1 rounded-lg text-xs text-center" /></div><button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan</button></div></div></div>`;
       });
 
       const serverConnected = latestHb ? ((Date.now() - new Date(latestHb).getTime()) / 1000) <= 60 : false;
@@ -843,11 +847,11 @@
       if (serverConnected) {
         srvBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600';
         srvDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
-        srvText.textContent = 'EA Server Connected';
+        srvText.textContent = 'Robot terhubung';
       } else {
         srvBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-500';
         srvDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
-        srvText.textContent = 'EA Server Disconnected';
+        srvText.textContent = 'Robot terputus';
       }
 
       const baseBalance = m.hasCurve ? m.computedBalance : latestEquity;
@@ -857,21 +861,21 @@
         if (latestFloating !== null) {
           const flSign = latestFloating >= 0 ? '+' : '-';
           const flStr = `${flSign}$${Math.abs(latestFloating).toFixed(2)}`;
-          balanceDisplay = `${balStr} <span class="text-xs font-semibold ${latestFloating >= 0 ? 'text-emerald-600' : 'text-rose-500'}" title="Floating PnL dari EA">${flStr}</span>`;
+          balanceDisplay = `${balStr} <span class="text-xs font-semibold ${latestFloating >= 0 ? 'text-emerald-600' : 'text-rose-500'}" title="Laba atau rugi posisi terbuka">${flStr}</span>`;
         } else {
-          balanceDisplay = `${balStr} <span class="text-[11px] font-normal text-muted" title="Kolom floating di ea_control belum terisi">• no fl</span>`;
+          balanceDisplay = `${balStr} <span class="text-[11px] font-normal text-muted" title="Data posisi terbuka belum diterima"><br>Posisi terbuka belum tersedia</span>`;
         }
       }
 
       const npEl = document.getElementById('ov-net-profit');
       npEl.textContent = `${m.netProfit >= 0 ? '+' : '-'}$${Math.abs(m.netProfit).toFixed(2)}`;
       npEl.className = `text-xl sm:text-2xl font-bold mt-1.5 truncate ${m.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
-      document.getElementById('ov-trade-count').textContent = `${m.trades.length} trade tercatat`;
-      document.getElementById('ov-cost-meta').textContent = `C $${m.totalCommission.toFixed(2)} • S $${m.totalSwap.toFixed(2)} • F $${m.totalFee.toFixed(2)}`;
+      document.getElementById('ov-trade-count').textContent = `${m.trades.length} transaksi tercatat`;
+      document.getElementById('ov-cost-meta').textContent = `Komisi ${money(m.totalCommission)}\nSwap ${money(m.totalSwap)}\nBiaya ${money(m.totalFee)}`;
       document.getElementById('ov-dd').textContent = m.hasCurve ? `-${m.maxDdPct.toFixed(2)}%` : '-';
-      document.getElementById('ov-source').textContent = m.hasDeposit ? `Deposit $${m.totalNetDeposit.toFixed(2)}` : 'Menunggu deposit';
+      document.getElementById('ov-source').textContent = m.hasDeposit ? `Total deposit ${money(m.totalNetDeposit)}` : 'Menunggu deposit';
       document.getElementById('ov-winrate').textContent = m.winRate === null ? '-' : `${m.winRate.toFixed(1)}%`;
-      document.getElementById('ov-pf').textContent = m.pf === null ? '-' : (Number.isFinite(m.pf) ? m.pf.toFixed(2) : '∞');
+      document.getElementById('ov-pf').textContent = m.pf === null ? '-' : (Number.isFinite(m.pf) ? m.pf.toFixed(2) : 'Tanpa rugi');
       document.getElementById('ov-holding').textContent = m.avgHolding;
       document.getElementById('ov-rr').textContent = m.avgRR === null ? '-' : `1:${m.avgRR.toFixed(2)}`;
       document.getElementById('ov-sharpe').textContent = m.sharpe === null ? '-' : m.sharpe.toFixed(2);
@@ -882,7 +886,7 @@
       document.getElementById('total-equity').innerHTML = balanceDisplay;
       document.getElementById('active-ea-count').textContent = activeText; document.getElementById('ov-active').textContent = activeText;
       document.getElementById('heartbeat-age').textContent = hbText; document.getElementById('ov-hb').textContent = hbText;
-      document.getElementById('panel-log').innerHTML = state.logs.map(l => `<div><span class="text-muted">[${l.time}]</span> ${l.msg}</div>`).join('');
+      document.getElementById('panel-log').innerHTML = state.logs.map(l => `<div><span class="text-muted">${l.time}</span> ${l.msg}</div>`).join('');
       updateJsonPreview();
 
       if (currentPage === 'overview') { renderOverviewChart(m); renderHeatmap(m); }
