@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>EA Control Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#090d16',
+            card: '#111827',
+            border: '#1f2937'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="range"] {
+      accent-color: #3b82f6;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-[#090d16]/90 backdrop-blur border-b border-gray-800 px-4 py-3 flex items-center justify-between">
+    <div>
+      <h1 class="text-lg font-bold tracking-tight text-white">EA Control Hub</h1>
+      <div class="flex items-center gap-2 text-xs text-gray-400">
+        <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="heartbeat-text">Simulasi Aktif • Sync 3s</span>
+      </div>
+    </div>
+    <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-medium text-gray-200 border border-gray-700">
+      API Setting
+    </button>
+  </header>
+
+  <!-- Ringkasan Akun -->
+  <section class="px-4 pt-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
+        <p class="text-[11px] uppercase tracking-wider text-gray-400">Equity (Demo/Sim)</p>
+        <p id="total-equity" class="text-xl font-bold text-white mt-1">$10,245.50</p>
+        <p class="text-xs text-emerald-400 mt-0.5">+2.45% Hari Ini</p>
+      </div>
+      <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
+        <p class="text-[11px] uppercase tracking-wider text-gray-400">EA Aktif</p>
+        <p id="active-ea-count" class="text-xl font-bold text-white mt-1">2 / 2</p>
+        <p id="last-sync" class="text-xs text-gray-400 mt-0.5">Baru saja</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Daftar Kontrol EA -->
+  <main class="px-4 pt-4 space-y-3" id="ea-list"></main>
+
+  <!-- Tombol Darurat -->
+  <section class="px-4 pt-4">
+    <button onclick="openEmergencyModal()" class="w-full py-3.5 rounded-2xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/50 text-red-400 font-semibold text-sm active:scale-[0.99] transition">
+      Emergency Close All Positions
+    </button>
+  </section>
+
+  <!-- Tab Log & JSON Payload -->
+  <section class="px-4 pt-5">
+    <div class="bg-[#111827] border border-gray-800 rounded-2xl overflow-hidden">
+      <div class="flex border-b border-gray-800 text-xs font-medium">
+        <button id="tab-log" onclick="switchTab('log')" class="flex-1 py-2.5 bg-gray-800 text-white">Log Perintah</button>
+        <button id="tab-json" onclick="switchTab('json')" class="flex-1 py-2.5 text-gray-400 hover:text-white">JSON Payload (MT5)</button>
+      </div>
+      <div id="panel-log" class="p-3 max-h-44 overflow-y-auto space-y-1.5 text-xs font-mono text-gray-300"></div>
+      <pre id="panel-json" class="hidden p-3 max-h-44 overflow-y-auto text-[11px] font-mono text-blue-300 bg-[#0b1120]"></pre>
+    </div>
+  </section>
+
+  <!-- Modal Konfirmasi Close All -->
+  <div id="emergency-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-gray-700 rounded-2xl p-5 w-full max-w-sm">
+      <h2 class="text-base font-bold text-white">Konfirmasi Close All?</h2>
+      <p class="text-xs text-gray-400 mt-1.5">
+        Ini akan mengirim sinyal <code class="text-red-400">force_close: true</code> ke semua EA agar menutup posisi terbuka dan mengaktifkan jeda.
+      </p>
+      <div class="flex gap-2 mt-5">
+        <button onclick="closeEmergencyModal()" class="flex-1 py-2.5 rounded-xl bg-gray-800 text-gray-200 text-sm font-medium">Batal</button>
+        <button onclick="confirmEmergencyClose()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold">Ya, Tutup Semua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan API -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-gray-700 rounded-2xl p-5 w-full max-w-sm space-y-3">
+      <h2 class="text-base font-bold text-white">Pengaturan Endpoint API</h2>
+      <p class="text-xs text-gray-400">Nanti saat sudah bikin project Supabase atau Firebase, tempel URL endpoint-nya di sini.</p>
+      <div>
+        <label class="block text-[11px] text-gray-400 mb-1">API Endpoint URL</label>
+        <input id="api-url" type="text" placeholder="https://xxx.supabase.co/rest/v1/ea_control" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-gray-400 mb-1">API Key / Anon Key</label>
+        <input id="api-key" type="password" placeholder="Opsional saat mode simulasi" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeSettingsModal()" class="flex-1 py-2 rounded-xl bg-gray-800 text-gray-200 text-xs font-medium">Tutup</button>
+        <button onclick="saveApiSettings()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg">
+    Tersimpan
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ea_control_hub_state_v1';
+    const API_KEY_STORAGE = 'ea_control_hub_api_v1';
+
+    const defaultState = {
+      eas: [
+        {
+          id: 'ea_xau_sr',
+          name: 'SR Range Trailing',
+          pair: 'XAUUSD • H4',
+          is_paused: false,
+          risk_percent: 0.5,
+          max_spread: 35,
+          force_close: false
+        },
+        {
+          id: 'ea_uj_gotobi',
+          name: 'Gotobi Time Breakout',
+          pair: 'USDJPY • M15',
+          is_paused: false,
+          risk_percent: 0.5,
+          max_spread: 20,
+          force_close: false
+        }
+      ],
+      logs: [
+        { time: nowTime(), msg: 'Sistem siap (mode simulasi lokal).' }
+      ]
+    };
+
+    let state = loadState();
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('id-ID', { hour12: false });
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : defaultState;
+      } catch {
+        return defaultState;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function addLog(msg) {
+      state.logs.unshift({ time: nowTime(), msg });
+      if (state.logs.length > 30) state.logs.pop();
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    function togglePause(id) {
+      const ea = state.eas.find(x => x.id === id);
+      if (!ea) return;
+      ea.is_paused = !ea.is_paused;
+      ea.force_close = false;
+      addLog(`${ea.name} → ${ea.is_paused ? 'PAUSED' : 'RESUMED'}`);
+      saveState();
+      showToast(`${ea.name}: ${ea.is_paused ? 'Dijeda' : 'Aktif'}`);
+    }
+
+    function updateRisk(id, val) {
+      const ea = state.eas.find(x => x.id === id);
+      if (!ea) return;
+      ea.risk_percent = parseFloat(val);
+      const label = document.getElementById(`risk-val-${id}`);
+      if (label) label.textContent = `${ea.risk_percent.toFixed(1)}%`;
+      updateJsonPreview();
+    }
+
+    function saveEaSettings(id) {
+      const ea = state.eas.find(x => x.id === id);
+      if (!ea) return;
+      const spreadInput = document.getElementById(`spread-${id}`);
+      if (spreadInput) ea.max_spread = parseInt(spreadInput.value || ea.max_spread, 10);
+      addLog(`Simpan setting ${ea.name} (Risk ${ea.risk_percent.toFixed(1)}%, MaxSpread ${ea.max_spread})`);
+      saveState();
+      showToast(`Setting ${ea.name} disimpan`);
+    }
+
+    function openEmergencyModal() {
+      document.getElementById('emergency-modal').classList.remove('hidden');
+    }
+
+    function closeEmergencyModal() {
+      document.getElementById('emergency-modal').classList.add('hidden');
+    }
+
+    function confirmEmergencyClose() {
+      state.eas.forEach(ea => {
+        ea.is_paused = true;
+        ea.force_close = true;
+      });
+      addLog('EMERGENCY: force_close=true dikirim ke semua EA!');
+      saveState();
+      closeEmergencyModal();
+      showToast('Sinyal Close All dikirim');
+    }
+
+    function openSettingsModal() {
+      const api = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
+      document.getElementById('api-url').value = api.url || '';
+      document.getElementById('api-key').value = api.key || '';
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveApiSettings() {
+      const url = document.getElementById('api-url').value.trim();
+      const key = document.getElementById('api-key').value.trim();
+      localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ url, key }));
+      addLog(url ? `Endpoint API diperbarui.` : `Mode simulasi lokal aktif.`);
+      saveState();
+      closeSettingsModal();
+      showToast('Pengaturan API disimpan');
+    }
+
+    function switchTab(tab) {
+      const isLog = tab === 'log';
+      document.getElementById('panel-log').classList.toggle('hidden', !isLog);
+      document.getElementById('panel-json').classList.toggle('hidden', isLog);
+      document.getElementById('tab-log').className = isLog ? 'flex-1 py-2.5 bg-gray-800 text-white' : 'flex-1 py-2.5 text-gray-400 hover:text-white';
+      document.getElementById('tab-json').className = !isLog ? 'flex-1 py-2.5 bg-gray-800 text-white' : 'flex-1 py-2.5 text-gray-400 hover:text-white';
+    }
+
+    function updateJsonPreview() {
+      const payload = {
+        updated_at: new Date().toISOString(),
+        controls: state.eas
+      };
+      document.getElementById('panel-json').textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function render() {
+      const list = document.getElementById('ea-list');
+      list.innerHTML = '';
+
+      let activeCount = 0;
+
+      state.eas.forEach(ea => {
+        if (!ea.is_paused) activeCount++;
+        const card = document.createElement('div');
+        card.className = 'bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${ea.is_paused ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
+                <h3 class="text-sm font-bold text-white">${ea.name}</h3>
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5 ml-4">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''}</p>
+            </div>
+            <button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+              ea.is_paused
+                ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/40'
+                : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            }">
+              ${ea.is_paused ? 'Resume' : 'Pause'}
+            </button>
+          </div>
+
+          <div class="pt-1 space-y-2.5 border-t border-gray-800/80">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-gray-400">Risk per Trade</span>
+                <span id="risk-val-${ea.id}" class="font-semibold text-blue-400">${ea.risk_percent.toFixed(1)}%</span>
+              </div>
+              <input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" />
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-400">Max Spread (pt)</span>
+                <input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 px-2 py-1 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white text-center" />
+              </div>
+              <button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
+                Save
+              </button>
+            </div>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      document.getElementById('active-ea-count').textContent = `${activeCount} / ${state.eas.length}`;
+
+      const logEl = document.getElementById('panel-log');
+      logEl.innerHTML = state.logs
+        .map(l => `<div><span class="text-gray-500">[${l.time}]</span> ${l.msg}</div>`)
+        .join('');
+
+      updateJsonPreview();
+    }
+
+    // Simulasi Heartbeat
+    setInterval(() => {
+      document.getElementById('last-sync').textContent = nowTime();
+    }, 3000);
+
+    render();
+  </script>
+</body>
+</html>
