@@ -231,9 +231,10 @@
                 <p id="ov-hb" class="text-[11px] text-muted mt-1 truncate">Menunggu EA</p>
               </div>
               <div class="p-3 border-b min-w-0">
-                <p class="text-xs text-muted">Net Profit</p>
+                <p class="text-xs text-muted">Net Profit (incl. costs)</p>
                 <p id="ov-net-profit" class="text-xl sm:text-2xl font-bold mt-1.5 truncate">$0.00</p>
                 <p id="ov-trade-count" class="text-[11px] text-muted mt-1 truncate">0 trade tercatat</p>
+                <p id="ov-cost-meta" class="text-[10px] text-muted mt-0.5 truncate">C $0.00 • S $0.00 • F $0.00</p>
               </div>
               <div class="p-3 border-r min-w-0">
                 <p class="text-xs text-muted">EA Berjalan</p>
@@ -251,7 +252,7 @@
               <div class="flex items-center justify-between mb-3">
                 <div>
                   <h2 class="text-sm font-bold">Heatmap Profit Harian</h2>
-                  <p id="heatmap-sub" class="text-xs text-muted">Gradasi distribusi kuantil • kotak 1:1</p>
+                  <p id="heatmap-sub" class="text-xs text-muted">Gradasi distribusi kuantil (net PnL) • kotak 1:1</p>
                 </div>
                 <button onclick="switchPage('calendar')" class="text-xs font-medium text-blue-600 hover:underline">Calendar →</button>
               </div>
@@ -285,7 +286,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h2 class="text-sm font-bold">Balance Growth</h2>
-                <p class="text-xs text-muted">Titik awal deposit & close trade (sumbu tanggal)</p>
+                <p class="text-xs text-muted">Deposit + close trade (profit + commission + swap + fee)</p>
               </div>
               <div class="flex items-center gap-2 text-xs font-medium">
                 <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
@@ -330,7 +331,7 @@
           <div class="ui-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h2 class="text-sm font-bold">Balance per Pair</h2>
+                <h2 class="text-sm font-bold">Balance per Pair (Net)</h2>
                 <p id="perf-mode-note" class="text-xs text-muted mt-0.5">Menunggu histori deposit & trade dari MT5.</p>
               </div>
               <div id="pair-legend" class="flex flex-wrap items-center gap-3.5 text-xs"></div>
@@ -425,6 +426,9 @@
 
     function nowTime() { return new Date().toLocaleTimeString('id-ID', { hour12: false }); }
     function formatDateLabel(iso) { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }); }
+    function tradeNetPnl(r) {
+      return Number(r.profit || 0) + Number(r.commission || 0) + Number(r.swap || 0) + Number(r.fee || 0);
+    }
 
     function setTheme(mode) {
       const isDark = mode === 'dark';
@@ -607,10 +611,15 @@
       const trades = rows.filter(r => !isBalanceEventRow(r));
 
       let grossWin = 0, grossLoss = 0, winCount = 0, lossCount = 0, netProfit = 0;
+      let totalCommission = 0, totalSwap = 0, totalFee = 0;
       const byEa = {}, byPair = {}, dailyMap = new Map(), holdingMsList = [], slPipsList = [], tpPipsList = [];
 
       trades.forEach(t => {
-        const net = Number(t.profit || 0) + Number(t.commission || 0) + Number(t.swap || 0);
+        totalCommission += Number(t.commission || 0);
+        totalSwap       += Number(t.swap || 0);
+        totalFee        += Number(t.fee || 0);
+
+        const net = tradeNetPnl(t);
         netProfit += net;
         if (net > 0) { grossWin += net; winCount++; } else if (net < 0) { grossLoss += Math.abs(net); lossCount++; }
         byEa[t.ea_id || 'unknown'] = (byEa[t.ea_id || 'unknown'] || 0) + net;
@@ -647,17 +656,17 @@
       let balance = 0, peak = -Infinity, maxDdPct = 0;
       const labels = [], balanceSeries = [];
       rows.forEach(r => {
-        balance += Number(r.profit || 0) + Number(r.commission || 0) + Number(r.swap || 0);
+        balance += tradeNetPnl(r);
         labels.push(formatDateLabel(r.closed_at)); balanceSeries.push(balance);
         if (balance > peak) peak = balance;
         if (peak > 0) maxDdPct = Math.max(maxDdPct, ((peak - balance) / peak) * 100);
       });
 
-      const totalNetDeposit = depositEvents.reduce((s, d) => s + Number(d.profit || 0) + Number(d.commission || 0) + Number(d.swap || 0), 0);
+      const totalNetDeposit = depositEvents.reduce((s, d) => s + tradeNetPnl(d), 0);
       const pairTradesMap = new Map();
       trades.forEach(t => {
         const sym = String(t.symbol || 'OTHER').toUpperCase();
-        const net = Number(t.profit || 0) + Number(t.commission || 0) + Number(t.swap || 0);
+        const net = tradeNetPnl(t);
         if (!pairTradesMap.has(sym)) pairTradesMap.set(sym, []);
         pairTradesMap.get(sym).push({ label: formatDateLabel(t.closed_at), net });
       });
@@ -674,7 +683,8 @@
       return {
         rows, trades, dailyMap, totalNetDeposit, computedBalance: balance,
         hasDeposit: depositEvents.length > 0 && totalNetDeposit > 0,
-        labels, balanceSeries, netProfit, winRate, pf, avgRR, sharpe, avgHolding, avgSlTp,
+        labels, balanceSeries, netProfit, totalCommission, totalSwap, totalFee,
+        winRate, pf, avgRR, sharpe, avgHolding, avgSlTp,
         maxDdPct, byEa, byPair, pairDatasets, hasCurve: balanceSeries.length > 0, hasTrades: trades.length > 0
       };
     }
@@ -723,7 +733,7 @@
     function renderPerformance() {
       const m = computeMetrics();
       const emptyEl = document.getElementById('pair-chart-empty'), wrapEl = document.getElementById('pair-chart-wrap'), legendEl = document.getElementById('pair-legend'), noteEl = document.getElementById('perf-mode-note'), canvas = document.getElementById('pairBalanceChart');
-      noteEl.textContent = m.pairDatasets.length ? `${m.pairDatasets.length} pair digabung dalam satu grafik • ${m.trades.length} trade tertutup.` : 'Menunggu histori trade per pair dari MT5.';
+      noteEl.textContent = m.pairDatasets.length ? `${m.pairDatasets.length} pair digabung dalam satu grafik (net PnL) • ${m.trades.length} trade tertutup.` : 'Menunggu histori trade per pair dari MT5.';
       legendEl.innerHTML = m.pairDatasets.map(d => `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${d.color}"></span><span class="font-medium">${d.sym}</span></span>`).join('');
       if (!m.pairDatasets.length) { emptyEl.classList.remove('hidden'); wrapEl.classList.add('hidden'); if (pairChart) { pairChart.destroy(); pairChart = null; } lastPairSig = ''; }
       else {
@@ -836,6 +846,7 @@
       npEl.textContent = `${m.netProfit >= 0 ? '+' : '-'}$${Math.abs(m.netProfit).toFixed(2)}`;
       npEl.className = `text-xl sm:text-2xl font-bold mt-1.5 truncate ${m.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
       document.getElementById('ov-trade-count').textContent = `${m.trades.length} trade tercatat`;
+      document.getElementById('ov-cost-meta').textContent = `C $${m.totalCommission.toFixed(2)} • S $${m.totalSwap.toFixed(2)} • F $${m.totalFee.toFixed(2)}`;
       document.getElementById('ov-dd').textContent = m.hasCurve ? `-${m.maxDdPct.toFixed(2)}%` : '-';
       document.getElementById('ov-source').textContent = m.hasDeposit ? `Deposit $${m.totalNetDeposit.toFixed(2)}` : 'Menunggu deposit';
       document.getElementById('ov-winrate').textContent = m.winRate === null ? '-' : `${m.winRate.toFixed(1)}%`;
