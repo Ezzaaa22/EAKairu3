@@ -208,7 +208,7 @@
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Max Drawdown</p>
               <p id="ov-dd" class="text-xl font-bold text-blue-400 mt-1">-</p>
-              <p id="ov-source" class="text-xs text-gray-400 mt-0.5">Menunggu snapshot</p>
+              <p id="ov-source" class="text-xs text-gray-400 mt-0.5">Menunggu deposit</p>
             </div>
           </div>
 
@@ -254,13 +254,9 @@
 
         <!-- HALAMAN 3: PERFORMANCE & GROWTH -->
         <section id="page-performance" class="hidden space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#111827] border border-gray-800 rounded-2xl px-4 py-2.5">
-            <p id="perf-mode-note" class="text-xs text-gray-400">Menunggu data snapshot & transaksi dari MT5.</p>
-            <div class="flex items-center gap-2">
-              <button id="btn-mode-pnl" onclick="setCurveMode('pnl')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white">PnL + Live Equity</button>
-              <button id="btn-mode-balance" onclick="setCurveMode('balance')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gray-800 text-gray-300 border border-gray-700">Balance (Close)</button>
-              <span id="perf-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-700/50 text-gray-300 border border-gray-600/40 shrink-0">NO DATA</span>
-            </div>
+          <div class="flex items-center justify-between gap-2 bg-[#111827] border border-gray-800 rounded-2xl px-4 py-2.5">
+            <p id="perf-mode-note" class="text-xs text-gray-400">Menunggu histori deposit & trade dari MT5.</p>
+            <span id="perf-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-700/50 text-gray-300 border border-gray-600/40 shrink-0">NO DATA</span>
           </div>
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -283,9 +279,9 @@
           </div>
 
           <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4">
-            <h2 id="chart-title" class="text-sm font-bold text-white mb-3">Kurva PnL Kumulatif (Close) & Live Equity (Ujung)</h2>
+            <h2 class="text-sm font-bold text-white mb-3">Grafik Balance (Titik Awal Deposit & Close Trade)</h2>
             <div id="chart-empty" class="h-64 w-full flex items-center justify-center text-xs text-gray-400 border border-dashed border-gray-800 rounded-xl">
-              Belum ada histori trade atau snapshot equity dari MT5.
+              Belum ada histori deposit atau trade dari MT5.
             </div>
             <div id="chart-wrap" class="hidden h-64 w-full">
               <canvas id="balanceChart"></canvas>
@@ -386,7 +382,6 @@
     const STORAGE_KEY = 'ea_control_hub_state_v1';
     const API_KEY_STORAGE = 'ea_control_hub_api_v1';
     const THEME_STORAGE = 'ea_control_hub_theme_v1';
-    const CURVE_MODE_STORAGE = 'ea_control_hub_curve_mode_v1';
 
     const pageTitles = {
       overview: 'Overview Akun',
@@ -403,13 +398,11 @@
       logs: [{ time: nowTime(), msg: 'Portal siap. Isi API Setting untuk hubungkan ke Supabase.' }],
       connected: false,
       lastError: null,
-      snapshots: [],
-      trades: [],
+      rows: [],
       telemetryLive: false
     };
 
     let currentPage = 'overview';
-    let curveMode = localStorage.getItem(CURVE_MODE_STORAGE) || 'pnl'; // 'pnl' | 'balance'
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
     let balanceChartInstance = null;
@@ -418,13 +411,6 @@
     let isSaving = false;
 
     function nowTime() { return new Date().toLocaleTimeString('id-ID', { hour12: false }); }
-
-    function setCurveMode(mode) {
-      curveMode = mode === 'balance' ? 'balance' : 'pnl';
-      localStorage.setItem(CURVE_MODE_STORAGE, curveMode);
-      lastChartSignature = '';
-      renderPerformance();
-    }
 
     function applyTheme(mode) {
       const isLight = mode === 'light';
@@ -503,29 +489,18 @@
     }
 
     async function fetchTelemetry(api) {
-      let liveSnap = false;
-      let liveTrades = false;
-      try {
-        const res = await fetch(`${api.baseUrl}/rest/v1/ea_equity_snapshots?select=ea_id,balance,equity,recorded_at&order=recorded_at.asc&limit=1000`, {
-          headers: { apikey: api.key, Authorization: `Bearer ${api.key}` }
-        });
-        if (res.ok) {
-          const rows = await res.json();
-          if (Array.isArray(rows)) { state.snapshots = rows; liveSnap = rows.length > 0; }
-        }
-      } catch {}
-
       try {
         const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=ea_id,symbol,profit,commission,swap,closed_at&order=closed_at.asc&limit=5000`, {
           headers: { apikey: api.key, Authorization: `Bearer ${api.key}` }
         });
         if (res.ok) {
           const rows = await res.json();
-          if (Array.isArray(rows)) { state.trades = rows; liveTrades = rows.length > 0; }
+          if (Array.isArray(rows)) {
+            state.rows = rows;
+            state.telemetryLive = rows.length > 0;
+          }
         }
       } catch {}
-
-      state.telemetryLive = liveSnap || liveTrades;
     }
 
     async function fetchRemoteEAs(silent = true) {
@@ -696,64 +671,18 @@
       return { ticker, ...(map[ticker] || { bg: 'bg-gray-700/40 text-gray-300 border-gray-600/40', icon: ticker.slice(0, 2) }) };
     }
 
-    /**
-     * Kurva berbasis trade close (tanpa menggelembungkan balance awal):
-     * - Mode 'pnl': mulai dari 0 (PnL kumulatif per trade close), lalu titik ujung memakai Live Equity/PnL.
-     * - Mode 'balance': memakai balance snapshot paling awal jika ada; jika tidak ada, jatuh ke mode PnL agar tidak palsu.
-     */
-    function buildCurveSeries(trades, snaps, latestEaEq, mode) {
-      const sortedTrades = [...(trades || [])]
-        .filter(t => !Number.isNaN(new Date(t.closed_at).getTime()))
-        .sort((a, b) => new Date(a.closed_at) - new Date(b.closed_at));
-
-      const sortedSnaps = [...(snaps || [])]
-        .filter(s => !Number.isNaN(new Date(s.recorded_at).getTime()))
-        .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
-
-      if (!sortedTrades.length && !sortedSnaps.length) {
-        return { labels: [], closeSeries: [], liveSeries: [], hasRealBalanceAnchor: false, startAnchor: 0, endAnchor: 0 };
-      }
-
-      const firstSnapBalance = sortedSnaps.length ? Number(sortedSnaps[0].balance ?? 0) : 0;
-      const latestSnapBalance = sortedSnaps.length ? Number(sortedSnaps[sortedSnaps.length - 1].balance ?? firstSnapBalance) : 0;
-      const useBalanceAnchor = mode === 'balance' && firstSnapBalance > 0;
-
-      const labels = ['Start'];
-      const closeSeries = [useBalanceAnchor ? firstSnapBalance : 0];
-      const liveSeries  = [null];
-
-      let runningPnl = 0;
-      sortedTrades.forEach((t, idx) => {
-        const net = Number(t.profit || 0) + Number(t.commission || 0) + Number(t.swap || 0);
-        runningPnl += net;
-        labels.push(`#${idx + 1} ${t.symbol || ''}`.trim());
-        closeSeries.push(useBalanceAnchor ? (firstSnapBalance + runningPnl) : runningPnl);
-        liveSeries.push(null);
-      });
-
-      // Titik ujung: hanya ujung yang bergerak mengikuti equity live / floating
-      const liveValue = (latestEaEq > 0)
-        ? (useBalanceAnchor ? latestEaEq : (latestEaEq - (latestSnapBalance || (latestEaEq - runningPnl))))
-        : null;
-
-      if (liveValue !== null && Number.isFinite(liveValue)) {
-        labels.push('Live');
-        closeSeries.push(closeSeries[closeSeries.length - 1]);
-        liveSeries[liveSeries.length - 2] = closeSeries[closeSeries.length - 1];
-        liveSeries[liveSeries.length - 1] = liveValue;
-      }
-
-      const startAnchor = useBalanceAnchor ? firstSnapBalance : 0;
-      const endAnchor = liveValue !== null && Number.isFinite(liveValue)
-        ? liveValue
-        : closeSeries[closeSeries.length - 1];
-
-      return { labels, closeSeries, liveSeries, hasRealBalanceAnchor: useBalanceAnchor, startAnchor, endAnchor };
+    function isBalanceEventRow(r) {
+      const sym = String(r.symbol || '').toUpperCase();
+      return r.ea_id === 'account_balance' || sym === 'DEPOSIT' || sym === 'CREDIT' || sym === 'BALANCE';
     }
 
     function computeMetrics() {
-      const trades = Array.isArray(state.trades) ? state.trades : [];
-      const snaps  = Array.isArray(state.snapshots) ? state.snapshots : [];
+      const rows = (Array.isArray(state.rows) ? state.rows : [])
+        .filter(r => !Number.isNaN(new Date(r.closed_at).getTime()))
+        .sort((a, b) => new Date(a.closed_at) - new Date(b.closed_at));
+
+      const depositEvents = rows.filter(isBalanceEventRow);
+      const trades = rows.filter(r => !isBalanceEventRow(r));
 
       let grossWin = 0, grossLoss = 0, wins = 0, netProfit = 0;
       const byEa = {};
@@ -770,42 +699,65 @@
       const winRate = trades.length ? (wins / trades.length) * 100 : null;
       const pf = trades.length === 0 ? null : (grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? Infinity : 0));
 
-      const globalEa = state.eas.find(e => e.id === 'ea_xau_sr');
-      const currentEq = (globalEa && typeof globalEa.equity === 'number' && globalEa.equity > 0)
-        ? globalEa.equity
-        : Number(snaps[snaps.length - 1]?.equity ?? snaps[snaps.length - 1]?.balance ?? 0);
+      // Bangun kurva Balance saja (deposit sebagai titik awal + trade close step-by-step)
+      const events = rows.map(r => ({
+        isDeposit: isBalanceEventRow(r),
+        symbol: r.symbol || '',
+        amount: Number(r.profit || 0) + Number(r.commission || 0) + Number(r.swap || 0)
+      }));
 
-      const curve = buildCurveSeries(trades, snaps, currentEq, curveMode);
+      let balance = 0;
+      let initialDeposit = 0;
+      let depositSeen = false;
+      let peak = -Infinity;
+      let maxDdPct = 0;
 
-      // Drawdown dihitung dari selisih puncak ke lembah (abs untuk PnL, % untuk Balance anchor)
-      let peak = -Infinity, maxDdAbs = 0, maxDdPct = 0;
-      for (let i = 0; i < curve.closeSeries.length; i++) {
-        const val = curve.liveSeries[i] !== null ? curve.liveSeries[i] : curve.closeSeries[i];
-        if (val > peak) peak = val;
-        const ddAbs = peak - val;
-        if (ddAbs > maxDdAbs) maxDdAbs = ddAbs;
-        if (curve.hasRealBalanceAnchor && peak > 0) {
-          const ddPct = (ddAbs / peak) * 100;
-          if (ddPct > maxDdPct) maxDdPct = ddPct;
+      const labels = [];
+      const balanceSeries = [];
+
+      events.forEach((ev, idx) => {
+        if (ev.isDeposit) {
+          balance += ev.amount;
+          if (!depositSeen) {
+            initialDeposit = balance;
+            depositSeen = true;
+          }
+          labels.push(`Deposit #${idx + 1}`);
+        } else {
+          balance += ev.amount;
+          labels.push(`#${idx + 1} ${ev.symbol}`.trim());
         }
-      }
+        balanceSeries.push(balance);
 
-      const returnPct = (curve.hasRealBalanceAnchor && curve.startAnchor > 0)
-        ? ((curve.endAnchor - curve.startAnchor) / curve.startAnchor) * 100
-        : null;
+        if (balance > peak) peak = balance;
+        if (peak > 0) {
+          const dd = ((peak - balance) / peak) * 100;
+          if (dd > maxDdPct) maxDdPct = dd;
+        }
+      });
+
+      const totalNetDeposit = depositEvents.reduce(
+        (s, d) => s + Number(d.profit || 0) + Number(d.commission || 0) + Number(d.swap || 0),
+        0
+      );
+      const hasDeposit = depositEvents.length > 0 && totalNetDeposit > 0;
+      const returnPct = hasDeposit ? (netProfit / totalNetDeposit) * 100 : null;
 
       return {
         trades,
-        snaps,
-        curve,
+        depositEvents,
+        totalNetDeposit,
+        initialDeposit,
+        hasDeposit,
+        labels,
+        balanceSeries,
         netProfit,
         winRate,
         pf,
-        maxDdAbs,
         maxDdPct,
         returnPct,
         byEa,
-        hasCurve: curve.labels.length > 0,
+        hasCurve: balanceSeries.length > 0,
         hasTrades: trades.length > 0
       };
     }
@@ -829,36 +781,24 @@
       const isLight = document.documentElement.classList.contains('light');
       const gridColor = isLight ? '#e2e8f0' : '#1f2937';
       const textColor = isLight ? '#475569' : '#94a3b8';
-      const closeLabel = m.curve.hasRealBalanceAnchor ? 'Balance (Close)' : 'PnL Kumulatif (Close)';
-      const liveLabel  = m.curve.hasRealBalanceAnchor ? 'Live Equity' : 'Live Floating PnL';
-
-      const sig = `${curveMode}|${isLight}|${m.curve.labels.length}|${m.curve.closeSeries[m.curve.closeSeries.length - 1]?.toFixed(2)}|${m.curve.liveSeries[m.curve.liveSeries.length - 1]?.toFixed(2)}`;
+      const lastVal = m.balanceSeries[m.balanceSeries.length - 1];
+      const sig = `${isLight}|${m.labels.length}|${Number(lastVal).toFixed(2)}`;
 
       if (!balanceChartInstance) {
         balanceChartInstance = new Chart(canvas, {
           type: 'line',
           data: {
-            labels: m.curve.labels,
+            labels: m.labels,
             datasets: [
               {
-                label: closeLabel,
-                data: m.curve.closeSeries,
+                label: 'Balance ($)',
+                data: m.balanceSeries,
                 borderColor: '#2563eb',
                 backgroundColor: 'rgba(37, 99, 235, 0.12)',
                 borderWidth: 2.5,
                 fill: true,
                 tension: 0.15,
                 pointRadius: 0
-              },
-              {
-                label: liveLabel,
-                data: m.curve.liveSeries,
-                borderColor: '#10b981',
-                borderWidth: 2.5,
-                borderDash: [4, 4],
-                fill: false,
-                tension: 0,
-                pointRadius: (ctx) => ctx.dataIndex === ctx.dataset.data.length - 1 ? 4 : 0
               }
             ]
           },
@@ -879,11 +819,8 @@
 
       if (sig === lastChartSignature) return;
 
-      balanceChartInstance.data.labels = m.curve.labels;
-      balanceChartInstance.data.datasets[0].label = closeLabel;
-      balanceChartInstance.data.datasets[0].data = m.curve.closeSeries;
-      balanceChartInstance.data.datasets[1].label = liveLabel;
-      balanceChartInstance.data.datasets[1].data = m.curve.liveSeries;
+      balanceChartInstance.data.labels = m.labels;
+      balanceChartInstance.data.datasets[0].data = m.balanceSeries;
       balanceChartInstance.options.scales.x.grid.color = gridColor;
       balanceChartInstance.options.scales.x.ticks.color = textColor;
       balanceChartInstance.options.scales.y.grid.color = gridColor;
@@ -897,35 +834,24 @@
       const m = computeMetrics();
       const isLive = m.hasCurve || m.hasTrades;
 
-      document.getElementById('btn-mode-pnl').className = curveMode === 'pnl'
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gray-800 text-gray-300 border border-gray-700';
-      document.getElementById('btn-mode-balance').className = curveMode === 'balance'
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gray-800 text-gray-300 border border-gray-700';
-
-      document.getElementById('chart-title').textContent = m.curve.hasRealBalanceAnchor
-        ? 'Balance (Close) & Live Equity (Ujung)'
-        : 'PnL Kumulatif (Close) & Live Floating (Ujung)';
-
       const badge = document.getElementById('perf-badge');
       const note = document.getElementById('perf-mode-note');
       if (isLive) {
         badge.textContent = 'LIVE';
         badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0';
-        note.textContent = m.curve.hasRealBalanceAnchor
-          ? `Anchor balance awal $${m.curve.startAnchor.toFixed(2)} • ${m.trades.length} trade tertutup.`
-          : `Mode PnL aktif (belum ada snapshot modal awal) • ${m.trades.length} trade tertutup.`;
+        note.textContent = m.hasDeposit
+          ? `Titik awal deposit $${m.totalNetDeposit.toFixed(2)} • ${m.trades.length} trade tertutup.`
+          : `Belum ada histori deposit (account_balance) • ${m.trades.length} trade tertutup.`;
       } else {
         badge.textContent = 'NO DATA';
         badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-700/50 text-gray-300 border border-gray-600/40 shrink-0';
-        note.textContent = 'Menunggu histori trade & snapshot equity dari MT5.';
+        note.textContent = 'Menunggu histori deposit & trade dari MT5.';
       }
 
       const retEl = document.getElementById('kpi-return');
       if (m.returnPct === null) {
-        retEl.textContent = m.hasTrades ? `${m.netProfit >= 0 ? '+' : '-'}$${Math.abs(m.netProfit).toFixed(2)}` : '-';
-        retEl.className = `kpi-val text-xl font-bold mt-1 ${m.netProfit >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
+        retEl.textContent = '-';
+        retEl.className = 'kpi-val text-xl font-bold text-white mt-1';
       } else {
         retEl.textContent = `${m.returnPct >= 0 ? '+' : ''}${m.returnPct.toFixed(2)}%`;
         retEl.className = `kpi-val text-xl font-bold mt-1 ${m.returnPct >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
@@ -933,9 +859,7 @@
 
       document.getElementById('kpi-winrate').textContent = m.winRate === null ? '-' : `${m.winRate.toFixed(1)}%`;
       document.getElementById('kpi-pf').textContent = m.pf === null ? '-' : (Number.isFinite(m.pf) ? m.pf.toFixed(2) : '∞');
-      document.getElementById('kpi-dd').textContent = !m.hasCurve
-        ? '-'
-        : (m.curve.hasRealBalanceAnchor ? `-${m.maxDdPct.toFixed(2)}%` : `-$${m.maxDdAbs.toFixed(2)}`);
+      document.getElementById('kpi-dd').textContent = m.hasCurve ? `-${m.maxDdPct.toFixed(2)}%` : '-';
 
       syncChartWithoutFlicker(m);
 
@@ -979,7 +903,7 @@
       document.getElementById('cal-month-label').textContent = `${monthNames[calMonth]} ${calYear}`;
 
       const dailyMap = {};
-      (state.trades || []).forEach(t => {
+      (state.rows || []).filter(r => !isBalanceEventRow(r)).forEach(t => {
         const d = new Date(t.closed_at);
         if (Number.isNaN(d.getTime())) return;
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1048,10 +972,8 @@
       npEl.textContent = `${m.netProfit >= 0 ? '+' : '-'}$${Math.abs(m.netProfit).toFixed(2)}`;
       npEl.className = `text-xl font-bold mt-1 ${m.netProfit > 0 ? 'text-emerald-500' : (m.netProfit < 0 ? 'text-red-400' : 'text-white')}`;
       document.getElementById('ov-trade-count').textContent = `${m.trades.length} trade tercatat`;
-      document.getElementById('ov-dd').textContent = !m.hasCurve
-        ? '-'
-        : (m.curve.hasRealBalanceAnchor ? `-${m.maxDdPct.toFixed(2)}%` : `-$${m.maxDdAbs.toFixed(2)}`);
-      document.getElementById('ov-source').textContent = m.hasCurve ? 'Live' : 'Menunggu snapshot';
+      document.getElementById('ov-dd').textContent = m.hasCurve ? `-${m.maxDdPct.toFixed(2)}%` : '-';
+      document.getElementById('ov-source').textContent = m.hasDeposit ? `Deposit $${m.totalNetDeposit.toFixed(2)}` : 'Menunggu deposit';
 
       let activeCount = 0, latestEquity = null, latestHb = null;
       const list = document.getElementById('ea-list');
