@@ -232,8 +232,7 @@
               <span class="theme-thumb">🌓</span>
             </span>
           </label>
-          <button onclick="openSettingsModal()" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-lg text-xs font-medium transition">
-            Pengaturan Koneksi
+          <button onclick="openSettingsModal()" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-lg text-xs font-medium transition"><span id="login-button">Masuk Admin</span>
           </button>
         </div>
       </header>
@@ -338,6 +337,11 @@
 
         <!-- CONTROL HUB -->
         <section id="page-control" class="hidden space-y-4">
+          <div id="control-lock" class="ui-card p-6 text-center space-y-3">
+            <p class="text-sm">Pusat Kontrol hanya untuk admin.</p>
+            <button onclick="openSettingsModal()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button>
+          </div>
+          <div id="control-body" class="hidden space-y-4">
           <div class="grid grid-cols-2 gap-3">
             <div class="ui-card p-4"><p class="text-xs text-muted">Saldo Akun</p><p id="total-equity" class="text-xl font-bold mt-1">-</p><p id="heartbeat-age" class="text-xs text-muted mt-0.5">Belum ada sinyal robot</p></div>
             <div class="ui-card p-4"><p class="text-xs text-muted">Robot Aktif</p><p id="active-ea-count" class="text-xl font-bold mt-1">0 / 0</p><p id="last-sync" class="text-xs text-muted mt-0.5">Belum diperbarui</p></div>
@@ -352,6 +356,7 @@
             <div id="panel-log" class="p-3 max-h-44 overflow-y-auto space-y-1.5 text-xs font-mono"></div>
             <pre id="panel-json" class="hidden p-3 max-h-44 overflow-y-auto text-[11px] font-mono text-blue-600 ui-subtle border-0 rounded-none"></pre>
           </div>
+        </div>
         </section>
 
         <!-- PERFORMANCE -->
@@ -420,12 +425,11 @@
 
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="ui-card p-5 w-full max-w-sm space-y-3">
-      <h2 class="text-base font-bold">Pengaturan Koneksi</h2>
-      <div><label class="block text-[11px] text-muted mb-1">Alamat Supabase</label><input id="api-url" type="text" class="w-full ui-subtle px-3 py-2 rounded-lg text-xs" /></div>
-      <div><label class="block text-[11px] text-muted mb-1">Kunci Publik Supabase</label><input id="api-key" type="password" class="w-full ui-subtle px-3 py-2 rounded-lg text-xs" /></div>
+      <h2 class="text-base font-bold">Masuk Admin</h2>
+      <input id="admin-password" type="password" autocomplete="current-password" placeholder="Kata sandi" onkeydown="if (event.key === 'Enter') login()" class="w-full ui-subtle px-3 py-2 rounded-lg text-sm" />
       <div class="flex gap-2 pt-2">
         <button onclick="closeSettingsModal()" class="flex-1 ui-subtle py-2 rounded-xl text-xs font-medium">Tutup</button>
-        <button onclick="saveApiSettings()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan dan Uji</button>
+        <button onclick="login()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk</button>
       </div>
     </div>
   </div>
@@ -444,7 +448,7 @@
         { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, floating: null, last_heartbeat: null },
         { id: 'ea_uj_gotobi', name: 'Gotobi Time Breakout', pair: 'USDJPY • M15', is_paused: false, risk_percent: 0.5, max_spread: 20, force_close: false, equity: null, floating: null, last_heartbeat: null }
       ],
-      logs: [{ time: nowTime(), msg: 'Portal siap. Isi Pengaturan Koneksi untuk menghubungkan Supabase.' }],
+      logs: [{ time: nowTime(), msg: 'Portal siap. Portal siap.' }],
       connected: false, lastError: null, rows: [], telemetryLive: false
     };
 
@@ -493,14 +497,28 @@
     function saveLocalState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ eas: state.eas, logs: state.logs })); } catch {} }
     // Hanya key lama (JWT, diawali eyJ) yang dikirim sebagai Bearer
     function authHeader(key) { return key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}; }
+    // ISI DUA NILAI INI. Hanya publishable key, JANGAN secret key.
+    const PUBLIC_CONFIG = {
+      url: 'https://aciduvgqgabvnsxsmjqj.supabase.co',
+      key: 'GANTI_PUBLISHABLE_KEY',
+      adminEmail: 'GANTI_EMAIL_ADMIN'
+    };
     function getApiConfig() {
+      const { url, key } = PUBLIC_CONFIG;
+      if (key.startsWith('GANTI') || key.startsWith('sb_secret')) return null;
+      return { url: `${url}/rest/v1/ea_control`, baseUrl: url, key };
+    }
+    function session() {
       try {
-        const c = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
-        if (!c.url || !c.key) return null;
-        const clean = String(c.url).trim().replace(/\/+$/, '');
-        const baseUrl = clean.replace(/\/rest\/v1(\/.*)?$/, '');
-        return { url: `${baseUrl}/rest/v1/ea_control`, baseUrl, key: String(c.key).trim() };
+        const x = JSON.parse(sessionStorage.getItem('admin_session') || 'null');
+        return x && x.expires > Date.now() ? x : null;
       } catch { return null; }
+    }
+    function updateLock() {
+      const on = Boolean(session());
+      document.getElementById('control-lock').classList.toggle('hidden', on);
+      document.getElementById('control-body').classList.toggle('hidden', !on);
+      document.getElementById('login-button').textContent = on ? 'Keluar' : 'Masuk Admin';
     }
     function addLog(msg) { state.logs.unshift({ time: nowTime(), msg }); if (state.logs.length > 40) state.logs.pop(); saveLocalState(); }
     function showToast(text, isError = false) {
@@ -560,15 +578,16 @@
 
     async function patchRemoteEA(id, fields) {
       const api = getApiConfig();
-      if (!api) { showToast('Tersimpan di perangkat ini', false); return false; }
+      if (!api || !session()) { updateLock(); showToast('Silakan masuk sebagai admin', true); return false; }
       isSaving = true;
       try {
         const res = await fetch(`${api.url}?id=eq.${encodeURIComponent(id)}`, {
           method: 'PATCH',
-          headers: { apikey: api.key, ...authHeader(api.key), 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          headers: { apikey: api.key, Authorization: `Bearer ${session().token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
           body: JSON.stringify({ ...fields, updated_at: new Date().toISOString() })
         });
         if (!res.ok) throw new Error(`PATCH ${res.status}`);
+        if (!(await res.json()).length) throw new Error('Ditolak');
         state.connected = true; state.lastError = null; return true;
       } catch (e) { state.lastError = e.message; showToast('Gagal kirim ke Supabase', true); return false; }
       finally { isSaving = false; render(); }
@@ -601,17 +620,25 @@
       if (ok.every(Boolean)) showToast('Perintah tutup semua posisi terkirim');
     }
     function openSettingsModal() {
-      const api = getApiConfig() || {};
-      document.getElementById('api-url').value = api.url || ''; document.getElementById('api-key').value = api.key || '';
+      if (session()) { sessionStorage.removeItem('admin_session'); updateLock(); return; }
+      document.getElementById('admin-password').value = '';
       document.getElementById('settings-modal').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
-    async function saveApiSettings() {
-      const url = document.getElementById('api-url').value.trim(), key = document.getElementById('api-key').value.trim();
-      localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ url, key })); closeSettingsModal();
-      if (!url || !key) { state.connected = false; render(); return; }
-      await fetchRemoteEAs(false);
-      showToast(state.connected ? 'Terhubung ke Supabase' : 'Periksa alamat dan kunci Supabase', !state.connected);
+    async function login() {
+      const api = getApiConfig();
+      if (!api) { showToast('Kunci Supabase belum diisi', true); return; }
+      try {
+        const res = await fetch(`${api.baseUrl}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { apikey: api.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: PUBLIC_CONFIG.adminEmail, password: document.getElementById('admin-password').value })
+        });
+        if (!res.ok) throw new Error(res.status);
+        const d = await res.json();
+        sessionStorage.setItem('admin_session', JSON.stringify({ token: d.access_token, expires: Date.now() + d.expires_in * 1000 }));
+        closeSettingsModal(); updateLock(); showToast('Berhasil masuk');
+      } catch { showToast('Kata sandi salah atau koneksi gagal', true); }
     }
     function switchTab(tab) {
       const isLog = tab === 'log';
@@ -872,7 +899,7 @@
       const dot = document.getElementById('heartbeat-dot'), text = document.getElementById('heartbeat-text');
       if (state.connected) { dot.className = 'inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse'; text.textContent = 'Terhubung ke Supabase'; }
       else if (getApiConfig()) { dot.className = 'inline-block w-2 h-2 rounded-full bg-rose-500'; text.textContent = state.lastError ? 'Koneksi gagal' : 'Tidak terhubung'; }
-      else { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400'; text.textContent = 'Isi Pengaturan Koneksi'; }
+      else { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400'; text.textContent = 'Koneksi belum diatur'; }
 
       const m = computeMetrics();
       let activeCount = 0, latestEquity = null, latestFloating = null, latestHb = null;
@@ -949,7 +976,7 @@
       if (currentPage === 'calendar') renderCalendar();
     }
 
-    initTheme(); switchPage('overview'); render(); fetchRemoteEAs(true); setInterval(() => fetchRemoteEAs(true), 4000);
+    initTheme(); updateLock(); setInterval(updateLock, 30000); switchPage('overview'); render(); fetchRemoteEAs(true); setInterval(() => fetchRemoteEAs(true), 4000);
   </script>
 </body>
 </html>
