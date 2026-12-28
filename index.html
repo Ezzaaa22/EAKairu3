@@ -823,12 +823,12 @@
       let balanceDisplay = '-';
       if (baseBalance !== null && Number.isFinite(baseBalance)) {
         const balStr = `$${baseBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        if (latestFloating !== null && Math.abs(latestFloating) >= 0.01) {
+        if (latestFloating !== null) {
           const flSign = latestFloating >= 0 ? '+' : '-';
           const flStr = `${flSign}$${Math.abs(latestFloating).toFixed(2)}`;
           balanceDisplay = `${balStr} <span class="text-xs font-semibold ${latestFloating >= 0 ? 'text-emerald-600' : 'text-rose-500'}" title="Floating PnL dari EA">${flStr}</span>`;
         } else {
-          balanceDisplay = balStr;
+          balanceDisplay = `${balStr} <span class="text-[11px] font-normal text-muted" title="Kolom floating di ea_control belum terisi">• no fl</span>`;
         }
       }
 
