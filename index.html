@@ -785,20 +785,23 @@
       else { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400'; text.textContent = 'Isi API Setting untuk sync'; }
 
       const m = computeMetrics();
-      let activeCount = 0, latestEquity = null, latestFloating = 0, hasFloating = false, latestHb = null;
+      let activeCount = 0, latestEquity = null, latestFloating = null, latestHb = null;
       const list = document.getElementById('ea-list'), ovCards = document.getElementById('overview-ea-cards');
       const skipList = document.activeElement?.tagName === 'INPUT' && currentPage === 'control';
       if (!skipList) list.innerHTML = ''; ovCards.innerHTML = '';
 
       state.eas.forEach(ea => {
         if (!ea.is_paused) activeCount++;
-        if (typeof ea.equity === 'number' && !Number.isNaN(ea.equity) && (ea.id === 'ea_xau_sr' || latestEquity === null)) latestEquity = ea.equity;
-        // Hanya pakai floating eksplisit dari EA (tanpa fallback equity - computedBalance)
-        if (typeof ea.floating === 'number' && !Number.isNaN(ea.floating)) {
-          latestFloating += ea.floating;
-          hasFloating = true;
+        if (typeof ea.equity === 'number' && !Number.isNaN(ea.equity) && (ea.id === 'ea_xau_sr' || latestEquity === null)) {
+          latestEquity = ea.equity;
         }
-        if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) latestHb = ea.last_heartbeat;
+        // Hanya pakai floating eksplisit dari EA (ganti jadi `= ea.floating` jika kolom sudah berisi total akun per baris)
+        if (typeof ea.floating === 'number' && !Number.isNaN(ea.floating)) {
+          latestFloating = (latestFloating ?? 0) + ea.floating;
+        }
+        if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) {
+          latestHb = ea.last_heartbeat;
+        }
         const t = tickerBadge(ea.pair);
         ovCards.innerHTML += `<div class="ui-subtle rounded-xl p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div><div class="min-w-0"><p class="text-sm font-bold truncate">${ea.name}</p><p class="text-xs text-muted truncate">${ea.pair} • Risk ${Number(ea.risk_percent).toFixed(1)}%</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'}">${ea.is_paused ? 'PAUSED' : 'RUNNING'}</span></div>`;
         if (!skipList) list.innerHTML += `<div class="ui-card p-4 space-y-3"><div class="flex items-start justify-between gap-3"><div class="flex items-center gap-2.5"><span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span><div><h3 class="text-sm font-bold">${ea.name}</h3><p class="text-xs text-muted">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}</p></div></div><button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ui-subtle">${ea.is_paused ? 'Resume' : 'Pause'}</button></div><div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-soft);"><div><div class="flex justify-between text-xs mb-1"><span class="text-muted">Risk per Trade</span><span id="risk-val-${ea.id}" class="font-semibold text-blue-600">${Number(ea.risk_percent).toFixed(1)}%</span></div><input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" /></div><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="text-xs text-muted">Max Spread (pt)</span><input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 ui-subtle px-2 py-1 rounded-lg text-xs text-center" /></div><button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Save</button></div></div></div>`;
@@ -820,10 +823,10 @@
       let balanceDisplay = '-';
       if (baseBalance !== null && Number.isFinite(baseBalance)) {
         const balStr = `$${baseBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        if (hasFloating && Math.abs(latestFloating) >= 0.01) {
+        if (latestFloating !== null && Math.abs(latestFloating) >= 0.01) {
           const flSign = latestFloating >= 0 ? '+' : '-';
           const flStr = `${flSign}$${Math.abs(latestFloating).toFixed(2)}`;
-          balanceDisplay = `${balStr} <span class="text-xs font-semibold ${latestFloating >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${flStr}</span>`;
+          balanceDisplay = `${balStr} <span class="text-xs font-semibold ${latestFloating >= 0 ? 'text-emerald-600' : 'text-rose-500'}" title="Floating PnL dari EA">${flStr}</span>`;
         } else {
           balanceDisplay = balStr;
         }
