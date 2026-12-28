@@ -42,7 +42,7 @@
       <h1 class="text-lg font-bold tracking-tight text-white">EA Control Hub</h1>
       <div class="flex items-center gap-2 text-xs text-gray-400">
         <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-        <span id="heartbeat-text">Mode Lokal • Belum Set API</span>
+        <span id="heartbeat-text">Mode Simulasi • Menunggu API</span>
       </div>
     </div>
     <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-medium text-gray-200 border border-gray-700">
@@ -54,13 +54,13 @@
   <section class="px-4 pt-4">
     <div class="grid grid-cols-2 gap-3">
       <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
-        <p class="text-[11px] uppercase tracking-wider text-gray-400">Equity (DB/Sim)</p>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400">Equity (EA)</p>
         <p id="total-equity" class="text-xl font-bold text-white mt-1">-</p>
-        <p id="equity-note" class="text-xs text-gray-400 mt-0.5">Menunggu heartbeat MT5</p>
+        <p id="heartbeat-age" class="text-xs text-gray-400 mt-0.5">Belum ada heartbeat</p>
       </div>
       <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
         <p class="text-[11px] uppercase tracking-wider text-gray-400">EA Aktif</p>
-        <p id="active-ea-count" class="text-xl font-bold text-white mt-1">2 / 2</p>
+        <p id="active-ea-count" class="text-xl font-bold text-white mt-1">0 / 0</p>
         <p id="last-sync" class="text-xs text-gray-400 mt-0.5">Belum sync</p>
       </div>
     </div>
@@ -105,19 +105,19 @@
   <!-- Modal Pengaturan API -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#111827] border border-gray-700 rounded-2xl p-5 w-full max-w-sm space-y-3">
-      <h2 class="text-base font-bold text-white">Pengaturan Supabase</h2>
-      <p class="text-xs text-gray-400">Tempel Project URL Supabase (tanpa garis miring di akhir) dan Publishable / anon key.</p>
+      <h2 class="text-base font-bold text-white">Pengaturan Endpoint API</h2>
+      <p class="text-xs text-gray-400">Isi URL tabel Supabase dan anon key agar tombol langsung tersimpan ke database.</p>
       <div>
-        <label class="block text-[11px] text-gray-400 mb-1">Supabase Project URL</label>
-        <input id="api-url" type="text" placeholder="https://xyzabc.supabase.co" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+        <label class="block text-[11px] text-gray-400 mb-1">API Endpoint URL</label>
+        <input id="api-url" type="text" placeholder="https://xxx.supabase.co/rest/v1/ea_control" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
       </div>
       <div>
-        <label class="block text-[11px] text-gray-400 mb-1">Publishable / Anon Key</label>
-        <input id="api-key" type="password" placeholder="sb_publishable_... atau eyJ..." class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+        <label class="block text-[11px] text-gray-400 mb-1">API Key / Anon Key</label>
+        <input id="api-key" type="password" placeholder="Tempel anon/publishable key" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
       </div>
       <div class="flex gap-2 pt-2">
         <button onclick="closeSettingsModal()" class="flex-1 py-2 rounded-xl bg-gray-800 text-gray-200 text-xs font-medium">Tutup</button>
-        <button onclick="saveApiSettings()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan & Sync</button>
+        <button onclick="saveApiSettings()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan & Tes</button>
       </div>
     </div>
   </div>
@@ -133,14 +133,38 @@
 
     const defaultState = {
       eas: [
-        { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, last_heartbeat: null },
-        { id: 'ea_uj_gotobi', name: 'Gotobi Time Breakout', pair: 'USDJPY • M15', is_paused: false, risk_percent: 0.5, max_spread: 20, force_close: false, equity: null, last_heartbeat: null }
+        {
+          id: 'ea_xau_sr',
+          name: 'SR Range Trailing',
+          pair: 'XAUUSD • H4',
+          is_paused: false,
+          risk_percent: 0.5,
+          max_spread: 35,
+          force_close: false,
+          equity: null,
+          last_heartbeat: null
+        },
+        {
+          id: 'ea_uj_gotobi',
+          name: 'Gotobi Time Breakout',
+          pair: 'USDJPY • M15',
+          is_paused: false,
+          risk_percent: 0.5,
+          max_spread: 20,
+          force_close: false,
+          equity: null,
+          last_heartbeat: null
+        }
       ],
-      logs: [{ time: nowTime(), msg: 'Sistem siap. Isi API Setting untuk sync Supabase.' }]
+      logs: [
+        { time: nowTime(), msg: 'Aplikasi siap. Isi API Setting untuk hubungkan ke Supabase.' }
+      ],
+      connected: false,
+      lastError: null
     };
 
     let state = loadState();
-    let isSyncing = false;
+    let isSaving = false;
 
     function nowTime() {
       return new Date().toLocaleTimeString('id-ID', { hour12: false });
@@ -148,74 +172,72 @@
 
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        return saved ? { ...defaultState, ...JSON.parse(saved) } : defaultState;
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!saved || !Array.isArray(saved.eas)) return { ...defaultState };
+        return {
+          ...defaultState,
+          eas: saved.eas,
+          logs: Array.isArray(saved.logs) ? saved.logs : defaultState.logs
+        };
       } catch {
-        return defaultState;
+        return { ...defaultState };
       }
     }
 
     function saveLocalState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          eas: state.eas,
+          logs: state.logs
+        }));
+      } catch {}
     }
 
     function getApiConfig() {
       try {
         const cfg = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
-        const baseUrl = (cfg.url || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1\/ea_control$/, '');
-        const key = (cfg.key || '').trim();
-        if (!baseUrl || !key) return null;
-        return { endpoint: `${baseUrl}/rest/v1/ea_control`, key };
+        if (!cfg.url || !cfg.key) return null;
+        return {
+          url: String(cfg.url).trim().replace(/\/+$/, ''),
+          key: String(cfg.key).trim()
+        };
       } catch {
         return null;
       }
     }
 
-    function buildSupabaseHeaders(key, withWrite = false) {
-      const headers = { apikey: key };
-      if (key.startsWith('eyJ')) {
-        headers.Authorization = `Bearer ${key}`;
-      }
-      if (withWrite) {
-        headers['Content-Type'] = 'application/json';
-        headers['Prefer'] = 'return=representation';
-      }
-      return headers;
-    }
-
-    function setConnStatus(ok, label) {
-      const dot = document.getElementById('heartbeat-dot');
-      const txt = document.getElementById('heartbeat-text');
-      dot.className = `inline-block w-2 h-2 rounded-full ${ok ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`;
-      txt.textContent = label;
-    }
-
     function addLog(msg) {
       state.logs.unshift({ time: nowTime(), msg });
-      if (state.logs.length > 30) state.logs.pop();
+      if (state.logs.length > 40) state.logs.pop();
       saveLocalState();
-      renderLogs();
     }
 
     function showToast(text, isError = false) {
       const el = document.getElementById('toast');
       el.textContent = text;
-      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg ${isError ? 'bg-red-600' : 'bg-emerald-600'}`;
+      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg ${
+        isError ? 'bg-red-600' : 'bg-emerald-600'
+      }`;
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 2000);
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    async function fetchRemoteEAs(quiet = false) {
+    async function fetchRemoteEAs(silent = true) {
       const api = getApiConfig();
       if (!api) {
-        setConnStatus(false, 'Mode Lokal • Belum Set API');
+        state.connected = false;
+        render();
         return;
       }
-      if (isSyncing) return;
-      isSyncing = true;
+      if (isSaving) return;
+
       try {
-        const res = await fetch(`${api.endpoint}?select=*&order=id.asc`, {
-          headers: buildSupabaseHeaders(api.key, false)
+        const res = await fetch(`${api.url}?select=*&order=id.asc`, {
+          headers: {
+            apikey: api.key,
+            Authorization: `Bearer ${api.key}`
+          }
         });
         if (!res.ok) throw new Error(`GET ${res.status}`);
         const rows = await res.json();
@@ -231,52 +253,73 @@
             equity: r.equity !== null && r.equity !== undefined ? Number(r.equity) : null,
             last_heartbeat: r.last_heartbeat || null
           }));
+          state.connected = true;
+          state.lastError = null;
           saveLocalState();
           document.getElementById('last-sync').textContent = `Sync ${nowTime()}`;
-          setConnStatus(true, 'Supabase Connected • 4s');
-          render();
         }
       } catch (err) {
-        setConnStatus(false, `Sync Error (${err.message})`);
-        if (!quiet) addLog(`GET gagal: ${err.message}`);
-      } finally {
-        isSyncing = false;
+        state.connected = false;
+        state.lastError = err.message;
+        if (!silent) addLog(`Sync gagal: ${err.message}`);
       }
+      render();
     }
 
     async function patchRemoteEA(id, fields) {
       const api = getApiConfig();
-      if (!api) return false;
-
-      const res = await fetch(`${api.endpoint}?id=eq.${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        headers: buildSupabaseHeaders(api.key, true),
-        body: JSON.stringify({ ...fields, updated_at: new Date().toISOString() })
-      });
-      if (!res.ok) {
-        const bodyText = await res.text();
-        throw new Error(`PATCH ${res.status}: ${bodyText.slice(0, 80)}`);
+      if (!api) {
+        showToast('Tersimpan lokal (API belum diisi)', false);
+        return false;
       }
-      return true;
+
+      isSaving = true;
+      try {
+        const res = await fetch(`${api.url}?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: {
+            apikey: api.key,
+            Authorization: `Bearer ${api.key}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify({
+            ...fields,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`PATCH ${res.status}: ${errText.slice(0, 80)}`);
+        }
+        state.connected = true;
+        state.lastError = null;
+        document.getElementById('last-sync').textContent = `Sync ${nowTime()}`;
+        return true;
+      } catch (err) {
+        state.lastError = err.message;
+        addLog(`DB error (${id}): ${err.message}`);
+        showToast('Gagal kirim ke Supabase', true);
+        return false;
+      } finally {
+        isSaving = false;
+        render();
+      }
     }
 
     async function togglePause(id) {
       const ea = state.eas.find(x => x.id === id);
       if (!ea) return;
-      const nextPaused = !ea.is_paused;
-      ea.is_paused = nextPaused;
+      ea.is_paused = !ea.is_paused;
       ea.force_close = false;
-      saveLocalState();
+      addLog(`${ea.name} → ${ea.is_paused ? 'PAUSED' : 'RESUMED'}`);
       render();
 
-      try {
-        const synced = await patchRemoteEA(id, { is_paused: nextPaused, force_close: false });
-        addLog(`${ea.name} → ${nextPaused ? 'PAUSED' : 'RESUMED'}${synced ? ' (Supabase OK)' : ' (Lokal)'}`);
-        showToast(`${ea.name}: ${nextPaused ? 'Dijeda' : 'Aktif'}`);
-      } catch (err) {
-        addLog(`Gagal sync ${ea.name}: ${err.message}`);
-        showToast('Gagal update ke Supabase', true);
-      }
+      const ok = await patchRemoteEA(id, {
+        is_paused: ea.is_paused,
+        force_close: false
+      });
+      if (ok) showToast(`${ea.name}: ${ea.is_paused ? 'Dijeda' : 'Aktif'}`);
     }
 
     function updateRisk(id, val) {
@@ -293,17 +336,15 @@
       if (!ea) return;
       const spreadInput = document.getElementById(`spread-${id}`);
       if (spreadInput) ea.max_spread = parseInt(spreadInput.value || ea.max_spread, 10);
-      saveLocalState();
+
+      addLog(`Simpan ${ea.name} (Risk ${ea.risk_percent.toFixed(1)}%, Spread ${ea.max_spread})`);
       render();
 
-      try {
-        const synced = await patchRemoteEA(id, { risk_percent: ea.risk_percent, max_spread: ea.max_spread });
-        addLog(`Simpan ${ea.name} (Risk ${ea.risk_percent.toFixed(1)}%, Spread ${ea.max_spread})${synced ? ' (Supabase OK)' : ' (Lokal)'}`);
-        showToast(`Setting ${ea.name} tersimpan`);
-      } catch (err) {
-        addLog(`Gagal simpan ${ea.name}: ${err.message}`);
-        showToast('Gagal simpan ke Supabase', true);
-      }
+      const ok = await patchRemoteEA(id, {
+        risk_percent: ea.risk_percent,
+        max_spread: ea.max_spread
+      });
+      if (ok) showToast(`Setting ${ea.name} tersimpan di DB`);
     }
 
     function openEmergencyModal() {
@@ -315,26 +356,24 @@
     }
 
     async function confirmEmergencyClose() {
+      closeEmergencyModal();
       state.eas.forEach(ea => {
         ea.is_paused = true;
         ea.force_close = true;
       });
-      saveLocalState();
+      addLog('EMERGENCY: force_close=true dikirim ke semua EA!');
       render();
-      closeEmergencyModal();
 
-      try {
-        await Promise.all(state.eas.map(ea => patchRemoteEA(ea.id, { is_paused: true, force_close: true })));
-        addLog('EMERGENCY: force_close=true terkirim ke Supabase.');
-        showToast('Sinyal Close All dikirim');
-      } catch (err) {
-        addLog(`EMERGENCY gagal sync: ${err.message}`);
-        showToast('Gagal kirim Close All', true);
+      const results = await Promise.all(
+        state.eas.map(ea => patchRemoteEA(ea.id, { is_paused: true, force_close: true }))
+      );
+      if (results.every(Boolean)) {
+        showToast('Sinyal Close All terkirim ke DB');
       }
     }
 
     function openSettingsModal() {
-      const api = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
+      const api = getApiConfig() || {};
       document.getElementById('api-url').value = api.url || '';
       document.getElementById('api-key').value = api.key || '';
       document.getElementById('settings-modal').classList.remove('hidden');
@@ -349,9 +388,23 @@
       const key = document.getElementById('api-key').value.trim();
       localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ url, key }));
       closeSettingsModal();
-      addLog(url ? 'API Supabase disimpan, mencoba sync...' : 'API dikosongkan (mode lokal).');
+
+      if (!url || !key) {
+        state.connected = false;
+        addLog('Mode simulasi lokal aktif.');
+        render();
+        return;
+      }
+
+      addLog('Menguji koneksi ke Supabase...');
+      render();
       await fetchRemoteEAs(false);
-      showToast('Pengaturan API disimpan');
+      if (state.connected) {
+        addLog('Terhubung ke Supabase!');
+        showToast('Terhubung ke Supabase');
+      } else {
+        showToast('Cek URL / anon key', true);
+      }
     }
 
     function switchTab(tab) {
@@ -363,35 +416,51 @@
     }
 
     function updateJsonPreview() {
-      document.getElementById('panel-json').textContent = JSON.stringify({
+      const payload = {
         updated_at: new Date().toISOString(),
+        connected_to_supabase: state.connected,
         controls: state.eas
-      }, null, 2);
+      };
+      document.getElementById('panel-json').textContent = JSON.stringify(payload, null, 2);
     }
 
-    function renderLogs() {
-      const logEl = document.getElementById('panel-log');
-      logEl.innerHTML = state.logs.map(l => `<div><span class="text-gray-500">[${l.time}]</span> ${l.msg}</div>`).join('');
+    function formatHeartbeatAge(iso) {
+      if (!iso) return 'Belum ada heartbeat EA';
+      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+      if (diffSec < 60) return `Heartbeat ${diffSec}s lalu`;
+      const min = Math.floor(diffSec / 60);
+      return `Heartbeat ${min}m lalu`;
     }
 
     function render() {
+      const dot = document.getElementById('heartbeat-dot');
+      const text = document.getElementById('heartbeat-text');
+      if (state.connected) {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        text.textContent = 'Supabase Online • Poll 4s';
+      } else if (getApiConfig()) {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-red-500';
+        text.textContent = state.lastError ? `Error: ${state.lastError}` : 'Offline';
+      } else {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Mode Simulasi • Isi API Setting';
+      }
+
       const list = document.getElementById('ea-list');
       list.innerHTML = '';
 
       let activeCount = 0;
-      let eqSum = 0;
-      let hasEq = false;
+      let latestEquity = null;
+      let latestHb = null;
 
       state.eas.forEach(ea => {
         if (!ea.is_paused) activeCount++;
         if (typeof ea.equity === 'number' && !Number.isNaN(ea.equity)) {
-          eqSum += ea.equity;
-          hasEq = true;
+          latestEquity = ea.equity;
         }
-
-        const hbLabel = ea.last_heartbeat
-          ? new Date(ea.last_heartbeat).toLocaleTimeString('id-ID', { hour12: false })
-          : 'belum ada';
+        if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) {
+          latestHb = ea.last_heartbeat;
+        }
 
         const card = document.createElement('div');
         card.className = 'bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3';
@@ -402,9 +471,7 @@
                 <span class="w-2.5 h-2.5 rounded-full ${ea.is_paused ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
                 <h3 class="text-sm font-bold text-white">${ea.name}</h3>
               </div>
-              <p class="text-xs text-gray-400 mt-0.5 ml-4">
-                ${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''} • HB: ${hbLabel}
-              </p>
+              <p class="text-xs text-gray-400 mt-0.5 ml-4">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''}</p>
             </div>
             <button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
               ea.is_paused
@@ -419,7 +486,7 @@
             <div>
               <div class="flex justify-between text-xs mb-1">
                 <span class="text-gray-400">Risk per Trade</span>
-                <span id="risk-val-${ea.id}" class="font-semibold text-blue-400">${ea.risk_percent.toFixed(1)}%</span>
+                <span id="risk-val-${ea.id}" class="font-semibold text-blue-400">${Number(ea.risk_percent).toFixed(1)}%</span>
               </div>
               <input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" />
             </div>
@@ -439,10 +506,15 @@
       });
 
       document.getElementById('active-ea-count').textContent = `${activeCount} / ${state.eas.length}`;
-      document.getElementById('total-equity').textContent = hasEq ? `$${eqSum.toFixed(2)}` : '-';
-      document.getElementById('equity-note').textContent = hasEq ? 'Dari kolom equity Supabase' : 'Menunggu heartbeat MT5';
+      document.getElementById('total-equity').textContent =
+        latestEquity !== null ? `$${latestEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-';
+      document.getElementById('heartbeat-age').textContent = formatHeartbeatAge(latestHb);
 
-      renderLogs();
+      const logEl = document.getElementById('panel-log');
+      logEl.innerHTML = state.logs
+        .map(l => `<div><span class="text-gray-500">[${l.time}]</span> ${l.msg}</div>`)
+        .join('');
+
       updateJsonPreview();
     }
 
