@@ -106,14 +106,14 @@
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#111827] border border-gray-700 rounded-2xl p-5 w-full max-w-sm space-y-3">
       <h2 class="text-base font-bold text-white">Pengaturan Supabase</h2>
-      <p class="text-xs text-gray-400">Tempel Project URL Supabase (tanpa garis miring di akhir) dan anon/public key.</p>
+      <p class="text-xs text-gray-400">Tempel Project URL Supabase (tanpa garis miring di akhir) dan Publishable / anon key.</p>
       <div>
         <label class="block text-[11px] text-gray-400 mb-1">Supabase Project URL</label>
         <input id="api-url" type="text" placeholder="https://xyzabc.supabase.co" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
       </div>
       <div>
-        <label class="block text-[11px] text-gray-400 mb-1">Anon / Public Key</label>
-        <input id="api-key" type="password" placeholder="eyJ..." class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+        <label class="block text-[11px] text-gray-400 mb-1">Publishable / Anon Key</label>
+        <input id="api-key" type="password" placeholder="sb_publishable_... atau eyJ..." class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
       </div>
       <div class="flex gap-2 pt-2">
         <button onclick="closeSettingsModal()" class="flex-1 py-2 rounded-xl bg-gray-800 text-gray-200 text-xs font-medium">Tutup</button>
@@ -171,6 +171,18 @@
       }
     }
 
+    function buildSupabaseHeaders(key, withWrite = false) {
+      const headers = { apikey: key };
+      if (key.startsWith('eyJ')) {
+        headers.Authorization = `Bearer ${key}`;
+      }
+      if (withWrite) {
+        headers['Content-Type'] = 'application/json';
+        headers['Prefer'] = 'return=representation';
+      }
+      return headers;
+    }
+
     function setConnStatus(ok, label) {
       const dot = document.getElementById('heartbeat-dot');
       const txt = document.getElementById('heartbeat-text');
@@ -203,10 +215,7 @@
       isSyncing = true;
       try {
         const res = await fetch(`${api.endpoint}?select=*&order=id.asc`, {
-          headers: {
-            apikey: api.key,
-            Authorization: `Bearer ${api.key}`
-          }
+          headers: buildSupabaseHeaders(api.key, false)
         });
         if (!res.ok) throw new Error(`GET ${res.status}`);
         const rows = await res.json();
@@ -241,12 +250,7 @@
 
       const res = await fetch(`${api.endpoint}?id=eq.${encodeURIComponent(id)}`, {
         method: 'PATCH',
-        headers: {
-          apikey: api.key,
-          Authorization: `Bearer ${api.key}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation'
-        },
+        headers: buildSupabaseHeaders(api.key, true),
         body: JSON.stringify({ ...fields, updated_at: new Date().toISOString() })
       });
       if (!res.ok) {
