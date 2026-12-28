@@ -348,10 +348,10 @@
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#111827] border border-gray-700 rounded-2xl p-5 w-full max-w-sm space-y-3">
       <h2 class="text-base font-bold text-white">Pengaturan Endpoint API</h2>
-      <p class="text-xs text-gray-400">Isi URL tabel Supabase dan anon key agar tombol langsung tersimpan ke database.</p>
+      <p class="text-xs text-gray-400">Bisa isi URL tabel Supabase (<code class="text-blue-400">/rest/v1/ea_control</code>) atau base URL proyek saja.</p>
       <div>
         <label class="block text-[11px] text-gray-400 mb-1">API Endpoint URL</label>
-        <input id="api-url" type="text" placeholder="https://xxx.supabase.co/rest/v1/ea_control" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+        <input id="api-url" type="text" placeholder="https://aciduvgqgabvnsxsmjqj.supabase.co/rest/v1/ea_control" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
       </div>
       <div>
         <label class="block text-[11px] text-gray-400 mb-1">API Key / Anon Key</label>
@@ -413,7 +413,6 @@
       lastError: null
     };
 
-    // Data preview kalender return (Desember 2026) - nanti diganti dari tabel ea_trades
     const demoDailyReturns = {
       '2026-12-01': 42.5,
       '2026-12-02': -18.0,
@@ -432,13 +431,25 @@
 
     let currentPage = 'overview';
     let calYear = 2026;
-    let calMonth = 11; // 0-indexed: 11 = Desember
+    let calMonth = 11;
     let balanceChartInstance = null;
     let state = loadState();
     let isSaving = false;
+    let isEditingInput = false;
+    let lastRenderSig = '';
 
     function nowTime() {
       return new Date().toLocaleTimeString('id-ID', { hour12: false });
+    }
+
+    function normalizeSupabaseTableUrl(rawUrl) {
+      let u = String(rawUrl || '').trim().replace(/\/+$/, '');
+      if (!u) return '';
+      if (!u.includes('/rest/v1/')) {
+        u = u.replace(/\/rest\/v1\/?$/, '');
+        u = `${u}/rest/v1/ea_control`;
+      }
+      return u;
     }
 
     function applyTheme(mode) {
@@ -517,11 +528,10 @@
     function getApiConfig() {
       try {
         const cfg = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
-        if (!cfg.url || !cfg.key) return null;
-        return {
-          url: String(cfg.url).trim().replace(/\/+$/, ''),
-          key: String(cfg.key).trim()
-        };
+        const url = normalizeSupabaseTableUrl(cfg.url);
+        const key = String(cfg.key || '').trim();
+        if (!url || !key) return null;
+        return { url, key };
       } catch {
         return null;
       }
@@ -544,10 +554,16 @@
       showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
+    function markSyncedNow() {
+      const t = `Sync ${nowTime()}`;
+      document.getElementById('last-sync').textContent = t;
+      document.getElementById('ov-sync').textContent = t;
+    }
+
     async function fetchRemoteEAs(silent = true) {
       const api = getApiConfig();
       if (!api) { state.connected = false; render(); return; }
-      if (isSaving) return;
+      if (isSaving || isEditingInput) return;
 
       try {
         const res = await fetch(`${api.url}?select=*&order=id.asc`, {
@@ -570,9 +586,7 @@
           state.connected = true;
           state.lastError = null;
           saveLocalState();
-          const t = `Sync ${nowTime()}`;
-          document.getElementById('last-sync').textContent = t;
-          document.getElementById('ov-sync').textContent = t;
+          markSyncedNow();
         }
       } catch (err) {
         state.connected = false;
@@ -601,6 +615,7 @@
         if (!res.ok) throw new Error(`PATCH ${res.status}`);
         state.connected = true;
         state.lastError = null;
+        markSyncedNow();
         return true;
       } catch (err) {
         state.lastError = err.message;
@@ -609,7 +624,7 @@
         return false;
       } finally {
         isSaving = false;
-        render();
+        render(true);
       }
     }
 
@@ -619,7 +634,7 @@
       ea.is_paused = !ea.is_paused;
       ea.force_close = false;
       addLog(`${ea.name} → ${ea.is_paused ? 'PAUSED' : 'RESUMED'}`);
-      render();
+      render(true);
       const ok = await patchRemoteEA(id, { is_paused: ea.is_paused, force_close: false });
       if (ok) showToast(`${ea.name}: ${ea.is_paused ? 'Dijeda' : 'Aktif'}`);
     }
@@ -639,7 +654,7 @@
       const spreadInput = document.getElementById(`spread-${id}`);
       if (spreadInput) ea.max_spread = parseInt(spreadInput.value || ea.max_spread, 10);
       addLog(`Simpan ${ea.name} (Risk ${ea.risk_percent.toFixed(1)}%, Spread ${ea.max_spread})`);
-      render();
+      render(true);
       const ok = await patchRemoteEA(id, { risk_percent: ea.risk_percent, max_spread: ea.max_spread });
       if (ok) showToast(`Setting ${ea.name} tersimpan di DB`);
     }
@@ -651,27 +666,28 @@
       closeEmergencyModal();
       state.eas.forEach(ea => { ea.is_paused = true; ea.force_close = true; });
       addLog('EMERGENCY: force_close=true dikirim ke semua EA!');
-      render();
+      render(true);
       const results = await Promise.all(state.eas.map(ea => patchRemoteEA(ea.id, { is_paused: true, force_close: true })));
       if (results.every(Boolean)) showToast('Sinyal Close All terkirim ke DB');
     }
 
     function openSettingsModal() {
-      const api = getApiConfig() || {};
-      document.getElementById('api-url').value = api.url || '';
-      document.getElementById('api-key').value = api.key || '';
+      const cfg = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
+      document.getElementById('api-url').value = cfg.url || '';
+      document.getElementById('api-key').value = cfg.key || '';
       document.getElementById('settings-modal').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
 
     async function saveApiSettings() {
-      const url = document.getElementById('api-url').value.trim();
+      const rawUrl = document.getElementById('api-url').value.trim();
+      const url = normalizeSupabaseTableUrl(rawUrl);
       const key = document.getElementById('api-key').value.trim();
       localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ url, key }));
       closeSettingsModal();
-      if (!url || !key) { state.connected = false; addLog('Mode simulasi lokal aktif.'); render(); return; }
+      if (!url || !key) { state.connected = false; addLog('Mode simulasi lokal aktif.'); render(true); return; }
       addLog('Menguji koneksi ke Supabase...');
-      render();
+      render(true);
       await fetchRemoteEAs(false);
       if (state.connected) { addLog('Terhubung ke Supabase!'); showToast('Terhubung ke Supabase'); }
       else showToast('Cek URL / anon key', true);
@@ -697,7 +713,14 @@
       if (!iso) return 'Belum ada heartbeat EA';
       const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
       if (diffSec < 60) return `Heartbeat ${diffSec}s lalu`;
-      return `Heartbeat ${Math.floor(diffSec / 60)}m lalu`;
+      const min = Math.floor(diffSec / 60);
+      if (min < 60) return `Heartbeat ${min}m lalu`;
+      return `Heartbeat ${Math.floor(min / 60)}j lalu`;
+    }
+
+    function isHeartbeatFresh(iso) {
+      if (!iso) return false;
+      return (Date.now() - new Date(iso).getTime()) <= 60000;
     }
 
     function tickerBadge(pairStr) {
@@ -823,7 +846,16 @@
       totalEl.className = `text-xs mt-0.5 font-semibold ${monthSum >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
     }
 
-    function render() {
+    function render(force = false) {
+      const sig = JSON.stringify({
+        c: state.connected,
+        e: state.lastError,
+        eas: state.eas.map(x => [x.id, x.is_paused, x.risk_percent, x.max_spread, x.force_close, x.equity, x.last_heartbeat]),
+        l: state.logs[0]?.time + state.logs[0]?.msg
+      });
+      if (!force && sig === lastRenderSig) return;
+      lastRenderSig = sig;
+
       const dot = document.getElementById('heartbeat-dot');
       const text = document.getElementById('heartbeat-text');
       if (state.connected) {
@@ -852,8 +884,9 @@
         if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) latestHb = ea.last_heartbeat;
 
         const t = tickerBadge(ea.pair);
+        const fresh = isHeartbeatFresh(ea.last_heartbeat);
+        const eaHbLabel = ea.last_heartbeat ? formatHeartbeatAge(ea.last_heartbeat) : 'Belum ada heartbeat';
 
-        // Card Overview
         const ov = document.createElement('div');
         ov.className = 'bg-gray-900/70 border border-gray-800 rounded-xl p-3.5 flex items-center justify-between gap-3';
         ov.innerHTML = `
@@ -863,7 +896,7 @@
             </div>
             <div class="min-w-0">
               <p class="text-sm font-bold text-white truncate">${ea.name}</p>
-              <p class="text-xs text-gray-400 truncate">${ea.pair} • Risk ${Number(ea.risk_percent).toFixed(1)}%</p>
+              <p class="text-xs text-gray-400 truncate">${ea.pair} • Risk ${Number(ea.risk_percent).toFixed(1)}% • <span class="${fresh ? 'text-emerald-400' : 'text-gray-500'}">${eaHbLabel}</span></p>
             </div>
           </div>
           <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
@@ -874,7 +907,6 @@
         `;
         ovCards.appendChild(ov);
 
-        // Card Control Hub
         const card = document.createElement('div');
         card.className = 'bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3';
         card.innerHTML = `
@@ -883,7 +915,7 @@
               <span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span>
               <div>
                 <h3 class="text-sm font-bold text-white">${ea.name}</h3>
-                <p class="text-xs text-gray-400">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''}</p>
+                <p class="text-xs text-gray-400">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''} • <span class="${fresh ? 'text-emerald-400' : 'text-gray-500'}">${eaHbLabel}</span></p>
               </div>
             </div>
             <button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
@@ -900,12 +932,16 @@
                 <span class="text-gray-400">Risk per Trade</span>
                 <span id="risk-val-${ea.id}" class="font-semibold text-blue-400">${Number(ea.risk_percent).toFixed(1)}%</span>
               </div>
-              <input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" />
+              <input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}"
+                onpointerdown="isEditingInput=true" onpointerup="isEditingInput=false" onblur="isEditingInput=false"
+                oninput="updateRisk('${ea.id}', this.value)" class="w-full" />
             </div>
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-2">
                 <span class="text-xs text-gray-400">Max Spread (pt)</span>
-                <input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 px-2 py-1 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white text-center" />
+                <input id="spread-${ea.id}" type="number" value="${ea.max_spread}"
+                  onfocus="isEditingInput=true" onblur="isEditingInput=false"
+                  class="w-16 px-2 py-1 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white text-center" />
               </div>
               <button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
                 Save
@@ -937,7 +973,7 @@
 
     initTheme();
     switchPage('overview');
-    render();
+    render(true);
     fetchRemoteEAs(true);
     setInterval(() => fetchRemoteEAs(true), 4000);
   </script>
