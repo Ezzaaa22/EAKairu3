@@ -23,6 +23,7 @@
       }
     }
   </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <style>
     :root {
       --bg-canvas: #f4f6fb;
@@ -143,6 +144,24 @@
     }
 
     .kpi-split > div { border-color: var(--border-soft); }
+
+    /* Tampilan baru */
+    :root { --bg-canvas:#f4f6fa; --border-soft:#e8ebf1; --accent:#1677ff; }
+    body { font-family:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif; }
+    .ui-card { border-radius:14px; box-shadow:none; }
+    aside.ui-card { background:#1f2135; border:0; border-radius:0; color:#fff; }
+    aside .text-muted { color:#9a9db5; }
+    aside > div { border-color:#31344d !important; }
+    aside .nav-btn:hover { color:#fff; background:#2b2e47; }
+    aside .nav-btn.is-active, html.dark aside .nav-btn.is-active { background:var(--accent); color:#fff; }
+    header.ui-card { border-radius:0; }
+    #page-overview > div:first-child > * { grid-column:1 / -1; }
+    .kpi-split { background:transparent; border:0; padding:0; gap:12px; }
+    .kpi-split > div { background:var(--bg-surface); border:1px solid var(--border-soft) !important; border-radius:14px; padding:16px; }
+    @media (min-width:1024px) { .kpi-split { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+    .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; margin-top:8px; }
+    .badge.up { background:rgba(16,185,129,.14); color:#059669; }
+    .badge.down { background:rgba(244,63,94,.12); color:#e11d48; }
   </style>
 </head>
 <body class="min-h-screen">
@@ -234,6 +253,7 @@
                 <p class="text-xs text-muted">Laba Bersih</p>
                 <p id="ov-net-profit" class="text-xl sm:text-2xl font-bold mt-1.5 truncate">$0.00</p>
                 <p id="ov-trade-count" class="text-[11px] text-muted mt-1 truncate">0 transaksi tercatat</p>
+                <span id="ov-week" class="badge"></span>
                 <p id="ov-cost-meta" class="text-[10px] text-muted mt-0.5 whitespace-pre-line">Komisi $0.00</p>
               </div>
               <div class="p-3 border-r min-w-0">
@@ -305,6 +325,14 @@
               <button onclick="switchPage('control')" class="text-xs font-medium text-blue-600 hover:underline">Kelola Robot</button>
             </div>
             <div id="overview-ea-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+          <div class="ui-card p-4">
+            <h2 class="text-sm font-bold">Sebaran Transaksi</h2>
+            <p class="text-xs text-muted">Jumlah transaksi tertutup per pasangan</p>
+            <div class="flex flex-col sm:flex-row items-center gap-6 mt-4">
+              <div class="relative w-44 h-44"><canvas id="pair-donut"></canvas></div>
+              <div id="donut-legend" class="flex-1 w-full space-y-2 text-sm"></div>
+            </div>
           </div>
         </section>
 
@@ -735,7 +763,34 @@
       wrap.innerHTML = cells.join('');
     }
 
+    let donutChart = null, donutSig = '';
+    function renderExtras(m) {
+      const week = m.trades.filter(t => Date.now() - new Date(t.closed_at).getTime() < 7 * 864e5).reduce((a, t) => a + tradeNetPnl(t), 0);
+      const badge = document.getElementById('ov-week');
+      badge.className = `badge ${week < 0 ? 'down' : 'up'}`;
+      badge.textContent = `${week < 0 ? '' : '+'}${money(week)} dalam 7 hari`;
+
+      const count = {};
+      m.trades.forEach(t => { const k = String(t.symbol || 'Lainnya').toUpperCase(); count[k] = (count[k] || 0) + 1; });
+      const list = Object.entries(count).sort((a, b) => b[1] - a[1]);
+      const sig = JSON.stringify(list);
+      if (sig === donutSig || typeof Chart === 'undefined') return;
+      donutSig = sig;
+      if (donutChart) donutChart.destroy();
+      donutChart = new Chart(document.getElementById('pair-donut'), {
+        type: 'doughnut',
+        data: { labels: list.map(x => x[0]), datasets: [{ data: list.map(x => x[1]), backgroundColor: list.map((x, i) => PAIR_COLORS[i % PAIR_COLORS.length]), borderWidth: 0, borderRadius: 6 }] },
+        options: { maintainAspectRatio: false, cutout: '70%', animation: false, plugins: { legend: { display: false } } }
+      });
+      document.getElementById('donut-legend').innerHTML = list.length ? list.map(([k, n], i) => `<div class="flex items-center justify-between gap-3"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${PAIR_COLORS[i % PAIR_COLORS.length]}"></span>${k}</span><span class="font-semibold">${n} transaksi, ${Math.round(n / m.trades.length * 100)}%</span></div>`).join('') : '<p class="text-muted text-xs">Belum ada transaksi.</p>';
+    }
+
     function renderOverviewChart(m) {
+      renderExtras(m);
+      if (typeof Chart !== 'undefined') {
+        Chart.defaults.interaction = { mode: 'index', intersect: false };
+        Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: '#1f2135', padding: 12, cornerRadius: 10, usePointStyle: true });
+      }
       const emptyEl = document.getElementById('ov-chart-empty'), wrapEl = document.getElementById('ov-chart-wrap'), canvas = document.getElementById('overviewBalanceChart');
       if (!m.hasCurve) { emptyEl.classList.remove('hidden'); wrapEl.classList.add('hidden'); if (overviewChart) { overviewChart.destroy(); overviewChart = null; } lastOvSig = ''; return; }
       emptyEl.classList.add('hidden'); wrapEl.classList.remove('hidden');
@@ -744,7 +799,7 @@
       if (!overviewChart) {
         overviewChart = new Chart(canvas, {
           type: 'line',
-          data: { labels: m.labels, datasets: [{ label: 'Saldo', data: m.balanceSeries, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.12)', borderWidth: 2.2, fill: true, tension: 0.25, pointRadius: 0 }] },
+          data: { labels: m.labels, datasets: [{ label: 'Saldo', data: m.balanceSeries, borderColor: '#1677ff', backgroundColor: 'rgba(22,119,255,0.08)', borderWidth: 2.2, fill: true, tension: 0.25, pointRadius: 0 }] },
           options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 8 } }, y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } } } }
         });
         lastOvSig = sig; return;
