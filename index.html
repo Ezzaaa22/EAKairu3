@@ -65,6 +65,29 @@
     .text-muted { color: var(--text-muted); }
     input[type="range"] { accent-color: #2563eb; }
 
+    /* Fix pemisah KPI di Light & Dark Mode */
+    .kpi-metrics-bar > div {
+      border-color: var(--border-soft);
+    }
+    @media (min-width: 640px) {
+      .kpi-metrics-bar > div {
+        border-top: 0;
+        border-left: 1px solid var(--border-soft);
+      }
+      .kpi-metrics-bar > div:first-child {
+        border-left: 0;
+      }
+    }
+    @media (min-width: 1024px) {
+      .kpi-metrics-bar > div {
+        border-top: 0;
+        border-left: 1px solid var(--border-soft);
+      }
+      .kpi-metrics-bar > div:first-child {
+        border-left: 0;
+      }
+    }
+
     /* Toggle Switch Night / Light Mode */
     .theme-switch {
       position: relative;
@@ -171,9 +194,16 @@
       <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3.5 flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h1 id="page-title" class="text-lg font-bold tracking-tight truncate">Overview</h1>
-          <div class="flex items-center gap-2 text-xs text-muted mt-0.5">
-            <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="heartbeat-text" class="truncate">Menunggu API</span>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
+            <span class="inline-flex items-center gap-1.5">
+              <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="heartbeat-text" class="truncate">Menunggu API</span>
+            </span>
+            <span class="text-muted">•</span>
+            <span id="ea-server-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/15 text-muted">
+              <span id="ea-server-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span id="ea-server-text">EA Server Disconnected</span>
+            </span>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -195,25 +225,25 @@
         <section id="page-overview" class="space-y-5">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-5 ui-card p-4 grid grid-cols-2 kpi-split">
-              <div class="p-3 border-r border-b">
-                <p class="text-xs text-muted">Equity Akun</p>
-                <p id="ov-equity" class="text-2xl font-bold mt-1.5">-</p>
-                <p id="ov-hb" class="text-[11px] text-muted mt-1">Menunggu EA</p>
+              <div class="p-3 border-r border-b min-w-0">
+                <p class="text-xs text-muted">Balance Akun</p>
+                <p id="ov-balance" class="text-lg sm:text-xl font-bold mt-1.5 truncate">-</p>
+                <p id="ov-hb" class="text-[11px] text-muted mt-1 truncate">Menunggu EA</p>
               </div>
-              <div class="p-3 border-b">
+              <div class="p-3 border-b min-w-0">
                 <p class="text-xs text-muted">Net Profit</p>
-                <p id="ov-net-profit" class="text-2xl font-bold mt-1.5">$0.00</p>
-                <p id="ov-trade-count" class="text-[11px] text-muted mt-1">0 trade tercatat</p>
+                <p id="ov-net-profit" class="text-xl sm:text-2xl font-bold mt-1.5 truncate">$0.00</p>
+                <p id="ov-trade-count" class="text-[11px] text-muted mt-1 truncate">0 trade tercatat</p>
               </div>
-              <div class="p-3 border-r">
+              <div class="p-3 border-r min-w-0">
                 <p class="text-xs text-muted">EA Berjalan</p>
-                <p id="ov-active" class="text-2xl font-bold mt-1.5">0 / 0</p>
-                <p id="ov-sync" class="text-[11px] text-muted mt-1">Belum sync</p>
+                <p id="ov-active" class="text-xl sm:text-2xl font-bold mt-1.5 truncate">0 / 0</p>
+                <p id="ov-sync" class="text-[11px] text-muted mt-1 truncate">Belum sync</p>
               </div>
-              <div class="p-3">
+              <div class="p-3 min-w-0">
                 <p class="text-xs text-muted">Max Drawdown</p>
-                <p id="ov-dd" class="text-2xl font-bold text-blue-600 mt-1.5">-</p>
-                <p id="ov-source" class="text-[11px] text-muted mt-1">Menunggu deposit</p>
+                <p id="ov-dd" class="text-xl sm:text-2xl font-bold text-blue-600 mt-1.5 truncate">-</p>
+                <p id="ov-source" class="text-[11px] text-muted mt-1 truncate">Menunggu deposit</p>
               </div>
             </div>
 
@@ -221,19 +251,19 @@
               <div class="flex items-center justify-between mb-3">
                 <div>
                   <h2 class="text-sm font-bold">Heatmap Profit Harian</h2>
-                  <p id="heatmap-sub" class="text-xs text-muted">Gradasi berbasis distribusi kuantil profit/loss</p>
+                  <p id="heatmap-sub" class="text-xs text-muted">Gradasi distribusi kuantil • kotak 1:1</p>
                 </div>
                 <button onclick="switchPage('calendar')" class="text-xs font-medium text-blue-600 hover:underline">Calendar →</button>
               </div>
-              <div id="overview-heatmap" class="grid grid-cols-7 gap-1.5"></div>
+              <div id="overview-heatmap" class="grid grid-cols-7 sm:grid-cols-14 gap-1.5"></div>
               <div class="flex items-center justify-between text-[11px] text-muted mt-3 pt-2 border-t" style="border-color: var(--border-soft);">
                 <span>Loss kuat</span>
                 <div class="flex items-center gap-1">
                   <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(244,63,94,0.85);"></span>
-                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(244,63,94,0.35);"></span>
+                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(244,63,94,0.38);"></span>
                   <span class="w-3 h-3 rounded-sm ui-subtle inline-block"></span>
                   <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,0.32);"></span>
-                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,0.68);"></span>
+                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,0.65);"></span>
                   <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,1);"></span>
                 </div>
                 <span>Profit kuat</span>
@@ -241,7 +271,8 @@
             </div>
           </div>
 
-          <div class="ui-card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x" style="border-color: var(--border-soft);">
+          <!-- Baris Metrik Kuantitatif -->
+          <div class="ui-card kpi-metrics-bar grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0">
             <div class="p-3.5"><p class="text-[11px] text-muted">Win Rate</p><p id="ov-winrate" class="text-base font-bold mt-1">-</p></div>
             <div class="p-3.5"><p class="text-[11px] text-muted">Profit Factor</p><p id="ov-pf" class="text-base font-bold mt-1">-</p></div>
             <div class="p-3.5"><p class="text-[11px] text-muted">Avg Holding</p><p id="ov-holding" class="text-base font-bold mt-1">-</p></div>
@@ -279,7 +310,7 @@
         <!-- CONTROL HUB -->
         <section id="page-control" class="hidden space-y-4">
           <div class="grid grid-cols-2 gap-3">
-            <div class="ui-card p-4"><p class="text-xs text-muted">Equity (EA)</p><p id="total-equity" class="text-xl font-bold mt-1">-</p><p id="heartbeat-age" class="text-xs text-muted mt-0.5">Belum ada heartbeat</p></div>
+            <div class="ui-card p-4"><p class="text-xs text-muted">Balance (EA)</p><p id="total-equity" class="text-xl font-bold mt-1">-</p><p id="heartbeat-age" class="text-xs text-muted mt-0.5">Belum ada heartbeat</p></div>
             <div class="ui-card p-4"><p class="text-xs text-muted">EA Aktif</p><p id="active-ea-count" class="text-xl font-bold mt-1">0 / 0</p><p id="last-sync" class="text-xs text-muted mt-0.5">Belum sync</p></div>
           </div>
           <div class="space-y-3" id="ea-list"></div>
@@ -307,9 +338,16 @@
             <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--border-soft);">Belum ada histori trade per pair dari MT5.</div>
             <div id="pair-chart-wrap" class="hidden h-72 w-full"><canvas id="pairBalanceChart"></canvas></div>
           </div>
-          <div class="ui-card p-5">
-            <h2 class="text-sm font-bold mb-3">Kontribusi Net Profit per EA</h2>
-            <div id="ea-growth-list" class="space-y-3"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="ui-card p-5">
+              <h2 class="text-sm font-bold mb-3">Kontribusi Net Profit per EA</h2>
+              <div id="ea-growth-list" class="space-y-3"></div>
+            </div>
+            <div class="ui-card p-5">
+              <h2 class="text-sm font-bold mb-3">Kontribusi PnL per Pair (%)</h2>
+              <div id="pair-contribution-list" class="space-y-3"></div>
+            </div>
           </div>
         </section>
 
@@ -374,8 +412,8 @@
 
     const defaultState = {
       eas: [
-        { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, last_heartbeat: null },
-        { id: 'ea_uj_gotobi', name: 'Gotobi Time Breakout', pair: 'USDJPY • M15', is_paused: false, risk_percent: 0.5, max_spread: 20, force_close: false, equity: null, last_heartbeat: null }
+        { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, floating: null, last_heartbeat: null },
+        { id: 'ea_uj_gotobi', name: 'Gotobi Time Breakout', pair: 'USDJPY • M15', is_paused: false, risk_percent: 0.5, max_spread: 20, force_close: false, equity: null, floating: null, last_heartbeat: null }
       ],
       logs: [{ time: nowTime(), msg: 'Portal siap. Isi API Setting untuk hubungkan ke Supabase.' }],
       connected: false, lastError: null, rows: [], telemetryLive: false
@@ -393,19 +431,14 @@
       document.documentElement.classList.toggle('dark', isDark);
       document.documentElement.classList.toggle('light', !isDark);
       localStorage.setItem(THEME_STORAGE, mode);
-      const t1 = document.getElementById('theme-toggle');
-      const t2 = document.getElementById('theme-toggle-mobile');
-      const thumb = document.getElementById('theme-thumb');
-      const label = document.getElementById('sidebar-theme-label');
-      if (t1) t1.checked = isDark;
-      if (t2) t2.checked = isDark;
+      const t1 = document.getElementById('theme-toggle'), t2 = document.getElementById('theme-toggle-mobile');
+      const thumb = document.getElementById('theme-thumb'), label = document.getElementById('sidebar-theme-label');
+      if (t1) t1.checked = isDark; if (t2) t2.checked = isDark;
       if (thumb) thumb.textContent = isDark ? '🌙' : '☀️';
       if (label) label.textContent = isDark ? 'Night Mode' : 'Light Mode';
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0b1120' : '#f4f6fb');
-      lastOvSig = ''; lastPairSig = '';
-      render();
+      lastOvSig = ''; lastPairSig = ''; render();
     }
-
     function initTheme() { setTheme(localStorage.getItem(THEME_STORAGE) || 'light'); }
 
     function switchPage(page) {
@@ -461,7 +494,9 @@
           state.eas = rows.map(r => ({
             id: r.id, name: r.name, pair: r.pair, is_paused: Boolean(r.is_paused),
             risk_percent: Number(r.risk_percent ?? 0.5), max_spread: Number(r.max_spread ?? 30),
-            force_close: Boolean(r.force_close), equity: r.equity != null ? Number(r.equity) : null,
+            force_close: Boolean(r.force_close),
+            equity: r.equity != null ? Number(r.equity) : null,
+            floating: r.floating != null ? Number(r.floating) : null,
             last_heartbeat: r.last_heartbeat || null
           }));
           state.connected = true; state.lastError = null; saveLocalState();
@@ -559,9 +594,7 @@
     }
     function quantile(sortedVals, q) {
       if (!sortedVals.length) return 0;
-      const pos = (sortedVals.length - 1) * q;
-      const base = Math.floor(pos);
-      const rest = pos - base;
+      const pos = (sortedVals.length - 1) * q, base = Math.floor(pos), rest = pos - base;
       return sortedVals[base + 1] !== undefined ? sortedVals[base] + rest * (sortedVals[base + 1] - sortedVals[base]) : sortedVals[base];
     }
 
@@ -574,13 +607,16 @@
       const trades = rows.filter(r => !isBalanceEventRow(r));
 
       let grossWin = 0, grossLoss = 0, winCount = 0, lossCount = 0, netProfit = 0;
-      const byEa = {}, dailyMap = new Map(), holdingMsList = [], slPipsList = [], tpPipsList = [];
+      const byEa = {}, byPair = {}, dailyMap = new Map(), holdingMsList = [], slPipsList = [], tpPipsList = [];
 
       trades.forEach(t => {
         const net = Number(t.profit || 0) + Number(t.commission || 0) + Number(t.swap || 0);
         netProfit += net;
         if (net > 0) { grossWin += net; winCount++; } else if (net < 0) { grossLoss += Math.abs(net); lossCount++; }
         byEa[t.ea_id || 'unknown'] = (byEa[t.ea_id || 'unknown'] || 0) + net;
+
+        const sym = String(t.symbol || 'OTHER').toUpperCase();
+        byPair[sym] = (byPair[sym] || 0) + net;
 
         const d = new Date(t.closed_at);
         const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -636,10 +672,10 @@
       });
 
       return {
-        rows, trades, dailyMap, totalNetDeposit,
+        rows, trades, dailyMap, totalNetDeposit, computedBalance: balance,
         hasDeposit: depositEvents.length > 0 && totalNetDeposit > 0,
         labels, balanceSeries, netProfit, winRate, pf, avgRR, sharpe, avgHolding, avgSlTp,
-        maxDdPct, byEa, pairDatasets, hasCurve: balanceSeries.length > 0, hasTrades: trades.length > 0
+        maxDdPct, byEa, byPair, pairDatasets, hasCurve: balanceSeries.length > 0, hasTrades: trades.length > 0
       };
     }
 
@@ -649,8 +685,7 @@
       const nonZero = Array.from(m.dailyMap.values()).filter(v => v !== 0);
       const posSorted = nonZero.filter(v => v > 0).sort((a, b) => a - b);
       const negSorted = nonZero.filter(v => v < 0).map(v => Math.abs(v)).sort((a, b) => a - b);
-      const p33 = quantile(posSorted, 0.33), p67 = quantile(posSorted, 0.67);
-      const n50 = quantile(negSorted, 0.5);
+      const p33 = quantile(posSorted, 0.33), p67 = quantile(posSorted, 0.67), n50 = quantile(negSorted, 0.5);
 
       const cells = [];
       for (let i = 27; i >= 0; i--) {
@@ -658,14 +693,9 @@
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const v = m.dailyMap.get(key) || 0;
         let bg = 'var(--bg-subtle)', border = 'var(--border-soft)';
-        if (v < 0) {
-          const alpha = Math.abs(v) >= n50 ? 0.85 : 0.38;
-          bg = `rgba(244, 63, 94, ${alpha})`; border = 'rgba(244, 63, 94, 0.4)';
-        } else if (v > 0) {
-          const alpha = v >= p67 ? 1 : (v >= p33 ? 0.65 : 0.32);
-          bg = `rgba(37, 99, 235, ${alpha})`; border = 'rgba(37, 99, 235, 0.45)';
-        }
-        cells.push(`<div title="${key}: ${v >= 0 ? '+' : ''}$${v.toFixed(2)}" class="h-6 rounded-md border" style="background:${bg};border-color:${border};"></div>`);
+        if (v < 0) { bg = `rgba(244, 63, 94, ${Math.abs(v) >= n50 ? 0.85 : 0.38})`; border = 'rgba(244, 63, 94, 0.4)'; }
+        else if (v > 0) { bg = `rgba(37, 99, 235, ${v >= p67 ? 1 : (v >= p33 ? 0.65 : 0.32)})`; border = 'rgba(37, 99, 235, 0.45)'; }
+        cells.push(`<div title="${key}: ${v >= 0 ? '+' : ''}$${v.toFixed(2)}" class="aspect-square w-full rounded-md border" style="background:${bg};border-color:${border};"></div>`);
       }
       wrap.innerHTML = cells.join('');
     }
@@ -710,11 +740,27 @@
           pairChart.update('none'); lastPairSig = sig;
         }
       }
-      const wrap = document.getElementById('ea-growth-list'), maxAbs = Math.max(1, ...Object.values(m.byEa).map(v => Math.abs(v)));
-      wrap.innerHTML = state.eas.map(ea => {
-        const profit = m.byEa[ea.id] ?? 0, t = tickerBadge(ea.pair), pct = m.hasTrades ? Math.min(100, Math.max(4, (Math.abs(profit) / maxAbs) * 100)) : 0;
+
+      const eaWrap = document.getElementById('ea-growth-list'), maxEaAbs = Math.max(1, ...Object.values(m.byEa).map(v => Math.abs(v)));
+      eaWrap.innerHTML = state.eas.map(ea => {
+        const profit = m.byEa[ea.id] ?? 0, t = tickerBadge(ea.pair), pct = m.hasTrades ? Math.min(100, Math.max(4, (Math.abs(profit) / maxEaAbs) * 100)) : 0;
         return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${t.bg}">${t.ticker}</span><span class="font-semibold">${ea.name}</span></div><span class="font-bold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${profit >= 0 ? '+' : '-'}$${Math.abs(profit).toFixed(2)}</span></div><div class="w-full h-2 rounded-full ui-subtle overflow-hidden"><div class="h-full rounded-full ${profit >= 0 ? 'bg-blue-600' : 'bg-rose-500'}" style="width:${pct}%"></div></div></div>`;
       }).join('');
+
+      const pairWrap = document.getElementById('pair-contribution-list');
+      const pairEntries = Object.entries(m.byPair);
+      const totalAbsPair = pairEntries.reduce((s, [, v]) => s + Math.abs(v), 0);
+      if (!pairEntries.length) {
+        pairWrap.innerHTML = '<p class="text-xs text-muted">Belum ada kontribusi PnL per pair.</p>';
+      } else {
+        const maxPairAbs = Math.max(1, ...pairEntries.map(([, v]) => Math.abs(v)));
+        pairWrap.innerHTML = pairEntries.map(([sym, val], idx) => {
+          const share = totalAbsPair > 0 ? (Math.abs(val) / totalAbsPair) * 100 : 0;
+          const barPct = Math.min(100, Math.max(4, (Math.abs(val) / maxPairAbs) * 100));
+          const color = PAIR_COLORS[idx % PAIR_COLORS.length];
+          return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${color}"></span><span class="font-semibold">${sym}</span></div><span class="font-bold ${val >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${val >= 0 ? '+' : '-'}$${Math.abs(val).toFixed(2)} (${share.toFixed(1)}%)</span></div><div class="w-full h-2 rounded-full ui-subtle overflow-hidden"><div class="h-full rounded-full" style="width:${barPct}%;background:${val >= 0 ? color : '#f43f5e'};"></div></div></div>`;
+        }).join('');
+      }
     }
 
     function changeMonth(delta) { calMonth += delta; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
@@ -739,9 +785,59 @@
       else { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400'; text.textContent = 'Isi API Setting untuk sync'; }
 
       const m = computeMetrics();
+      let activeCount = 0, latestEquity = null, latestFloating = 0, hasFloating = false, latestHb = null;
+      const list = document.getElementById('ea-list'), ovCards = document.getElementById('overview-ea-cards');
+      const skipList = document.activeElement?.tagName === 'INPUT' && currentPage === 'control';
+      if (!skipList) list.innerHTML = ''; ovCards.innerHTML = '';
+
+      state.eas.forEach(ea => {
+        if (!ea.is_paused) activeCount++;
+        if (typeof ea.equity === 'number' && !Number.isNaN(ea.equity) && (ea.id === 'ea_xau_sr' || latestEquity === null)) latestEquity = ea.equity;
+        if (typeof ea.floating === 'number' && !Number.isNaN(ea.floating) && Math.abs(ea.floating) > 0.009) {
+          latestFloating = ea.floating; hasFloating = true;
+        }
+        if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) latestHb = ea.last_heartbeat;
+        const t = tickerBadge(ea.pair);
+        ovCards.innerHTML += `<div class="ui-subtle rounded-xl p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div><div class="min-w-0"><p class="text-sm font-bold truncate">${ea.name}</p><p class="text-xs text-muted truncate">${ea.pair} • Risk ${Number(ea.risk_percent).toFixed(1)}%</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'}">${ea.is_paused ? 'PAUSED' : 'RUNNING'}</span></div>`;
+        if (!skipList) list.innerHTML += `<div class="ui-card p-4 space-y-3"><div class="flex items-start justify-between gap-3"><div class="flex items-center gap-2.5"><span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span><div><h3 class="text-sm font-bold">${ea.name}</h3><p class="text-xs text-muted">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}</p></div></div><button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ui-subtle">${ea.is_paused ? 'Resume' : 'Pause'}</button></div><div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-soft);"><div><div class="flex justify-between text-xs mb-1"><span class="text-muted">Risk per Trade</span><span id="risk-val-${ea.id}" class="font-semibold text-blue-600">${Number(ea.risk_percent).toFixed(1)}%</span></div><input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" /></div><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="text-xs text-muted">Max Spread (pt)</span><input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 ui-subtle px-2 py-1 rounded-lg text-xs text-center" /></div><button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Save</button></div></div></div>`;
+      });
+
+      // Status EA Server Connected / Disconnected
+      const serverConnected = latestHb ? ((Date.now() - new Date(latestHb).getTime()) / 1000) <= 60 : false;
+      const srvBadge = document.getElementById('ea-server-badge');
+      const srvDot = document.getElementById('ea-server-dot');
+      const srvText = document.getElementById('ea-server-text');
+      if (serverConnected) {
+        srvBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600';
+        srvDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        srvText.textContent = 'EA Server Connected';
+      } else {
+        srvBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-500';
+        srvDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        srvText.textContent = 'EA Server Disconnected';
+      }
+
+      // Format Balance + Floating (jika ada)
+      const baseBalance = m.hasCurve ? m.computedBalance : latestEquity;
+      if (!hasFloating && latestEquity !== null && m.hasCurve) {
+        const diff = latestEquity - m.computedBalance;
+        if (Math.abs(diff) > 0.009) { latestFloating = diff; hasFloating = true; }
+      }
+      let balanceDisplay = '-';
+      if (baseBalance !== null && Number.isFinite(baseBalance)) {
+        const balStr = `$${baseBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        if (hasFloating) {
+          const flSign = latestFloating >= 0 ? '+' : '-';
+          const flStr = `${flSign}$${Math.abs(latestFloating).toFixed(2)}`;
+          balanceDisplay = `${balStr} <span class="text-xs font-semibold ${latestFloating >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${flStr}</span>`;
+        } else {
+          balanceDisplay = balStr;
+        }
+      }
+
       const npEl = document.getElementById('ov-net-profit');
       npEl.textContent = `${m.netProfit >= 0 ? '+' : '-'}$${Math.abs(m.netProfit).toFixed(2)}`;
-      npEl.className = `text-2xl font-bold mt-1.5 ${m.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
+      npEl.className = `text-xl sm:text-2xl font-bold mt-1.5 truncate ${m.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
       document.getElementById('ov-trade-count').textContent = `${m.trades.length} trade tercatat`;
       document.getElementById('ov-dd').textContent = m.hasCurve ? `-${m.maxDdPct.toFixed(2)}%` : '-';
       document.getElementById('ov-source').textContent = m.hasDeposit ? `Deposit $${m.totalNetDeposit.toFixed(2)}` : 'Menunggu deposit';
@@ -752,24 +848,10 @@
       document.getElementById('ov-sharpe').textContent = m.sharpe === null ? '-' : m.sharpe.toFixed(2);
       document.getElementById('ov-sltp').textContent = m.avgSlTp;
 
-      let activeCount = 0, latestEquity = null, latestHb = null;
-      const list = document.getElementById('ea-list'), ovCards = document.getElementById('overview-ea-cards');
-      const skipList = document.activeElement?.tagName === 'INPUT' && currentPage === 'control';
-      if (!skipList) list.innerHTML = ''; ovCards.innerHTML = '';
-
-      state.eas.forEach(ea => {
-        if (!ea.is_paused) activeCount++;
-        if (typeof ea.equity === 'number' && !Number.isNaN(ea.equity) && (ea.id === 'ea_xau_sr' || latestEquity === null)) latestEquity = ea.equity;
-        if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) latestHb = ea.last_heartbeat;
-        const t = tickerBadge(ea.pair);
-        ovCards.innerHTML += `<div class="ui-subtle rounded-xl p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div><div class="min-w-0"><p class="text-sm font-bold truncate">${ea.name}</p><p class="text-xs text-muted truncate">${ea.pair} • Risk ${Number(ea.risk_percent).toFixed(1)}%</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'}">${ea.is_paused ? 'PAUSED' : 'RUNNING'}</span></div>`;
-        if (!skipList) list.innerHTML += `<div class="ui-card p-4 space-y-3"><div class="flex items-start justify-between gap-3"><div class="flex items-center gap-2.5"><span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span><div><h3 class="text-sm font-bold">${ea.name}</h3><p class="text-xs text-muted">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}</p></div></div><button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ui-subtle">${ea.is_paused ? 'Resume' : 'Pause'}</button></div><div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-soft);"><div><div class="flex justify-between text-xs mb-1"><span class="text-muted">Risk per Trade</span><span id="risk-val-${ea.id}" class="font-semibold text-blue-600">${Number(ea.risk_percent).toFixed(1)}%</span></div><input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" /></div><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="text-xs text-muted">Max Spread (pt)</span><input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 ui-subtle px-2 py-1 rounded-lg text-xs text-center" /></div><button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Save</button></div></div></div>`;
-      });
-
-      const eqText = latestEquity !== null ? `$${latestEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-';
       const activeText = `${activeCount} / ${state.eas.length}`, hbText = formatHeartbeatAge(latestHb);
+      document.getElementById('ov-balance').innerHTML = balanceDisplay;
+      document.getElementById('total-equity').innerHTML = balanceDisplay;
       document.getElementById('active-ea-count').textContent = activeText; document.getElementById('ov-active').textContent = activeText;
-      document.getElementById('total-equity').textContent = eqText; document.getElementById('ov-equity').textContent = eqText;
       document.getElementById('heartbeat-age').textContent = hbText; document.getElementById('ov-hb').textContent = hbText;
       document.getElementById('panel-log').innerHTML = state.logs.map(l => `<div><span class="text-muted">[${l.time}]</span> ${l.msg}</div>`).join('');
       updateJsonPreview();
