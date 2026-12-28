@@ -444,11 +444,8 @@
     const pageTitles = { overview: 'Ringkasan', control: 'Pusat Kontrol', performance: 'Kinerja', calendar: 'Kalender' };
 
     const defaultState = {
-      eas: [
-        { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, floating: null, last_heartbeat: null },
-        { id: 'ea_uj_gotobi', name: 'Gotobi Time Breakout', pair: 'USDJPY • M15', is_paused: false, risk_percent: 0.5, max_spread: 20, force_close: false, equity: null, floating: null, last_heartbeat: null }
-      ],
-      logs: [{ time: nowTime(), msg: 'Portal siap. Portal siap.' }],
+      eas: [],
+      logs: [{ time: nowTime(), msg: 'Portal siap.' }],
       connected: false, lastError: null, rows: [], telemetryLive: false
     };
 
@@ -502,8 +499,6 @@
 
 
 
-
-    
     
     // ISI DUA NILAI INI. Hanya publishable key, JANGAN secret key.
     const PUBLIC_CONFIG = {
@@ -511,15 +506,6 @@
       key: 'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x',
       adminEmail: 'afrianfajar45@gmail.com'
     };
-
-
-
-
-
-
-
-
-    
     function getApiConfig() {
       const { url, key } = PUBLIC_CONFIG;
       if (key.startsWith('GANTI') || key.startsWith('sb_secret')) return null;
@@ -576,8 +562,10 @@
         if (!res.ok) throw new Error(`GET ${res.status}`);
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length) {
-          state.eas = rows.map(r => ({
-            id: r.id, name: r.name, pair: r.pair, is_paused: Boolean(r.is_paused),
+          // Baris "reporter" hanya pencatat, bukan robot
+          state.reporter = rows.find(r => r.id === 'reporter') || null;
+          state.eas = rows.filter(r => r.id !== 'reporter').map(r => ({
+            id: r.id, is_reporter: Boolean(r.is_reporter), name: r.name, pair: r.pair, is_paused: Boolean(r.is_paused),
             risk_percent: Number(r.risk_percent ?? 0.5), max_spread: Number(r.max_spread ?? 30),
             force_close: Boolean(r.force_close),
             equity: r.equity != null ? Number(r.equity) : null,
@@ -631,9 +619,10 @@
     function openEmergencyModal() { document.getElementById('emergency-modal').classList.remove('hidden'); }
     function closeEmergencyModal() { document.getElementById('emergency-modal').classList.add('hidden'); }
     async function confirmEmergencyClose() {
-      closeEmergencyModal(); state.eas.forEach(ea => { ea.is_paused = true; ea.force_close = true; });
+      closeEmergencyModal(); const robots = state.eas.filter(e => !e.is_reporter);
+      robots.forEach(ea => { ea.is_paused = true; ea.force_close = true; });
       addLog('Perintah darurat untuk menutup semua posisi'); render();
-      const ok = await Promise.all(state.eas.map(ea => patchRemoteEA(ea.id, { is_paused: true, force_close: true })));
+      const ok = await Promise.all(robots.map(ea => patchRemoteEA(ea.id, { is_paused: true, force_close: true })));
       if (ok.every(Boolean)) showToast('Perintah tutup semua posisi terkirim');
     }
     function openSettingsModal() {
@@ -876,7 +865,7 @@
       }
 
       const eaWrap = document.getElementById('ea-growth-list'), maxEaAbs = Math.max(1, ...Object.values(m.byEa).map(v => Math.abs(v)));
-      eaWrap.innerHTML = state.eas.map(ea => {
+      eaWrap.innerHTML = state.eas.filter(e => !e.is_reporter).map(ea => {
         const profit = m.byEa[ea.id] ?? 0, t = tickerBadge(ea.pair), pct = m.hasTrades ? Math.min(100, Math.max(4, (Math.abs(profit) / maxEaAbs) * 100)) : 0;
         return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${t.bg}">${t.ticker}</span><span class="font-semibold">${ea.name}</span></div><span class="font-bold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${profit >= 0 ? '+' : '-'}$${Math.abs(profit).toFixed(2)}</span></div><div class="w-full h-2 rounded-full ui-subtle overflow-hidden"><div class="h-full rounded-full ${profit >= 0 ? 'bg-blue-600' : 'bg-rose-500'}" style="width:${pct}%"></div></div></div>`;
       }).join('');
@@ -919,14 +908,15 @@
       else { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400'; text.textContent = 'Koneksi belum diatur'; }
 
       const m = computeMetrics();
-      let activeCount = 0, latestEquity = null, latestFloating = null, latestHb = null;
+      let activeCount = 0, latestFloating = null;
+      let latestEquity = state.reporter?.equity != null ? Number(state.reporter.equity) : null;
+      let latestHb = state.reporter?.last_heartbeat || null;
       const list = document.getElementById('ea-list'), ovCards = document.getElementById('overview-ea-cards');
       const skipList = document.activeElement?.tagName === 'INPUT' && currentPage === 'control';
       if (!skipList) list.innerHTML = ''; ovCards.innerHTML = '';
 
       state.eas.forEach(ea => {
-        if (!ea.is_paused) activeCount++;
-        if (typeof ea.equity === 'number' && !Number.isNaN(ea.equity) && (ea.id === 'ea_xau_sr' || latestEquity === null)) {
+        if (typeof ea.equity === 'number' && !Number.isNaN(ea.equity) && latestEquity === null) {
           latestEquity = ea.equity;
         }
         // Hanya pakai floating eksplisit dari EA (ganti jadi `= ea.floating` jika kolom sudah berisi total akun per baris)
@@ -936,6 +926,8 @@
         if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) {
           latestHb = ea.last_heartbeat;
         }
+        if (ea.is_reporter) return; // pencatat bukan robot eksekusi
+        if (!ea.is_paused) activeCount++;
         const t = tickerBadge(ea.pair);
         ovCards.innerHTML += `<div class="ui-subtle rounded-xl p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div><div class="min-w-0"><p class="text-sm font-bold truncate">${ea.name}</p><p class="text-xs text-muted truncate">${pairLabel(ea.pair)} <br>Risiko ${Number(ea.risk_percent).toFixed(1)}%</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'}">${ea.is_paused ? 'Dijeda' : 'Berjalan'}</span></div>`;
         if (!skipList) list.innerHTML += `<div class="ui-card p-4 space-y-3"><div class="flex items-start justify-between gap-3"><div class="flex items-center gap-2.5"><span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span><div><h3 class="text-sm font-bold">${ea.name}</h3><p class="text-xs text-muted">${pairLabel(ea.pair)}<br>${ea.is_paused ? 'Dijeda' : 'Berjalan'}</p></div></div><button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ui-subtle">${ea.is_paused ? 'Lanjutkan' : 'Jeda'}</button></div><div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-soft);"><div><div class="flex justify-between text-xs mb-1"><span class="text-muted">Risiko per Transaksi</span><span id="risk-val-${ea.id}" class="font-semibold text-blue-600">${Number(ea.risk_percent).toFixed(1)}%</span></div><input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" /></div><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="text-xs text-muted">Spread Maksimum</span><input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 ui-subtle px-2 py-1 rounded-lg text-xs text-center" /></div><button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan</button></div></div></div>`;
@@ -980,7 +972,7 @@
       document.getElementById('ov-sharpe').textContent = m.sharpe === null ? '-' : m.sharpe.toFixed(2);
       document.getElementById('ov-sltp').textContent = m.avgSlTp;
 
-      const activeText = `${activeCount} / ${state.eas.length}`, hbText = formatHeartbeatAge(latestHb);
+      const activeText = `${activeCount} / ${state.eas.filter(e => !e.is_reporter).length}`, hbText = formatHeartbeatAge(latestHb);
       document.getElementById('ov-balance').innerHTML = balanceDisplay;
       document.getElementById('total-equity').innerHTML = balanceDisplay;
       document.getElementById('active-ea-count').textContent = activeText; document.getElementById('ov-active').textContent = activeText;
