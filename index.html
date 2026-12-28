@@ -41,8 +41,8 @@
     <div>
       <h1 class="text-lg font-bold tracking-tight text-white">EA Control Hub</h1>
       <div class="flex items-center gap-2 text-xs text-gray-400">
-        <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span id="heartbeat-text">Simulasi Aktif • Sync 3s</span>
+        <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="heartbeat-text">Mode Lokal • Belum Sync</span>
       </div>
     </div>
     <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-medium text-gray-200 border border-gray-700">
@@ -54,14 +54,14 @@
   <section class="px-4 pt-4">
     <div class="grid grid-cols-2 gap-3">
       <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
-        <p class="text-[11px] uppercase tracking-wider text-gray-400">Equity (Demo/Sim)</p>
-        <p id="total-equity" class="text-xl font-bold text-white mt-1">$10,245.50</p>
-        <p class="text-xs text-emerald-400 mt-0.5">+2.45% Hari Ini</p>
+        <p class="text-[11px] uppercase tracking-wider text-gray-400">Equity (EA)</p>
+        <p id="total-equity" class="text-xl font-bold text-white mt-1">-</p>
+        <p id="conn-mode" class="text-xs text-gray-400 mt-0.5">Menunggu sync</p>
       </div>
       <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
         <p class="text-[11px] uppercase tracking-wider text-gray-400">EA Aktif</p>
-        <p id="active-ea-count" class="text-xl font-bold text-white mt-1">2 / 2</p>
-        <p id="last-sync" class="text-xs text-gray-400 mt-0.5">Baru saja</p>
+        <p id="active-ea-count" class="text-xl font-bold text-white mt-1">0 / 0</p>
+        <p id="last-sync" class="text-xs text-gray-400 mt-0.5">Belum ada</p>
       </div>
     </div>
   </section>
@@ -93,7 +93,7 @@
     <div class="bg-[#111827] border border-gray-700 rounded-2xl p-5 w-full max-w-sm">
       <h2 class="text-base font-bold text-white">Konfirmasi Close All?</h2>
       <p class="text-xs text-gray-400 mt-1.5">
-        Ini akan mengirim sinyal <code class="text-red-400">force_close: true</code> ke semua EA agar menutup posisi terbuka dan mengaktifkan jeda.
+        Mengirim <code class="text-red-400">force_close: true</code> dan <code class="text-amber-300">is_paused: true</code> ke Supabase untuk semua EA.
       </p>
       <div class="flex gap-2 mt-5">
         <button onclick="closeEmergencyModal()" class="flex-1 py-2.5 rounded-xl bg-gray-800 text-gray-200 text-sm font-medium">Batal</button>
@@ -105,19 +105,21 @@
   <!-- Modal Pengaturan API -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#111827] border border-gray-700 rounded-2xl p-5 w-full max-w-sm space-y-3">
-      <h2 class="text-base font-bold text-white">Pengaturan Endpoint API</h2>
-      <p class="text-xs text-gray-400">Nanti saat sudah bikin project Supabase atau Firebase, tempel URL endpoint-nya di sini.</p>
+      <h2 class="text-base font-bold text-white">Pengaturan Supabase</h2>
+      <p class="text-xs text-gray-400">
+        Isi Project URL saja (contoh: <code class="text-gray-300">https://xxxx.supabase.co</code>) dan Publishable key.
+      </p>
       <div>
-        <label class="block text-[11px] text-gray-400 mb-1">API Endpoint URL</label>
-        <input id="api-url" type="text" placeholder="https://xxx.supabase.co/rest/v1/ea_control" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+        <label class="block text-[11px] text-gray-400 mb-1">Supabase Project URL</label>
+        <input id="api-url" type="text" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
       </div>
       <div>
-        <label class="block text-[11px] text-gray-400 mb-1">API Key / Anon Key</label>
-        <input id="api-key" type="password" placeholder="Opsional saat mode simulasi" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+        <label class="block text-[11px] text-gray-400 mb-1">Publishable / anon key</label>
+        <input id="api-key" type="password" placeholder="sb_publishable_... atau eyJ..." class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
       </div>
       <div class="flex gap-2 pt-2">
         <button onclick="closeSettingsModal()" class="flex-1 py-2 rounded-xl bg-gray-800 text-gray-200 text-xs font-medium">Tutup</button>
-        <button onclick="saveApiSettings()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan</button>
+        <button onclick="saveApiSettings()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan & Sync</button>
       </div>
     </div>
   </div>
@@ -128,53 +130,30 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'ea_control_hub_state_v1';
-    const API_KEY_STORAGE = 'ea_control_hub_api_v1';
+    const STORAGE_KEY = 'ea_control_hub_state_v2';
+    const API_KEY_STORAGE = 'ea_control_hub_api_v2';
 
-    const defaultState = {
-      eas: [
-        {
-          id: 'ea_xau_sr',
-          name: 'SR Range Trailing',
-          pair: 'XAUUSD • H4',
-          is_paused: false,
-          risk_percent: 0.5,
-          max_spread: 35,
-          force_close: false
-        },
-        {
-          id: 'ea_uj_gotobi',
-          name: 'Gotobi Time Breakout',
-          pair: 'USDJPY • M15',
-          is_paused: false,
-          risk_percent: 0.5,
-          max_spread: 20,
-          force_close: false
-        }
-      ],
-      logs: [
-        { time: nowTime(), msg: 'Sistem siap (mode simulasi lokal).' }
-      ]
+    const defaultEas = [
+      { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, last_heartbeat: null },
+      { id: 'ea_uj_gotobi', name: 'Gotobi Time Breakout', pair: 'USDJPY • M15', is_paused: false, risk_percent: 0.5, max_spread: 20, force_close: false, equity: null, last_heartbeat: null }
+    ];
+
+    let state = {
+      eas: defaultEas,
+      logs: [{ time: nowTime(), msg: 'Siap. Buka API Setting untuk menghubungkan ke Supabase.' }],
+      connected: false
     };
-
-    let state = loadState();
 
     function nowTime() {
       return new Date().toLocaleTimeString('id-ID', { hour12: false });
     }
 
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        return saved ? JSON.parse(saved) : defaultState;
-      } catch {
-        return defaultState;
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      render();
+    function showToast(text, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg ${isError ? 'bg-red-600' : 'bg-emerald-600'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2000);
     }
 
     function addLog(msg) {
@@ -182,21 +161,102 @@
       if (state.logs.length > 30) state.logs.pop();
     }
 
-    function showToast(text) {
-      const el = document.getElementById('toast');
-      el.textContent = text;
-      el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 1800);
+    function getRestEndpoint() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
+        let base = (cfg.url || '').trim().replace(/\/+$/, '');
+        if (!base || !cfg.key) return null;
+        if (!base.includes('/rest/v1/ea_control')) {
+          base = `${base}/rest/v1/ea_control`;
+        }
+        return { url: base, key: cfg.key.trim() };
+      } catch {
+        return null;
+      }
     }
 
-    function togglePause(id) {
+    function headersFor(api, extra = {}) {
+      return {
+        apikey: api.key,
+        Authorization: `Bearer ${api.key}`,
+        ...extra
+      };
+    }
+
+    async function fetchRemoteEAs(showErr = false) {
+      const api = getRestEndpoint();
+      if (!api) {
+        state.connected = false;
+        render();
+        return;
+      }
+      try {
+        const res = await fetch(`${api.url}?select=*&order=id.asc`, {
+          headers: headersFor(api)
+        });
+        if (!res.ok) throw new Error(`GET ${res.status}`);
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          state.eas = rows.map(r => ({
+            id: r.id,
+            name: r.name,
+            pair: r.pair,
+            is_paused: Boolean(r.is_paused),
+            risk_percent: Number(r.risk_percent ?? 0.5),
+            max_spread: Number(r.max_spread ?? 30),
+            force_close: Boolean(r.force_close),
+            equity: r.equity !== null && r.equity !== undefined ? Number(r.equity) : null,
+            last_heartbeat: r.last_heartbeat || null
+          }));
+        }
+        state.connected = true;
+        document.getElementById('last-sync').textContent = nowTime();
+        render();
+      } catch (err) {
+        state.connected = false;
+        if (showErr) addLog(`Sync gagal: ${err.message}`);
+        render();
+      }
+    }
+
+    async function patchRemoteEA(id, fields) {
+      const api = getRestEndpoint();
+      if (!api) {
+        showToast('Isi API Setting dulu', true);
+        return false;
+      }
+      const res = await fetch(`${api.url}?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: headersFor(api, {
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        }),
+        body: JSON.stringify({ ...fields, updated_at: new Date().toISOString() })
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`PATCH ${res.status}: ${txt.slice(0, 80)}`);
+      }
+      return true;
+    }
+
+    async function togglePause(id) {
       const ea = state.eas.find(x => x.id === id);
       if (!ea) return;
-      ea.is_paused = !ea.is_paused;
+      const nextPaused = !ea.is_paused;
+      ea.is_paused = nextPaused;
       ea.force_close = false;
-      addLog(`${ea.name} → ${ea.is_paused ? 'PAUSED' : 'RESUMED'}`);
-      saveState();
-      showToast(`${ea.name}: ${ea.is_paused ? 'Dijeda' : 'Aktif'}`);
+      render();
+      try {
+        await patchRemoteEA(id, { is_paused: nextPaused, force_close: false });
+        addLog(`${ea.name} → ${nextPaused ? 'PAUSED' : 'RESUMED'} (Supabase OK)`);
+        showToast(`${ea.name}: ${nextPaused ? 'Dijeda' : 'Aktif'}`);
+      } catch (err) {
+        addLog(`Gagal update ${ea.name}: ${err.message}`);
+        showToast('Gagal sync Supabase', true);
+        await fetchRemoteEAs();
+      }
+      render();
     }
 
     function updateRisk(id, val) {
@@ -208,14 +268,20 @@
       updateJsonPreview();
     }
 
-    function saveEaSettings(id) {
+    async function saveEaSettings(id) {
       const ea = state.eas.find(x => x.id === id);
       if (!ea) return;
       const spreadInput = document.getElementById(`spread-${id}`);
       if (spreadInput) ea.max_spread = parseInt(spreadInput.value || ea.max_spread, 10);
-      addLog(`Simpan setting ${ea.name} (Risk ${ea.risk_percent.toFixed(1)}%, MaxSpread ${ea.max_spread})`);
-      saveState();
-      showToast(`Setting ${ea.name} disimpan`);
+      try {
+        await patchRemoteEA(id, { risk_percent: ea.risk_percent, max_spread: ea.max_spread });
+        addLog(`Simpan ${ea.name} (Risk ${ea.risk_percent.toFixed(1)}%, Spread ${ea.max_spread})`);
+        showToast(`Setting ${ea.name} tersimpan`);
+      } catch (err) {
+        addLog(`Gagal simpan ${ea.name}: ${err.message}`);
+        showToast('Gagal simpan ke Supabase', true);
+      }
+      render();
     }
 
     function openEmergencyModal() {
@@ -226,15 +292,20 @@
       document.getElementById('emergency-modal').classList.add('hidden');
     }
 
-    function confirmEmergencyClose() {
-      state.eas.forEach(ea => {
+    async function confirmEmergencyClose() {
+      closeEmergencyModal();
+      for (const ea of state.eas) {
         ea.is_paused = true;
         ea.force_close = true;
-      });
-      addLog('EMERGENCY: force_close=true dikirim ke semua EA!');
-      saveState();
-      closeEmergencyModal();
+        try {
+          await patchRemoteEA(ea.id, { is_paused: true, force_close: true });
+        } catch (err) {
+          addLog(`Emergency gagal di ${ea.id}: ${err.message}`);
+        }
+      }
+      addLog('EMERGENCY: force_close=true dikirim ke Supabase.');
       showToast('Sinyal Close All dikirim');
+      render();
     }
 
     function openSettingsModal() {
@@ -248,14 +319,15 @@
       document.getElementById('settings-modal').classList.add('hidden');
     }
 
-    function saveApiSettings() {
+    async function saveApiSettings() {
       const url = document.getElementById('api-url').value.trim();
       const key = document.getElementById('api-key').value.trim();
       localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ url, key }));
-      addLog(url ? `Endpoint API diperbarui.` : `Mode simulasi lokal aktif.`);
-      saveState();
       closeSettingsModal();
-      showToast('Pengaturan API disimpan');
+      addLog('Kredensial Supabase disimpan, mencoba sync...');
+      render();
+      await fetchRemoteEAs(true);
+      if (state.connected) showToast('Terhubung ke Supabase');
     }
 
     function switchTab(tab) {
@@ -267,21 +339,42 @@
     }
 
     function updateJsonPreview() {
-      const payload = {
-        updated_at: new Date().toISOString(),
-        controls: state.eas
-      };
-      document.getElementById('panel-json').textContent = JSON.stringify(payload, null, 2);
+      document.getElementById('panel-json').textContent = JSON.stringify(
+        { updated_at: new Date().toISOString(), controls: state.eas },
+        null,
+        2
+      );
     }
 
     function render() {
+      const dot = document.getElementById('heartbeat-dot');
+      const txt = document.getElementById('heartbeat-text');
+      const mode = document.getElementById('conn-mode');
+
+      if (state.connected) {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        txt.textContent = 'Supabase Terhubung • Poll 5s';
+        mode.textContent = 'Live Database';
+        mode.className = 'text-xs text-emerald-400 mt-0.5';
+      } else {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+        txt.textContent = 'Mode Lokal / Cek API Setting';
+        mode.textContent = 'Belum tersambung';
+        mode.className = 'text-xs text-amber-300 mt-0.5';
+      }
+
+      const eqVals = state.eas.map(e => e.equity).filter(v => typeof v === 'number' && !Number.isNaN(v));
+      document.getElementById('total-equity').textContent = eqVals.length
+        ? `$${eqVals[0].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        : '-';
+
       const list = document.getElementById('ea-list');
       list.innerHTML = '';
-
       let activeCount = 0;
 
       state.eas.forEach(ea => {
         if (!ea.is_paused) activeCount++;
+        const hbText = ea.last_heartbeat ? new Date(ea.last_heartbeat).toLocaleTimeString('id-ID', { hour12: false }) : 'belum ada';
         const card = document.createElement('div');
         card.className = 'bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3';
         card.innerHTML = `
@@ -291,7 +384,7 @@
                 <span class="w-2.5 h-2.5 rounded-full ${ea.is_paused ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
                 <h3 class="text-sm font-bold text-white">${ea.name}</h3>
               </div>
-              <p class="text-xs text-gray-400 mt-0.5 ml-4">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''}</p>
+              <p class="text-xs text-gray-400 mt-0.5 ml-4">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''} • HB ${hbText}</p>
             </div>
             <button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
               ea.is_paused
@@ -306,7 +399,7 @@
             <div>
               <div class="flex justify-between text-xs mb-1">
                 <span class="text-gray-400">Risk per Trade</span>
-                <span id="risk-val-${ea.id}" class="font-semibold text-blue-400">${ea.risk_percent.toFixed(1)}%</span>
+                <span id="risk-val-${ea.id}" class="font-semibold text-blue-400">${Number(ea.risk_percent).toFixed(1)}%</span>
               </div>
               <input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" />
             </div>
@@ -326,21 +419,15 @@
       });
 
       document.getElementById('active-ea-count').textContent = `${activeCount} / ${state.eas.length}`;
-
-      const logEl = document.getElementById('panel-log');
-      logEl.innerHTML = state.logs
+      document.getElementById('panel-log').innerHTML = state.logs
         .map(l => `<div><span class="text-gray-500">[${l.time}]</span> ${l.msg}</div>`)
         .join('');
-
       updateJsonPreview();
     }
 
-    // Simulasi Heartbeat
-    setInterval(() => {
-      document.getElementById('last-sync').textContent = nowTime();
-    }, 3000);
-
     render();
+    fetchRemoteEAs();
+    setInterval(() => fetchRemoteEAs(false), 5000);
   </script>
 </body>
 </html>
