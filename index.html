@@ -28,9 +28,109 @@
       color: #f3f4f6;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     input[type="range"] {
-      accent-color: #3b82f6;
+      accent-color: #2563eb;
+    }
+
+    /* Toggle geser kiri-kanan Dark / Light */
+    .theme-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 56px;
+      height: 30px;
+      cursor: pointer;
+    }
+    .theme-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .theme-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: #1f2937;
+      border: 1px solid #374151;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .theme-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #f9fafb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #090d16;
+      transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+    .theme-switch input:checked + .theme-track {
+      background: #eff6ff;
+      border-color: #2563eb;
+    }
+    .theme-switch input:checked + .theme-track .theme-thumb {
+      transform: translateX(26px);
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    /* Light mode: putih, hitam, sedikit aksen biru */
+    html.light body {
+      background-color: #ffffff;
+      color: #090d16;
+    }
+    html.light header {
+      background-color: rgba(255, 255, 255, 0.94) !important;
+      border-color: #e2e8f0 !important;
+    }
+    html.light h1,
+    html.light h2,
+    html.light h3,
+    html.light #total-equity,
+    html.light #active-ea-count {
+      color: #090d16 !important;
+    }
+    html.light .bg-\[\#111827\] {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.light .bg-gray-900 {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #090d16 !important;
+    }
+    html.light .bg-gray-800 {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #090d16 !important;
+    }
+    html.light .border-gray-800,
+    html.light .border-gray-800\/80,
+    html.light .border-gray-700 {
+      border-color: #e2e8f0 !important;
+    }
+    html.light .text-gray-400,
+    html.light .text-gray-500 {
+      color: #475569 !important;
+    }
+    html.light .text-gray-200,
+    html.light .text-gray-300 {
+      color: #111827 !important;
+    }
+    html.light .text-blue-400 {
+      color: #2563eb !important;
+    }
+    html.light #panel-json {
+      background-color: #f8fafc !important;
+      color: #1d4ed8 !important;
     }
   </style>
 </head>
@@ -45,9 +145,17 @@
         <span id="heartbeat-text">Mode Simulasi • Menunggu API</span>
       </div>
     </div>
-    <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-medium text-gray-200 border border-gray-700">
-      API Setting
-    </button>
+    <div class="flex items-center gap-2.5">
+      <label class="theme-switch" title="Ganti Dark / Light Mode">
+        <input id="theme-toggle" type="checkbox" onchange="toggleTheme(this.checked)" />
+        <span class="theme-track">
+          <span id="theme-icon" class="theme-thumb">🌙</span>
+        </span>
+      </label>
+      <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-xs font-medium text-gray-200 border border-gray-700">
+        API Setting
+      </button>
+    </div>
   </header>
 
   <!-- Ringkasan Akun -->
@@ -130,6 +238,7 @@
   <script>
     const STORAGE_KEY = 'ea_control_hub_state_v1';
     const API_KEY_STORAGE = 'ea_control_hub_api_v1';
+    const THEME_STORAGE = 'ea_control_hub_theme_v1';
 
     const defaultState = {
       eas: [
@@ -165,6 +274,31 @@
 
     let state = loadState();
     let isSaving = false;
+
+    function applyTheme(mode) {
+      const isLight = mode === 'light';
+      document.documentElement.classList.toggle('light', isLight);
+      document.documentElement.classList.toggle('dark', !isLight);
+
+      const toggle = document.getElementById('theme-toggle');
+      const icon = document.getElementById('theme-icon');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+
+      if (toggle) toggle.checked = isLight;
+      if (icon) icon.textContent = isLight ? '☀️' : '🌙';
+      if (metaTheme) metaTheme.setAttribute('content', isLight ? '#ffffff' : '#090d16');
+    }
+
+    function toggleTheme(isLight) {
+      const mode = isLight ? 'light' : 'dark';
+      localStorage.setItem(THEME_STORAGE, mode);
+      applyTheme(mode);
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_STORAGE) || 'dark';
+      applyTheme(saved);
+    }
 
     function nowTime() {
       return new Date().toLocaleTimeString('id-ID', { hour12: false });
@@ -216,7 +350,7 @@
       const el = document.getElementById('toast');
       el.textContent = text;
       el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg ${
-        isError ? 'bg-red-600' : 'bg-emerald-600'
+        isError ? 'bg-red-600' : 'bg-blue-600'
       }`;
       el.classList.remove('hidden');
       clearTimeout(showToast._t);
@@ -436,8 +570,8 @@
       const dot = document.getElementById('heartbeat-dot');
       const text = document.getElementById('heartbeat-text');
       if (state.connected) {
-        dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-        text.textContent = 'Supabase Online • Poll 4s';
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-blue-500 animate-pulse';
+        text.textContent = 'Supabase Connected • 4s';
       } else if (getApiConfig()) {
         dot.className = 'inline-block w-2 h-2 rounded-full bg-red-500';
         text.textContent = state.lastError ? `Error: ${state.lastError}` : 'Offline';
@@ -468,15 +602,15 @@
           <div class="flex items-start justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full ${ea.is_paused ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
+                <span class="w-2.5 h-2.5 rounded-full ${ea.is_paused ? 'bg-amber-500' : 'bg-blue-500'}"></span>
                 <h3 class="text-sm font-bold text-white">${ea.name}</h3>
               </div>
               <p class="text-xs text-gray-400 mt-0.5 ml-4">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''}</p>
             </div>
             <button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
               ea.is_paused
-                ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/40'
-                : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                ? 'bg-blue-600/15 text-blue-400 border border-blue-500/40'
+                : 'bg-gray-800 text-gray-200 border border-gray-700'
             }">
               ${ea.is_paused ? 'Resume' : 'Pause'}
             </button>
@@ -518,6 +652,7 @@
       updateJsonPreview();
     }
 
+    initTheme();
     render();
     fetchRemoteEAs(true);
     setInterval(() => fetchRemoteEAs(true), 4000);
