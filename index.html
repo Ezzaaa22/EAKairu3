@@ -84,6 +84,7 @@
       border-color: #e2e8f0 !important;
     }
     html.light h1, html.light h2, html.light h3,
+    html.light .brand-title,
     html.light #total-equity, html.light #active-ea-count,
     html.light #ov-equity, html.light #ov-active,
     html.light .kpi-val,
@@ -103,7 +104,8 @@
     html.light .border-gray-800\/80,
     html.light .border-gray-700 { border-color: #e2e8f0 !important; }
     html.light .text-gray-400,
-    html.light .text-gray-500 { color: #475569 !important; }
+    html.light .text-gray-500,
+    html.light .brand-sub { color: #475569 !important; }
     html.light .text-gray-200,
     html.light .text-gray-300 { color: #111827 !important; }
     html.light .text-blue-400 { color: #2563eb !important; }
@@ -137,8 +139,8 @@
       <div class="px-4 py-4 border-b border-gray-800 flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shrink-0">EA</div>
         <div class="hidden lg:block overflow-hidden">
-          <p class="text-sm font-bold text-white leading-tight truncate">EA Portal</p>
-          <p class="text-[11px] text-gray-400 truncate">Control & Portfolio</p>
+          <p class="brand-title text-sm font-bold text-white leading-tight truncate">EA Portal</p>
+          <p class="brand-sub text-[11px] text-gray-400 truncate">Control & Portfolio</p>
         </div>
       </div>
 
@@ -187,28 +189,73 @@
 
       <div class="w-full max-w-5xl mx-auto px-4 pt-4 space-y-4">
 
-        <!-- HALAMAN 1: OVERVIEW -->
+        <!-- HALAMAN 1: OVERVIEW (SUMMARY + GRAFIK BALANCE) -->
         <section id="page-overview" class="space-y-4">
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Equity Akun</p>
-              <p id="ov-equity" class="text-xl font-bold text-white mt-1">-</p>
+              <p id="ov-equity" class="kpi-val text-xl font-bold text-white mt-1">-</p>
               <p id="ov-hb" class="text-xs text-gray-400 mt-0.5">Menunggu EA</p>
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Net Profit</p>
-              <p id="ov-net-profit" class="text-xl font-bold text-white mt-1">$0.00</p>
+              <p id="ov-net-profit" class="kpi-val text-xl font-bold text-white mt-1">$0.00</p>
               <p id="ov-trade-count" class="text-xs text-gray-400 mt-0.5">0 trade tercatat</p>
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">EA Berjalan</p>
-              <p id="ov-active" class="text-xl font-bold text-white mt-1">0 / 0</p>
+              <p id="ov-active" class="kpi-val text-xl font-bold text-white mt-1">0 / 0</p>
               <p id="ov-sync" class="text-xs text-gray-400 mt-0.5">Belum sync</p>
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Max Drawdown</p>
-              <p id="ov-dd" class="text-xl font-bold text-blue-400 mt-1">-</p>
+              <p id="ov-dd" class="kpi-val text-xl font-bold text-blue-400 mt-1">-</p>
               <p id="ov-source" class="text-xs text-gray-400 mt-0.5">Menunggu deposit</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-gray-400">Win Rate</p>
+              <p id="ov-winrate" class="kpi-val text-base font-bold text-white mt-1">-</p>
+            </div>
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-gray-400">Profit Factor</p>
+              <p id="ov-pf" class="kpi-val text-base font-bold text-white mt-1">-</p>
+            </div>
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-gray-400">Avg Holding</p>
+              <p id="ov-holding" class="kpi-val text-base font-bold text-white mt-1">-</p>
+            </div>
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-gray-400">Avg R:R</p>
+              <p id="ov-rr" class="kpi-val text-base font-bold text-white mt-1">-</p>
+            </div>
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-gray-400">Sharpe Ratio</p>
+              <p id="ov-sharpe" class="kpi-val text-base font-bold text-white mt-1">-</p>
+            </div>
+            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-gray-400">Avg SL / TP</p>
+              <p id="ov-sltp" class="kpi-val text-base font-bold text-white mt-1">-</p>
+            </div>
+          </div>
+
+          <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h2 class="text-sm font-bold text-white">Grafik Balance Akun</h2>
+              <div id="ov-legend" class="flex flex-wrap items-center gap-3 text-xs text-gray-300">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
+                  <span>Balance</span>
+                </span>
+              </div>
+            </div>
+            <div id="ov-chart-empty" class="h-64 w-full flex items-center justify-center text-xs text-gray-400 border border-dashed border-gray-800 rounded-xl">
+              Belum ada histori deposit atau trade dari MT5.
+            </div>
+            <div id="ov-chart-wrap" class="hidden h-64 w-full">
+              <canvas id="overviewBalanceChart"></canvas>
             </div>
           </div>
 
@@ -252,39 +299,21 @@
           </div>
         </section>
 
-        <!-- HALAMAN 3: PERFORMANCE & GROWTH -->
+        <!-- HALAMAN 3: PERFORMANCE (GRAFIK PER PAIR DIGABUNG) -->
         <section id="page-performance" class="hidden space-y-4">
-          <div class="flex items-center justify-between gap-2 bg-[#111827] border border-gray-800 rounded-2xl px-4 py-2.5">
-            <p id="perf-mode-note" class="text-xs text-gray-400">Menunggu histori deposit & trade dari MT5.</p>
-            <span id="perf-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-700/50 text-gray-300 border border-gray-600/40 shrink-0">NO DATA</span>
-          </div>
-
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
-              <p class="text-[11px] uppercase tracking-wider text-gray-400">Total Return</p>
-              <p id="kpi-return" class="kpi-val text-xl font-bold text-white mt-1">-</p>
-            </div>
-            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
-              <p class="text-[11px] uppercase tracking-wider text-gray-400">Win Rate</p>
-              <p id="kpi-winrate" class="kpi-val text-xl font-bold text-white mt-1">-</p>
-            </div>
-            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
-              <p class="text-[11px] uppercase tracking-wider text-gray-400">Profit Factor</p>
-              <p id="kpi-pf" class="kpi-val text-xl font-bold text-white mt-1">-</p>
-            </div>
-            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
-              <p class="text-[11px] uppercase tracking-wider text-gray-400">Max Drawdown</p>
-              <p id="kpi-dd" class="kpi-val text-xl font-bold text-blue-400 mt-1">-</p>
-            </div>
-          </div>
-
           <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4">
-            <h2 class="text-sm font-bold text-white mb-3">Grafik Balance (Titik Awal Deposit & Close Trade)</h2>
-            <div id="chart-empty" class="h-64 w-full flex items-center justify-center text-xs text-gray-400 border border-dashed border-gray-800 rounded-xl">
-              Belum ada histori deposit atau trade dari MT5.
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-sm font-bold text-white">Grafik Balance per Pair</h2>
+                <p id="perf-mode-note" class="text-xs text-gray-400 mt-0.5">Menunggu histori deposit & trade dari MT5.</p>
+              </div>
+              <div id="pair-legend" class="flex flex-wrap items-center gap-3 text-xs text-gray-300"></div>
             </div>
-            <div id="chart-wrap" class="hidden h-64 w-full">
-              <canvas id="balanceChart"></canvas>
+            <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-xs text-gray-400 border border-dashed border-gray-800 rounded-xl">
+              Belum ada histori trade per pair dari MT5.
+            </div>
+            <div id="pair-chart-wrap" class="hidden h-72 w-full">
+              <canvas id="pairBalanceChart"></canvas>
             </div>
           </div>
 
@@ -390,6 +419,15 @@
       calendar: 'Calendar Return'
     };
 
+    const PAIR_COLORS = [
+      '#2563eb', // biru
+      '#f59e0b', // amber
+      '#10b981', // emerald
+      '#ec4899', // pink
+      '#8b5cf6', // violet
+      '#06b6d4'  // cyan
+    ];
+
     const defaultState = {
       eas: [
         { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, last_heartbeat: null },
@@ -405,12 +443,20 @@
     let currentPage = 'overview';
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
-    let balanceChartInstance = null;
-    let lastChartSignature = '';
+    let overviewChart = null;
+    let pairChart = null;
+    let lastOvSig = '';
+    let lastPairSig = '';
     let state = loadState();
     let isSaving = false;
 
     function nowTime() { return new Date().toLocaleTimeString('id-ID', { hour12: false }); }
+
+    function formatDateLabel(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '-';
+      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+    }
 
     function applyTheme(mode) {
       const isLight = mode === 'light';
@@ -422,7 +468,8 @@
       if (toggle) toggle.checked = isLight;
       if (icon) icon.textContent = isLight ? '☀️' : '🌙';
       if (metaTheme) metaTheme.setAttribute('content', isLight ? '#ffffff' : '#090d16');
-      lastChartSignature = '';
+      lastOvSig = '';
+      lastPairSig = '';
       render();
     }
 
@@ -447,6 +494,7 @@
         btn.classList.toggle('text-gray-400', !active);
         btn.classList.toggle('nav-btn-inactive', !active);
       });
+      if (page === 'overview') renderOverviewChart(computeMetrics());
       if (page === 'performance') renderPerformance();
       if (page === 'calendar') renderCalendar();
     }
@@ -490,7 +538,7 @@
 
     async function fetchTelemetry(api) {
       try {
-        const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=ea_id,symbol,profit,commission,swap,closed_at&order=closed_at.asc&limit=5000`, {
+        const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=*&order=closed_at.asc&limit=5000`, {
           headers: { apikey: api.key, Authorization: `Bearer ${api.key}` }
         });
         if (res.ok) {
@@ -676,6 +724,16 @@
       return r.ea_id === 'account_balance' || sym === 'DEPOSIT' || sym === 'CREDIT' || sym === 'BALANCE';
     }
 
+    function formatDuration(ms) {
+      if (!Number.isFinite(ms) || ms <= 0) return '-';
+      const mins = Math.floor(ms / 60000);
+      const hrs = Math.floor(mins / 60);
+      const days = Math.floor(hrs / 24);
+      if (days > 0) return `${days}h ${hrs % 24}j`;
+      if (hrs > 0) return `${hrs}j ${mins % 60}m`;
+      return `${mins}m`;
+    }
+
     function computeMetrics() {
       const rows = (Array.isArray(state.rows) ? state.rows : [])
         .filter(r => !Number.isNaN(new Date(r.closed_at).getTime()))
@@ -684,51 +742,67 @@
       const depositEvents = rows.filter(isBalanceEventRow);
       const trades = rows.filter(r => !isBalanceEventRow(r));
 
-      let grossWin = 0, grossLoss = 0, wins = 0, netProfit = 0;
+      let grossWin = 0, grossLoss = 0, winCount = 0, lossCount = 0, netProfit = 0;
       const byEa = {};
+      const dailyReturns = new Map();
+      const holdingMsList = [];
+      const slPipsList = [];
+      const tpPipsList = [];
 
       trades.forEach(t => {
         const net = Number(t.profit || 0) + Number(t.commission || 0) + Number(t.swap || 0);
         netProfit += net;
-        if (net > 0) { grossWin += net; wins++; }
-        else if (net < 0) { grossLoss += Math.abs(net); }
-        const key = t.ea_id || 'unknown';
-        byEa[key] = (byEa[key] || 0) + net;
+        if (net > 0) { grossWin += net; winCount++; }
+        else if (net < 0) { grossLoss += Math.abs(net); lossCount++; }
+
+        const eaKey = t.ea_id || 'unknown';
+        byEa[eaKey] = (byEa[eaKey] || 0) + net;
+
+        const d = new Date(t.closed_at);
+        const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        dailyReturns.set(dayKey, (dailyReturns.get(dayKey) || 0) + net);
+
+        if (t.opened_at) {
+          const diff = d.getTime() - new Date(t.opened_at).getTime();
+          if (diff > 0) holdingMsList.push(diff);
+        }
+        if (typeof t.sl_pips === 'number' && t.sl_pips > 0) slPipsList.push(t.sl_pips);
+        if (typeof t.tp_pips === 'number' && t.tp_pips > 0) tpPipsList.push(t.tp_pips);
       });
 
-      const winRate = trades.length ? (wins / trades.length) * 100 : null;
+      const winRate = trades.length ? (winCount / trades.length) * 100 : null;
       const pf = trades.length === 0 ? null : (grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? Infinity : 0));
 
-      // Bangun kurva Balance saja (deposit sebagai titik awal + trade close step-by-step)
-      const events = rows.map(r => ({
-        isDeposit: isBalanceEventRow(r),
-        symbol: r.symbol || '',
-        amount: Number(r.profit || 0) + Number(r.commission || 0) + Number(r.swap || 0)
-      }));
+      const avgWin = winCount > 0 ? grossWin / winCount : null;
+      const avgLoss = lossCount > 0 ? grossLoss / lossCount : null;
+      const avgRR = (avgWin !== null && avgLoss !== null && avgLoss > 0) ? avgWin / avgLoss : null;
 
-      let balance = 0;
-      let initialDeposit = 0;
-      let depositSeen = false;
-      let peak = -Infinity;
-      let maxDdPct = 0;
+      const dVals = Array.from(dailyReturns.values());
+      let sharpe = null;
+      if (dVals.length >= 2) {
+        const mean = dVals.reduce((a, b) => a + b, 0) / dVals.length;
+        const variance = dVals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / (dVals.length - 1);
+        const std = Math.sqrt(variance);
+        if (std > 0) sharpe = (mean / std) * Math.sqrt(252);
+      }
 
+      const avgHolding = holdingMsList.length
+        ? formatDuration(holdingMsList.reduce((a, b) => a + b, 0) / holdingMsList.length)
+        : '-';
+      const avgSl = slPipsList.length ? (slPipsList.reduce((a, b) => a + b, 0) / slPipsList.length).toFixed(1) : null;
+      const avgTp = tpPipsList.length ? (tpPipsList.reduce((a, b) => a + b, 0) / tpPipsList.length).toFixed(1) : null;
+      const avgSlTp = (avgSl || avgTp) ? `${avgSl || '-'} / ${avgTp || '-'}p` : '-';
+
+      // Grafik Balance Global (sumbu X pakai tanggal)
+      let balance = 0, peak = -Infinity, maxDdPct = 0;
       const labels = [];
       const balanceSeries = [];
 
-      events.forEach((ev, idx) => {
-        if (ev.isDeposit) {
-          balance += ev.amount;
-          if (!depositSeen) {
-            initialDeposit = balance;
-            depositSeen = true;
-          }
-          labels.push(`Deposit #${idx + 1}`);
-        } else {
-          balance += ev.amount;
-          labels.push(`#${idx + 1} ${ev.symbol}`.trim());
-        }
+      rows.forEach(r => {
+        const amt = Number(r.profit || 0) + Number(r.commission || 0) + Number(r.swap || 0);
+        balance += amt;
+        labels.push(formatDateLabel(r.closed_at));
         balanceSeries.push(balance);
-
         if (balance > peak) peak = balance;
         if (peak > 0) {
           const dd = ((peak - balance) / peak) * 100;
@@ -740,38 +814,56 @@
         (s, d) => s + Number(d.profit || 0) + Number(d.commission || 0) + Number(d.swap || 0),
         0
       );
-      const hasDeposit = depositEvents.length > 0 && totalNetDeposit > 0;
-      const returnPct = hasDeposit ? (netProfit / totalNetDeposit) * 100 : null;
+
+      // Grafik Balance per Pair (digabung dalam 1 chart, sumbu X pakai tanggal)
+      const pairTradesMap = new Map();
+      const dateSet = new Set();
+      trades.forEach(t => {
+        const sym = String(t.symbol || 'OTHER').toUpperCase();
+        const dayKey = formatDateLabel(t.closed_at);
+        const net = Number(t.profit || 0) + Number(t.commission || 0) + Number(t.swap || 0);
+        if (!pairTradesMap.has(sym)) pairTradesMap.set(sym, []);
+        pairTradesMap.get(sym).push({ ts: new Date(t.closed_at).getTime(), label: dayKey, net });
+        dateSet.add(dayKey);
+      });
+
+      const pairLabels = rows.map(r => formatDateLabel(r.closed_at));
+      const pairDatasets = Array.from(pairTradesMap.entries()).map(([sym, list], idx) => {
+        const color = PAIR_COLORS[idx % PAIR_COLORS.length];
+        const byLabel = new Map();
+        let cum = 0;
+        list.forEach(item => {
+          cum += item.net;
+          byLabel.set(item.label, cum);
+        });
+        let lastVal = null;
+        const series = pairLabels.map(lbl => {
+          if (byLabel.has(lbl)) lastVal = byLabel.get(lbl);
+          return lastVal;
+        });
+        return { sym, color, series };
+      });
 
       return {
-        trades,
-        depositEvents,
-        totalNetDeposit,
-        initialDeposit,
-        hasDeposit,
-        labels,
-        balanceSeries,
-        netProfit,
-        winRate,
-        pf,
-        maxDdPct,
-        returnPct,
-        byEa,
+        rows, trades, depositEvents, totalNetDeposit,
+        hasDeposit: depositEvents.length > 0 && totalNetDeposit > 0,
+        labels, balanceSeries, netProfit, winRate, pf, avgRR, sharpe, avgHolding, avgSlTp,
+        maxDdPct, byEa, pairLabels, pairDatasets,
         hasCurve: balanceSeries.length > 0,
         hasTrades: trades.length > 0
       };
     }
 
-    function syncChartWithoutFlicker(m) {
-      const emptyEl = document.getElementById('chart-empty');
-      const wrapEl = document.getElementById('chart-wrap');
-      const canvas = document.getElementById('balanceChart');
+    function renderOverviewChart(m) {
+      const emptyEl = document.getElementById('ov-chart-empty');
+      const wrapEl = document.getElementById('ov-chart-wrap');
+      const canvas = document.getElementById('overviewBalanceChart');
 
       if (!m.hasCurve) {
         emptyEl.classList.remove('hidden');
         wrapEl.classList.add('hidden');
-        if (balanceChartInstance) { balanceChartInstance.destroy(); balanceChartInstance = null; }
-        lastChartSignature = '';
+        if (overviewChart) { overviewChart.destroy(); overviewChart = null; }
+        lastOvSig = '';
         return;
       }
 
@@ -784,84 +876,120 @@
       const lastVal = m.balanceSeries[m.balanceSeries.length - 1];
       const sig = `${isLight}|${m.labels.length}|${Number(lastVal).toFixed(2)}`;
 
-      if (!balanceChartInstance) {
-        balanceChartInstance = new Chart(canvas, {
+      if (!overviewChart) {
+        overviewChart = new Chart(canvas, {
           type: 'line',
           data: {
             labels: m.labels,
-            datasets: [
-              {
-                label: 'Balance ($)',
-                data: m.balanceSeries,
-                borderColor: '#2563eb',
-                backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                borderWidth: 2.5,
-                fill: true,
-                tension: 0.15,
-                pointRadius: 0
-              }
-            ]
+            datasets: [{
+              label: 'Balance',
+              data: m.balanceSeries,
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37, 99, 235, 0.12)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.15,
+              pointRadius: 0
+            }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             animation: false,
-            plugins: { legend: { labels: { color: textColor, boxWidth: 12, font: { size: 11 } } } },
+            plugins: { legend: { display: false } },
             scales: {
               x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 8 } },
               y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
             }
           }
         });
-        lastChartSignature = sig;
+        lastOvSig = sig;
         return;
       }
 
-      if (sig === lastChartSignature) return;
-
-      balanceChartInstance.data.labels = m.labels;
-      balanceChartInstance.data.datasets[0].data = m.balanceSeries;
-      balanceChartInstance.options.scales.x.grid.color = gridColor;
-      balanceChartInstance.options.scales.x.ticks.color = textColor;
-      balanceChartInstance.options.scales.y.grid.color = gridColor;
-      balanceChartInstance.options.scales.y.ticks.color = textColor;
-      balanceChartInstance.options.plugins.legend.labels.color = textColor;
-      balanceChartInstance.update('none');
-      lastChartSignature = sig;
+      if (sig === lastOvSig) return;
+      overviewChart.data.labels = m.labels;
+      overviewChart.data.datasets[0].data = m.balanceSeries;
+      overviewChart.options.scales.x.grid.color = gridColor;
+      overviewChart.options.scales.x.ticks.color = textColor;
+      overviewChart.options.scales.y.grid.color = gridColor;
+      overviewChart.options.scales.y.ticks.color = textColor;
+      overviewChart.update('none');
+      lastOvSig = sig;
     }
 
     function renderPerformance() {
       const m = computeMetrics();
-      const isLive = m.hasCurve || m.hasTrades;
+      const emptyEl = document.getElementById('pair-chart-empty');
+      const wrapEl = document.getElementById('pair-chart-wrap');
+      const legendEl = document.getElementById('pair-legend');
+      const noteEl = document.getElementById('perf-mode-note');
+      const canvas = document.getElementById('pairBalanceChart');
 
-      const badge = document.getElementById('perf-badge');
-      const note = document.getElementById('perf-mode-note');
-      if (isLive) {
-        badge.textContent = 'LIVE';
-        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0';
-        note.textContent = m.hasDeposit
-          ? `Titik awal deposit $${m.totalNetDeposit.toFixed(2)} • ${m.trades.length} trade tertutup.`
-          : `Belum ada histori deposit (account_balance) • ${m.trades.length} trade tertutup.`;
+      noteEl.textContent = m.pairDatasets.length
+        ? `${m.pairDatasets.length} pair digabung dalam satu grafik • ${m.trades.length} trade tertutup.`
+        : 'Menunggu histori trade per pair dari MT5.';
+
+      legendEl.innerHTML = m.pairDatasets.map(d => `
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${d.color}"></span>
+          <span class="ea-title font-medium text-gray-200">${d.sym}</span>
+        </span>
+      `).join('');
+
+      if (!m.pairDatasets.length) {
+        emptyEl.classList.remove('hidden');
+        wrapEl.classList.add('hidden');
+        if (pairChart) { pairChart.destroy(); pairChart = null; }
+        lastPairSig = '';
       } else {
-        badge.textContent = 'NO DATA';
-        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-700/50 text-gray-300 border border-gray-600/40 shrink-0';
-        note.textContent = 'Menunggu histori deposit & trade dari MT5.';
+        emptyEl.classList.add('hidden');
+        wrapEl.classList.remove('hidden');
+        const isLight = document.documentElement.classList.contains('light');
+        const gridColor = isLight ? '#e2e8f0' : '#1f2937';
+        const textColor = isLight ? '#475569' : '#94a3b8';
+
+        const datasets = m.pairDatasets.map(d => ({
+          label: d.sym,
+          data: d.series,
+          borderColor: d.color,
+          backgroundColor: d.color,
+          borderWidth: 2.2,
+          spanGaps: true,
+          fill: false,
+          tension: 0.15,
+          pointRadius: 0
+        }));
+
+        const sig = `${isLight}|${m.pairLabels.length}|` + datasets.map(ds => ds.data[ds.data.length - 1] ?? '').join(',');
+
+        if (!pairChart) {
+          pairChart = new Chart(canvas, {
+            type: 'line',
+            data: { labels: m.pairLabels, datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 8 } },
+                y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
+              }
+            }
+          });
+          lastPairSig = sig;
+        } else if (sig !== lastPairSig) {
+          pairChart.data.labels = m.pairLabels;
+          pairChart.data.datasets = datasets;
+          pairChart.options.scales.x.grid.color = gridColor;
+          pairChart.options.scales.x.ticks.color = textColor;
+          pairChart.options.scales.y.grid.color = gridColor;
+          pairChart.options.scales.y.ticks.color = textColor;
+          pairChart.update('none');
+          lastPairSig = sig;
+        }
       }
-
-      const retEl = document.getElementById('kpi-return');
-      if (m.returnPct === null) {
-        retEl.textContent = '-';
-        retEl.className = 'kpi-val text-xl font-bold text-white mt-1';
-      } else {
-        retEl.textContent = `${m.returnPct >= 0 ? '+' : ''}${m.returnPct.toFixed(2)}%`;
-        retEl.className = `kpi-val text-xl font-bold mt-1 ${m.returnPct >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
-      }
-
-      document.getElementById('kpi-winrate').textContent = m.winRate === null ? '-' : `${m.winRate.toFixed(1)}%`;
-      document.getElementById('kpi-pf').textContent = m.pf === null ? '-' : (Number.isFinite(m.pf) ? m.pf.toFixed(2) : '∞');
-      document.getElementById('kpi-dd').textContent = m.hasCurve ? `-${m.maxDdPct.toFixed(2)}%` : '-';
-
-      syncChartWithoutFlicker(m);
 
       const wrap = document.getElementById('ea-growth-list');
       const maxAbs = Math.max(1, ...Object.values(m.byEa).map(v => Math.abs(v)));
@@ -886,7 +1014,7 @@
       }).join('');
 
       wrap.innerHTML = `
-        <p class="text-[11px] text-gray-400 mb-2">Rincian per EA disimpan untuk tahap EA final; metrik utama di atas memakai histori akun.</p>
+        <p class="text-[11px] text-gray-400 mb-2">Rincian per EA disimpan untuk tahap EA final; summary utama ada di Overview.</p>
         ${eaRows}
       `;
     }
@@ -970,10 +1098,17 @@
       const m = computeMetrics();
       const npEl = document.getElementById('ov-net-profit');
       npEl.textContent = `${m.netProfit >= 0 ? '+' : '-'}$${Math.abs(m.netProfit).toFixed(2)}`;
-      npEl.className = `text-xl font-bold mt-1 ${m.netProfit > 0 ? 'text-emerald-500' : (m.netProfit < 0 ? 'text-red-400' : 'text-white')}`;
+      npEl.className = `kpi-val text-xl font-bold mt-1 ${m.netProfit > 0 ? 'text-emerald-500' : (m.netProfit < 0 ? 'text-red-400' : 'text-white')}`;
       document.getElementById('ov-trade-count').textContent = `${m.trades.length} trade tercatat`;
       document.getElementById('ov-dd').textContent = m.hasCurve ? `-${m.maxDdPct.toFixed(2)}%` : '-';
       document.getElementById('ov-source').textContent = m.hasDeposit ? `Deposit $${m.totalNetDeposit.toFixed(2)}` : 'Menunggu deposit';
+
+      document.getElementById('ov-winrate').textContent = m.winRate === null ? '-' : `${m.winRate.toFixed(1)}%`;
+      document.getElementById('ov-pf').textContent = m.pf === null ? '-' : (Number.isFinite(m.pf) ? m.pf.toFixed(2) : '∞');
+      document.getElementById('ov-holding').textContent = m.avgHolding;
+      document.getElementById('ov-rr').textContent = m.avgRR === null ? '-' : `1:${m.avgRR.toFixed(2)}`;
+      document.getElementById('ov-sharpe').textContent = m.sharpe === null ? '-' : m.sharpe.toFixed(2);
+      document.getElementById('ov-sltp').textContent = m.avgSlTp;
 
       let activeCount = 0, latestEquity = null, latestHb = null;
       const list = document.getElementById('ea-list');
@@ -1059,6 +1194,7 @@
       document.getElementById('panel-log').innerHTML = state.logs.map(l => `<div><span class="text-gray-500">[${l.time}]</span> ${l.msg}</div>`).join('');
       updateJsonPreview();
 
+      if (currentPage === 'overview') renderOverviewChart(m);
       if (currentPage === 'performance') renderPerformance();
       if (currentPage === 'calendar') renderCalendar();
     }
