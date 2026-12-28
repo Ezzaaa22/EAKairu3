@@ -482,11 +482,26 @@
       el.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    async function fetchTelemetry(api) {
+    // Ambil SEMUA baris per halaman (Supabase membatasi jumlah baris per request)
+    let telemetryBusy = false, telemetryAt = 0;
+    async function fetchTelemetry(api, force = false) {
+      if (telemetryBusy || (!force && Date.now() - telemetryAt < 30000)) return;
+      telemetryBusy = true;
       try {
-        const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=*&order=closed_at.asc&limit=5000`, { headers: { apikey: api.key, ...authHeader(api.key) } });
-        if (res.ok) { const rows = await res.json(); if (Array.isArray(rows)) { state.rows = rows; state.telemetryLive = rows.length > 0; } }
-      } catch {}
+        const all = [];
+        let total = Infinity;
+        while (all.length < total) {
+          const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=*&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`, { headers: { apikey: api.key, ...authHeader(api.key), Prefer: 'count=exact' } });
+          if (!res.ok) throw new Error(`GET ea_trades ${res.status}`);
+          const rows = await res.json();
+          if (!Array.isArray(rows) || !rows.length) break;
+          all.push(...rows);
+          const count = parseInt((res.headers.get('content-range') || '').split('/')[1], 10);
+          if (Number.isFinite(count)) total = count;
+        }
+        state.rows = all; state.telemetryLive = all.length > 0; telemetryAt = Date.now();
+      } catch (e) { console.warn(e); }
+      finally { telemetryBusy = false; }
     }
 
     async function fetchRemoteEAs(silent = true) {
@@ -510,7 +525,7 @@
           const t = `Sync ${nowTime()}`;
           document.getElementById('last-sync').textContent = t; document.getElementById('ov-sync').textContent = t;
         }
-        await fetchTelemetry(api);
+        await fetchTelemetry(api, !silent);
       } catch (e) { state.connected = false; state.lastError = e.message; if (!silent) addLog(`Sync gagal: ${e.message}`); }
       render();
     }
@@ -659,7 +674,10 @@
       let balance = 0, peak = -Infinity, maxDdPct = 0;
       const labels = [], balanceSeries = [];
       rows.forEach(r => {
+        const before = balance;
         balance += tradeNetPnl(r);
+        // Deposit/withdraw bukan untung/rugi: geser peak secara proporsional
+        if (isBalanceEventRow(r)) peak = (before > 0 && peak > 0) ? peak * Math.max(0, balance) / before : balance;
         labels.push(formatDateLabel(r.closed_at)); balanceSeries.push(balance);
         if (balance > peak) peak = balance;
         if (peak > 0) maxDdPct = Math.max(maxDdPct, ((peak - balance) / peak) * 100);
