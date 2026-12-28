@@ -497,14 +497,31 @@
     function saveLocalState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ eas: state.eas, logs: state.logs })); } catch {} }
     // Hanya key lama (JWT, diawali eyJ) yang dikirim sebagai Bearer
     function authHeader(key) { return key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}; }
+
+
+
+
+
+
+    
+    
     // ISI DUA NILAI INI. Hanya publishable key, JANGAN secret key.
     const PUBLIC_CONFIG = {
       url: 'https://aciduvgqgabvnsxsmjqj.supabase.co',
-      key: 'GANTI_PUBLISHABLE_KEY',
-      adminEmail: 'GANTI_EMAIL_ADMIN'
+      key: 'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x',
+      adminEmail: 'afrianfajar45@gmail.com'
     };
+
+
+
+
+
+
+
+
+    
     function getApiConfig() {
-      const { url, key } = sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x;
+      const { url, key } = PUBLIC_CONFIG;
       if (key.startsWith('GANTI') || key.startsWith('sb_secret')) return null;
       return { url: `${url}/rest/v1/ea_control`, baseUrl: url, key };
     }
