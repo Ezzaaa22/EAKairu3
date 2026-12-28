@@ -123,19 +123,17 @@
 <body class="min-h-screen">
 
   <div class="flex min-h-screen">
-    <!-- Sidebar Kiri (Desktop / Tablet) -->
+    <!-- Sidebar Kiri -->
     <aside class="hidden md:flex md:flex-col md:w-20 lg:w-56 shrink-0 bg-[#0b1120] border-r border-gray-800 sticky top-0 h-screen z-30">
       <div class="px-4 py-4 border-b border-gray-800 flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shrink-0">
-          EA
-        </div>
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shrink-0">EA</div>
         <div class="hidden lg:block overflow-hidden">
           <p class="text-sm font-bold text-white leading-tight truncate">EA Portal</p>
           <p class="text-[11px] text-gray-400 truncate">Control & Portfolio</p>
         </div>
       </div>
 
-      <nav class="flex-1 p-3 space-y-1.5" id="desktop-nav">
+      <nav class="flex-1 p-3 space-y-1.5">
         <button data-page="overview" onclick="switchPage('overview')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           <span class="hidden lg:inline">Overview</span>
@@ -157,7 +155,6 @@
 
     <!-- Konten Utama -->
     <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
-      <!-- Header -->
       <header class="sticky top-0 z-20 bg-[#090d16]/90 backdrop-blur border-b border-gray-800 px-4 py-3 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <h1 id="page-title" class="text-lg font-bold tracking-tight text-white truncate">Overview Akun</h1>
@@ -190,9 +187,9 @@
               <p id="ov-hb" class="text-xs text-gray-400 mt-0.5">Menunggu EA</p>
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
-              <p class="text-[11px] uppercase tracking-wider text-gray-400">Growth Bulan Ini</p>
-              <p class="text-xl font-bold text-emerald-500 mt-1">+4.82%</p>
-              <p class="text-xs text-gray-400 mt-0.5">Data demo/preview</p>
+              <p class="text-[11px] uppercase tracking-wider text-gray-400">Net Profit (Trades)</p>
+              <p id="ov-net-profit" class="text-xl font-bold text-emerald-500 mt-1">$0.00</p>
+              <p id="ov-trade-count" class="text-xs text-gray-400 mt-0.5">0 trade tercatat</p>
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">EA Berjalan</p>
@@ -201,8 +198,8 @@
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Max Drawdown</p>
-              <p class="text-xl font-bold text-blue-400 mt-1">-2.14%</p>
-              <p class="text-xs text-gray-400 mt-0.5">Data demo/preview</p>
+              <p id="ov-dd" class="text-xl font-bold text-blue-400 mt-1">0.0%</p>
+              <p id="ov-source" class="text-xs text-gray-400 mt-0.5">Menunggu snapshot</p>
             </div>
           </div>
 
@@ -248,39 +245,39 @@
 
         <!-- HALAMAN 3: PERFORMANCE & GROWTH -->
         <section id="page-performance" class="hidden space-y-4">
-          <div class="flex items-center justify-between bg-[#111827] border border-gray-800 rounded-2xl px-4 py-2.5">
-            <p class="text-xs text-gray-400">Preview grafik & metrik menggunakan data simulasi sebelum tabel <code class="text-blue-400">ea_trades</code> dihubungkan.</p>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-600/20 text-blue-400 border border-blue-500/30 shrink-0">PREVIEW</span>
+          <div class="flex items-center justify-between gap-2 bg-[#111827] border border-gray-800 rounded-2xl px-4 py-2.5">
+            <p id="perf-mode-note" class="text-xs text-gray-400">Memuat data dari Supabase...</p>
+            <span id="perf-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">PREVIEW</span>
           </div>
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Total Return</p>
-              <p class="kpi-val text-xl font-bold text-emerald-500 mt-1">+14.6%</p>
+              <p id="kpi-return" class="kpi-val text-xl font-bold text-emerald-500 mt-1">+0.0%</p>
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Win Rate</p>
-              <p class="kpi-val text-xl font-bold text-white mt-1">54.2%</p>
+              <p id="kpi-winrate" class="kpi-val text-xl font-bold text-white mt-1">0.0%</p>
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Profit Factor</p>
-              <p class="kpi-val text-xl font-bold text-white mt-1">1.68</p>
+              <p id="kpi-pf" class="kpi-val text-xl font-bold text-white mt-1">0.00</p>
             </div>
             <div class="bg-[#111827] border border-gray-800 rounded-2xl p-3.5">
               <p class="text-[11px] uppercase tracking-wider text-gray-400">Max Drawdown</p>
-              <p class="kpi-val text-xl font-bold text-blue-400 mt-1">-4.1%</p>
+              <p id="kpi-dd" class="kpi-val text-xl font-bold text-blue-400 mt-1">-0.0%</p>
             </div>
           </div>
 
           <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4">
-            <h2 class="text-sm font-bold text-white mb-3">Grafik Kenaikan Balance</h2>
+            <h2 class="text-sm font-bold text-white mb-3">Grafik Kenaikan Balance & Equity</h2>
             <div class="h-64 w-full">
               <canvas id="balanceChart"></canvas>
             </div>
           </div>
 
           <div class="bg-[#111827] border border-gray-800 rounded-2xl p-4">
-            <h2 class="text-sm font-bold text-white mb-3">Pertumbuhan per EA</h2>
+            <h2 class="text-sm font-bold text-white mb-3">Pertumbuhan per EA (Net Profit)</h2>
             <div id="ea-growth-list" class="space-y-3"></div>
           </div>
         </section>
@@ -291,7 +288,7 @@
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h2 id="cal-month-label" class="text-sm font-bold text-white">Desember 2026</h2>
-                <p id="cal-month-total" class="text-xs text-emerald-500 mt-0.5">Total Bulan Ini: +$0.00</p>
+                <p id="cal-month-total" class="text-xs text-emerald-500 mt-0.5">Total Bulan Ini: $0.00</p>
               </div>
               <div class="flex items-center gap-1.5">
                 <button onclick="changeMonth(-1)" class="px-2.5 py-1.5 rounded-lg bg-gray-800 text-xs text-gray-200 border border-gray-700">←</button>
@@ -310,7 +307,7 @@
     </div>
   </div>
 
-  <!-- Navigasi Bawah (Khusus Mobile) -->
+  <!-- Navigasi Bawah (Mobile) -->
   <nav class="mobile-nav md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0b1120]/95 backdrop-blur border-t border-gray-800 grid grid-cols-4 px-2 py-1.5">
     <button data-page="overview" onclick="switchPage('overview')" class="nav-btn flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
@@ -348,10 +345,10 @@
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#111827] border border-gray-700 rounded-2xl p-5 w-full max-w-sm space-y-3">
       <h2 class="text-base font-bold text-white">Pengaturan Endpoint API</h2>
-      <p class="text-xs text-gray-400">Bisa isi URL tabel Supabase (<code class="text-blue-400">/rest/v1/ea_control</code>) atau base URL proyek saja.</p>
+      <p class="text-xs text-gray-400">Isi URL tabel <code class="text-blue-400">ea_control</code> dan anon key.</p>
       <div>
         <label class="block text-[11px] text-gray-400 mb-1">API Endpoint URL</label>
-        <input id="api-url" type="text" placeholder="https://aciduvgqgabvnsxsmjqj.supabase.co/rest/v1/ea_control" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+        <input id="api-url" type="text" placeholder="https://xxx.supabase.co/rest/v1/ea_control" class="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white focus:outline-none focus:border-blue-500" />
       </div>
       <div>
         <label class="block text-[11px] text-gray-400 mb-1">API Key / Anon Key</label>
@@ -383,51 +380,43 @@
 
     const defaultState = {
       eas: [
-        {
-          id: 'ea_xau_sr',
-          name: 'SR Range Trailing',
-          pair: 'XAUUSD • H4',
-          is_paused: false,
-          risk_percent: 0.5,
-          max_spread: 35,
-          force_close: false,
-          equity: null,
-          last_heartbeat: null
-        },
-        {
-          id: 'ea_uj_gotobi',
-          name: 'Gotobi Time Breakout',
-          pair: 'USDJPY • M15',
-          is_paused: false,
-          risk_percent: 0.5,
-          max_spread: 20,
-          force_close: false,
-          equity: null,
-          last_heartbeat: null
-        }
+        { id: 'ea_xau_sr', name: 'SR Range Trailing', pair: 'XAUUSD • H4', is_paused: false, risk_percent: 0.5, max_spread: 35, force_close: false, equity: null, last_heartbeat: null },
+        { id: 'ea_uj_gotobi', name: 'Gotobi Time Breakout', pair: 'USDJPY • M15', is_paused: false, risk_percent: 0.5, max_spread: 20, force_close: false, equity: null, last_heartbeat: null }
       ],
-      logs: [
-        { time: nowTime(), msg: 'Portal siap. Isi API Setting untuk hubungkan ke Supabase.' }
-      ],
+      logs: [{ time: nowTime(), msg: 'Portal siap. Isi API Setting untuk hubungkan ke Supabase.' }],
       connected: false,
-      lastError: null
+      lastError: null,
+      snapshots: [],
+      trades: [],
+      telemetryLive: false
     };
 
-    const demoDailyReturns = {
-      '2026-12-01': 42.5,
-      '2026-12-02': -18.0,
-      '2026-12-04': 65.2,
-      '2026-12-07': 28.4,
-      '2026-12-09': -22.5,
-      '2026-12-11': 91.0,
-      '2026-12-14': 35.8,
-      '2026-12-16': -12.3,
-      '2026-12-18': 54.0,
-      '2026-12-21': 48.2,
-      '2026-12-22': 19.6,
-      '2026-12-24': -9.5,
-      '2026-12-28': 61.4
-    };
+    const demoSnapshots = [
+      { recorded_at: '2026-12-01T00:00:00Z', balance: 10000, equity: 10000 },
+      { recorded_at: '2026-12-04T00:00:00Z', balance: 10185, equity: 10210 },
+      { recorded_at: '2026-12-08T00:00:00Z', balance: 10120, equity: 10095 },
+      { recorded_at: '2026-12-12T00:00:00Z', balance: 10410, equity: 10450 },
+      { recorded_at: '2026-12-16T00:00:00Z', balance: 10540, equity: 10510 },
+      { recorded_at: '2026-12-20T00:00:00Z', balance: 10490, equity: 10530 },
+      { recorded_at: '2026-12-24T00:00:00Z', balance: 10780, equity: 10810 },
+      { recorded_at: '2026-12-28T00:00:00Z', balance: 11460, equity: 11490 }
+    ];
+
+    const demoTrades = [
+      { ea_id: 'ea_xau_sr', symbol: 'XAUUSD', profit: 42.5, commission: 0, swap: 0, closed_at: '2026-12-01T14:00:00Z' },
+      { ea_id: 'ea_uj_gotobi', symbol: 'USDJPY', profit: -18.0, commission: 0, swap: 0, closed_at: '2026-12-02T09:00:00Z' },
+      { ea_id: 'ea_xau_sr', symbol: 'XAUUSD', profit: 65.2, commission: 0, swap: 0, closed_at: '2026-12-04T16:00:00Z' },
+      { ea_id: 'ea_uj_gotobi', symbol: 'USDJPY', profit: 28.4, commission: 0, swap: 0, closed_at: '2026-12-07T08:00:00Z' },
+      { ea_id: 'ea_xau_sr', symbol: 'XAUUSD', profit: -22.5, commission: 0, swap: 0, closed_at: '2026-12-09T15:00:00Z' },
+      { ea_id: 'ea_xau_sr', symbol: 'XAUUSD', profit: 91.0, commission: 0, swap: 0, closed_at: '2026-12-11T17:00:00Z' },
+      { ea_id: 'ea_uj_gotobi', symbol: 'USDJPY', profit: 35.8, commission: 0, swap: 0, closed_at: '2026-12-14T07:00:00Z' },
+      { ea_id: 'ea_xau_sr', symbol: 'XAUUSD', profit: -12.3, commission: 0, swap: 0, closed_at: '2026-12-16T13:00:00Z' },
+      { ea_id: 'ea_xau_sr', symbol: 'XAUUSD', profit: 54.0, commission: 0, swap: 0, closed_at: '2026-12-18T18:00:00Z' },
+      { ea_id: 'ea_uj_gotobi', symbol: 'USDJPY', profit: 48.2, commission: 0, swap: 0, closed_at: '2026-12-21T08:00:00Z' },
+      { ea_id: 'ea_xau_sr', symbol: 'XAUUSD', profit: 19.6, commission: 0, swap: 0, closed_at: '2026-12-22T12:00:00Z' },
+      { ea_id: 'ea_uj_gotobi', symbol: 'USDJPY', profit: -9.5, commission: 0, swap: 0, closed_at: '2026-12-24T10:00:00Z' },
+      { ea_id: 'ea_xau_sr', symbol: 'XAUUSD', profit: 61.4, commission: 0, swap: 0, closed_at: '2026-12-28T15:00:00Z' }
+    ];
 
     let currentPage = 'overview';
     let calYear = 2026;
@@ -435,37 +424,20 @@
     let balanceChartInstance = null;
     let state = loadState();
     let isSaving = false;
-    let isEditingInput = false;
-    let lastRenderSig = '';
 
-    function nowTime() {
-      return new Date().toLocaleTimeString('id-ID', { hour12: false });
-    }
-
-    function normalizeSupabaseTableUrl(rawUrl) {
-      let u = String(rawUrl || '').trim().replace(/\/+$/, '');
-      if (!u) return '';
-      if (!u.includes('/rest/v1/')) {
-        u = u.replace(/\/rest\/v1\/?$/, '');
-        u = `${u}/rest/v1/ea_control`;
-      }
-      return u;
-    }
+    function nowTime() { return new Date().toLocaleTimeString('id-ID', { hour12: false }); }
 
     function applyTheme(mode) {
       const isLight = mode === 'light';
       document.documentElement.classList.toggle('light', isLight);
       document.documentElement.classList.toggle('dark', !isLight);
-
       const toggle = document.getElementById('theme-toggle');
       const icon = document.getElementById('theme-icon');
       const metaTheme = document.querySelector('meta[name="theme-color"]');
-
       if (toggle) toggle.checked = isLight;
       if (icon) icon.textContent = isLight ? '☀️' : '🌙';
       if (metaTheme) metaTheme.setAttribute('content', isLight ? '#ffffff' : '#090d16');
-
-      if (balanceChartInstance) renderBalanceChart();
+      if (balanceChartInstance && currentPage === 'performance') renderPerformance();
     }
 
     function toggleTheme(isLight) {
@@ -474,67 +446,45 @@
       applyTheme(mode);
     }
 
-    function initTheme() {
-      applyTheme(localStorage.getItem(THEME_STORAGE) || 'dark');
-    }
+    function initTheme() { applyTheme(localStorage.getItem(THEME_STORAGE) || 'dark'); }
 
     function switchPage(page) {
       currentPage = page;
       document.getElementById('page-title').textContent = pageTitles[page] || 'EA Portal';
-
       ['overview', 'control', 'performance', 'calendar'].forEach(p => {
         document.getElementById(`page-${p}`).classList.toggle('hidden', p !== page);
       });
-
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.page === page;
-        if (active) {
-          btn.classList.add('bg-blue-600', 'text-white');
-          btn.classList.remove('text-gray-400', 'nav-btn-inactive');
-        } else {
-          btn.classList.remove('bg-blue-600', 'text-white');
-          btn.classList.add('text-gray-400', 'nav-btn-inactive');
-        }
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-gray-400', !active);
+        btn.classList.toggle('nav-btn-inactive', !active);
       });
-
-      if (page === 'performance') {
-        renderBalanceChart();
-        renderEaGrowth();
-      } else if (page === 'calendar') {
-        renderCalendar();
-      }
+      if (page === 'performance') renderPerformance();
+      if (page === 'calendar') renderCalendar();
     }
 
     function loadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (!saved || !Array.isArray(saved.eas)) return { ...defaultState };
-        return {
-          ...defaultState,
-          eas: saved.eas,
-          logs: Array.isArray(saved.logs) ? saved.logs : defaultState.logs
-        };
-      } catch {
-        return { ...defaultState };
-      }
+        return { ...defaultState, eas: saved.eas, logs: Array.isArray(saved.logs) ? saved.logs : defaultState.logs };
+      } catch { return { ...defaultState }; }
     }
 
     function saveLocalState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ eas: state.eas, logs: state.logs }));
-      } catch {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ eas: state.eas, logs: state.logs })); } catch {}
     }
 
     function getApiConfig() {
       try {
         const cfg = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
-        const url = normalizeSupabaseTableUrl(cfg.url);
-        const key = String(cfg.key || '').trim();
-        if (!url || !key) return null;
-        return { url, key };
-      } catch {
-        return null;
-      }
+        if (!cfg.url || !cfg.key) return null;
+        const cleanUrl = String(cfg.url).trim().replace(/\/+$/, '');
+        const baseUrl = cleanUrl.replace(/\/rest\/v1\/.*$/, '');
+        return { url: cleanUrl, baseUrl, key: String(cfg.key).trim() };
+      } catch { return null; }
     }
 
     function addLog(msg) {
@@ -546,24 +496,42 @@
     function showToast(text, isError = false) {
       const el = document.getElementById('toast');
       el.textContent = text;
-      el.className = `fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg ${
-        isError ? 'bg-red-600' : 'bg-blue-600'
-      }`;
+      el.className = `fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg ${isError ? 'bg-red-600' : 'bg-blue-600'}`;
       el.classList.remove('hidden');
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    function markSyncedNow() {
-      const t = `Sync ${nowTime()}`;
-      document.getElementById('last-sync').textContent = t;
-      document.getElementById('ov-sync').textContent = t;
+    async function fetchTelemetry(api) {
+      let liveSnap = false;
+      let liveTrades = false;
+      try {
+        const res = await fetch(`${api.baseUrl}/rest/v1/ea_equity_snapshots?select=ea_id,balance,equity,recorded_at&order=recorded_at.asc&limit=120`, {
+          headers: { apikey: api.key, Authorization: `Bearer ${api.key}` }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length) { state.snapshots = rows; liveSnap = true; }
+        }
+      } catch {}
+
+      try {
+        const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=ea_id,symbol,profit,commission,swap,closed_at&order=closed_at.asc&limit=500`, {
+          headers: { apikey: api.key, Authorization: `Bearer ${api.key}` }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length) { state.trades = rows; liveTrades = true; }
+        }
+      } catch {}
+
+      state.telemetryLive = liveSnap || liveTrades;
     }
 
     async function fetchRemoteEAs(silent = true) {
       const api = getApiConfig();
       if (!api) { state.connected = false; render(); return; }
-      if (isSaving || isEditingInput) return;
+      if (isSaving) return;
 
       try {
         const res = await fetch(`${api.url}?select=*&order=id.asc`, {
@@ -573,9 +541,7 @@
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length) {
           state.eas = rows.map(r => ({
-            id: r.id,
-            name: r.name,
-            pair: r.pair,
+            id: r.id, name: r.name, pair: r.pair,
             is_paused: Boolean(r.is_paused),
             risk_percent: Number(r.risk_percent ?? 0.5),
             max_spread: Number(r.max_spread ?? 30),
@@ -586,8 +552,11 @@
           state.connected = true;
           state.lastError = null;
           saveLocalState();
-          markSyncedNow();
+          const t = `Sync ${nowTime()}`;
+          document.getElementById('last-sync').textContent = t;
+          document.getElementById('ov-sync').textContent = t;
         }
+        await fetchTelemetry(api);
       } catch (err) {
         state.connected = false;
         state.lastError = err.message;
@@ -599,23 +568,22 @@
     async function patchRemoteEA(id, fields) {
       const api = getApiConfig();
       if (!api) { showToast('Tersimpan lokal (API belum diisi)', false); return false; }
-
       isSaving = true;
       try {
         const res = await fetch(`${api.url}?id=eq.${encodeURIComponent(id)}`, {
           method: 'PATCH',
           headers: {
-            apikey: api.key,
-            Authorization: `Bearer ${api.key}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation'
+            apikey: api.key, Authorization: `Bearer ${api.key}`,
+            'Content-Type': 'application/json', Prefer: 'return=representation'
           },
           body: JSON.stringify({ ...fields, updated_at: new Date().toISOString() })
         });
         if (!res.ok) throw new Error(`PATCH ${res.status}`);
         state.connected = true;
         state.lastError = null;
-        markSyncedNow();
+        const t = `Sync ${nowTime()}`;
+        document.getElementById('last-sync').textContent = t;
+        document.getElementById('ov-sync').textContent = t;
         return true;
       } catch (err) {
         state.lastError = err.message;
@@ -624,7 +592,7 @@
         return false;
       } finally {
         isSaving = false;
-        render(true);
+        render();
       }
     }
 
@@ -634,7 +602,7 @@
       ea.is_paused = !ea.is_paused;
       ea.force_close = false;
       addLog(`${ea.name} → ${ea.is_paused ? 'PAUSED' : 'RESUMED'}`);
-      render(true);
+      render();
       const ok = await patchRemoteEA(id, { is_paused: ea.is_paused, force_close: false });
       if (ok) showToast(`${ea.name}: ${ea.is_paused ? 'Dijeda' : 'Aktif'}`);
     }
@@ -654,7 +622,7 @@
       const spreadInput = document.getElementById(`spread-${id}`);
       if (spreadInput) ea.max_spread = parseInt(spreadInput.value || ea.max_spread, 10);
       addLog(`Simpan ${ea.name} (Risk ${ea.risk_percent.toFixed(1)}%, Spread ${ea.max_spread})`);
-      render(true);
+      render();
       const ok = await patchRemoteEA(id, { risk_percent: ea.risk_percent, max_spread: ea.max_spread });
       if (ok) showToast(`Setting ${ea.name} tersimpan di DB`);
     }
@@ -666,28 +634,27 @@
       closeEmergencyModal();
       state.eas.forEach(ea => { ea.is_paused = true; ea.force_close = true; });
       addLog('EMERGENCY: force_close=true dikirim ke semua EA!');
-      render(true);
+      render();
       const results = await Promise.all(state.eas.map(ea => patchRemoteEA(ea.id, { is_paused: true, force_close: true })));
       if (results.every(Boolean)) showToast('Sinyal Close All terkirim ke DB');
     }
 
     function openSettingsModal() {
-      const cfg = JSON.parse(localStorage.getItem(API_KEY_STORAGE) || '{}');
-      document.getElementById('api-url').value = cfg.url || '';
-      document.getElementById('api-key').value = cfg.key || '';
+      const api = getApiConfig() || {};
+      document.getElementById('api-url').value = api.url || '';
+      document.getElementById('api-key').value = api.key || '';
       document.getElementById('settings-modal').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
 
     async function saveApiSettings() {
-      const rawUrl = document.getElementById('api-url').value.trim();
-      const url = normalizeSupabaseTableUrl(rawUrl);
+      const url = document.getElementById('api-url').value.trim();
       const key = document.getElementById('api-key').value.trim();
       localStorage.setItem(API_KEY_STORAGE, JSON.stringify({ url, key }));
       closeSettingsModal();
-      if (!url || !key) { state.connected = false; addLog('Mode simulasi lokal aktif.'); render(true); return; }
+      if (!url || !key) { state.connected = false; addLog('Mode simulasi lokal aktif.'); render(); return; }
       addLog('Menguji koneksi ke Supabase...');
-      render(true);
+      render();
       await fetchRemoteEAs(false);
       if (state.connected) { addLog('Terhubung ke Supabase!'); showToast('Terhubung ke Supabase'); }
       else showToast('Cek URL / anon key', true);
@@ -705,6 +672,7 @@
       document.getElementById('panel-json').textContent = JSON.stringify({
         updated_at: new Date().toISOString(),
         connected_to_supabase: state.connected,
+        telemetry_live: state.telemetryLive,
         controls: state.eas
       }, null, 2);
     }
@@ -713,14 +681,7 @@
       if (!iso) return 'Belum ada heartbeat EA';
       const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
       if (diffSec < 60) return `Heartbeat ${diffSec}s lalu`;
-      const min = Math.floor(diffSec / 60);
-      if (min < 60) return `Heartbeat ${min}m lalu`;
-      return `Heartbeat ${Math.floor(min / 60)}j lalu`;
-    }
-
-    function isHeartbeatFresh(iso) {
-      if (!iso) return false;
-      return (Date.now() - new Date(iso).getTime()) <= 60000;
+      return `Heartbeat ${Math.floor(diffSec / 60)}m lalu`;
     }
 
     function tickerBadge(pairStr) {
@@ -732,54 +693,120 @@
         GBPUSD: { bg: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30', icon: '£' },
         USDCAD: { bg: 'bg-red-500/20 text-red-400 border-red-500/30', icon: 'C$' }
       };
-      const style = map[ticker] || { bg: 'bg-gray-700/40 text-gray-300 border-gray-600/40', icon: ticker.slice(0, 2) };
-      return { ticker, ...style };
+      return { ticker, ...(map[ticker] || { bg: 'bg-gray-700/40 text-gray-300 border-gray-600/40', icon: ticker.slice(0, 2) }) };
     }
 
-    function renderBalanceChart() {
-      const canvas = document.getElementById('balanceChart');
-      if (!canvas) return;
-      const isLight = document.documentElement.classList.contains('light');
-      const gridColor = isLight ? '#e2e8f0' : '#1f2937';
-      const textColor = isLight ? '#475569' : '#94a3b8';
+    function getTradesSource() { return state.trades.length ? state.trades : demoTrades; }
+    function getSnapshotsSource() { return state.snapshots.length ? state.snapshots : demoSnapshots; }
 
-      if (balanceChartInstance) balanceChartInstance.destroy();
-      balanceChartInstance = new Chart(canvas, {
-        type: 'line',
-        data: {
-          labels: ['1 Des', '4 Des', '8 Des', '12 Des', '16 Des', '20 Des', '24 Des', '28 Des'],
-          datasets: [{
-            label: 'Balance ($)',
-            data: [10000, 10185, 10120, 10410, 10540, 10490, 10780, 11460],
-            borderColor: '#2563eb',
-            backgroundColor: 'rgba(37, 99, 235, 0.12)',
-            borderWidth: 2.5,
-            fill: true,
-            tension: 0.35,
-            pointRadius: 3,
-            pointBackgroundColor: '#2563eb'
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
-            y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
-          }
+    function computeMetrics() {
+      const trades = getTradesSource();
+      const snaps = getSnapshotsSource();
+
+      let grossWin = 0, grossLoss = 0, wins = 0, netProfit = 0;
+      const byEa = {};
+
+      trades.forEach(t => {
+        const net = Number(t.profit || 0) + Number(t.commission || 0) + Number(t.swap || 0);
+        netProfit += net;
+        if (net > 0) { grossWin += net; wins++; }
+        else if (net < 0) { grossLoss += Math.abs(net); }
+        byEa[t.ea_id || 'unknown'] = (byEa[t.ea_id || 'unknown'] || 0) + net;
+      });
+
+      const winRate = trades.length ? (wins / trades.length) * 100 : 0;
+      const pf = grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? 9.99 : 0);
+
+      let peak = -Infinity, maxDdPct = 0;
+      snaps.forEach(s => {
+        const eq = Number(s.equity ?? s.balance ?? 0);
+        if (eq > peak) peak = eq;
+        if (peak > 0) {
+          const dd = ((peak - eq) / peak) * 100;
+          if (dd > maxDdPct) maxDdPct = dd;
         }
       });
+
+      const firstEq = Number(snaps[0]?.balance ?? snaps[0]?.equity ?? 10000);
+      const lastEq = Number(snaps[snaps.length - 1]?.equity ?? snaps[snaps.length - 1]?.balance ?? firstEq);
+      const returnPct = firstEq > 0 ? ((lastEq - firstEq) / firstEq) * 100 : 0;
+
+      return { trades, snaps, netProfit, winRate, pf, maxDdPct, returnPct, byEa };
     }
 
-    function renderEaGrowth() {
+    function renderPerformance() {
+      const m = computeMetrics();
+      const isLive = state.telemetryLive;
+
+      const badge = document.getElementById('perf-badge');
+      const note = document.getElementById('perf-mode-note');
+      if (isLive) {
+        badge.textContent = 'LIVE DB';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0';
+        note.textContent = 'Data dihitung langsung dari tabel ea_equity_snapshots & ea_trades.';
+      } else {
+        badge.textContent = 'PREVIEW';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0';
+        note.textContent = 'Menampilkan preview simulasi. Isi tabel ea_equity_snapshots & ea_trades untuk data live.';
+      }
+
+      document.getElementById('kpi-return').textContent = `${m.returnPct >= 0 ? '+' : ''}${m.returnPct.toFixed(1)}%`;
+      document.getElementById('kpi-winrate').textContent = `${m.winRate.toFixed(1)}%`;
+      document.getElementById('kpi-pf').textContent = m.pf.toFixed(2);
+      document.getElementById('kpi-dd').textContent = `-${m.maxDdPct.toFixed(1)}%`;
+
+      const canvas = document.getElementById('balanceChart');
+      if (canvas) {
+        const isLight = document.documentElement.classList.contains('light');
+        const gridColor = isLight ? '#e2e8f0' : '#1f2937';
+        const textColor = isLight ? '#475569' : '#94a3b8';
+        if (balanceChartInstance) balanceChartInstance.destroy();
+
+        balanceChartInstance = new Chart(canvas, {
+          type: 'line',
+          data: {
+            labels: m.snaps.map(s => new Date(s.recorded_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })),
+            datasets: [
+              {
+                label: 'Balance ($)',
+                data: m.snaps.map(s => Number(s.balance)),
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.35,
+                pointRadius: 2.5
+              },
+              {
+                label: 'Equity ($)',
+                data: m.snaps.map(s => Number(s.equity)),
+                borderColor: '#10b981',
+                borderWidth: 1.8,
+                borderDash: [4, 4],
+                fill: false,
+                tension: 0.35,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor, boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
+              y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
+            }
+          }
+        });
+      }
+
       const wrap = document.getElementById('ea-growth-list');
-      if (!wrap) return;
-      const demoGrowth = { ea_xau_sr: 9.4, ea_uj_gotobi: 5.2 };
+      const maxAbs = Math.max(1, ...Object.values(m.byEa).map(v => Math.abs(v)));
       wrap.innerHTML = state.eas.map(ea => {
-        const g = demoGrowth[ea.id] ?? 3.1;
+        const profit = m.byEa[ea.id] ?? 0;
         const t = tickerBadge(ea.pair);
-        const width = Math.min(100, Math.max(8, g * 8));
+        const pct = Math.min(100, Math.max(6, (Math.abs(profit) / maxAbs) * 100));
         return `
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
@@ -787,10 +814,10 @@
                 <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${t.bg}">${t.ticker}</span>
                 <span class="font-semibold text-gray-200">${ea.name}</span>
               </div>
-              <span class="font-bold text-emerald-500">+${g.toFixed(1)}%</span>
+              <span class="font-bold ${profit >= 0 ? 'text-emerald-500' : 'text-red-400'}">${profit >= 0 ? '+' : '-'}$${Math.abs(profit).toFixed(2)}</span>
             </div>
             <div class="w-full h-2 rounded-full bg-gray-800 overflow-hidden">
-              <div class="h-full rounded-full bg-blue-600" style="width:${width}%"></div>
+              <div class="h-full rounded-full ${profit >= 0 ? 'bg-blue-600' : 'bg-red-500'}" style="width:${pct}%"></div>
             </div>
           </div>
         `;
@@ -808,13 +835,21 @@
       const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
       document.getElementById('cal-month-label').textContent = `${monthNames[calMonth]} ${calYear}`;
 
+      const dailyMap = {};
+      getTradesSource().forEach(t => {
+        const d = new Date(t.closed_at);
+        if (Number.isNaN(d.getTime())) return;
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const net = Number(t.profit || 0) + Number(t.commission || 0) + Number(t.swap || 0);
+        dailyMap[key] = (dailyMap[key] || 0) + net;
+      });
+
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
       const grid = document.getElementById('calendar-grid');
       grid.innerHTML = '';
 
       let monthSum = 0;
-
       for (let i = 0; i < firstDay; i++) {
         const empty = document.createElement('div');
         empty.className = 'cal-day-empty h-14 sm:h-16 rounded-xl bg-gray-900/40 border border-gray-800/40';
@@ -823,20 +858,17 @@
 
       for (let d = 1; d <= daysInMonth; d++) {
         const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const val = demoDailyReturns[key];
+        const val = dailyMap[key];
         const cell = document.createElement('div');
 
         if (val === undefined) {
           cell.className = 'cal-day-zero h-14 sm:h-16 rounded-xl bg-gray-900/70 border border-gray-800 p-1.5 flex flex-col justify-between';
           cell.innerHTML = `<span class="text-[11px] font-medium text-gray-500">${d}</span>`;
-        } else if (val >= 0) {
-          monthSum += val;
-          cell.className = 'h-14 sm:h-16 rounded-xl bg-emerald-500/15 border border-emerald-500/40 p-1.5 flex flex-col justify-between';
-          cell.innerHTML = `<span class="text-[11px] font-semibold text-emerald-400">${d}</span><span class="text-[10px] sm:text-xs font-bold text-emerald-400 truncate">+$${val.toFixed(0)}</span>`;
         } else {
           monthSum += val;
-          cell.className = 'h-14 sm:h-16 rounded-xl bg-red-500/15 border border-red-500/40 p-1.5 flex flex-col justify-between';
-          cell.innerHTML = `<span class="text-[11px] font-semibold text-red-400">${d}</span><span class="text-[10px] sm:text-xs font-bold text-red-400 truncate">-$${Math.abs(val).toFixed(0)}</span>`;
+          const pos = val >= 0;
+          cell.className = `h-14 sm:h-16 rounded-xl ${pos ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-red-500/15 border-red-500/40'} border p-1.5 flex flex-col justify-between`;
+          cell.innerHTML = `<span class="text-[11px] font-semibold ${pos ? 'text-emerald-400' : 'text-red-400'}">${d}</span><span class="text-[10px] sm:text-xs font-bold ${pos ? 'text-emerald-400' : 'text-red-400'} truncate">${pos ? '+' : '-'}$${Math.abs(val).toFixed(0)}</span>`;
         }
         grid.appendChild(cell);
       }
@@ -846,16 +878,7 @@
       totalEl.className = `text-xs mt-0.5 font-semibold ${monthSum >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
     }
 
-    function render(force = false) {
-      const sig = JSON.stringify({
-        c: state.connected,
-        e: state.lastError,
-        eas: state.eas.map(x => [x.id, x.is_paused, x.risk_percent, x.max_spread, x.force_close, x.equity, x.last_heartbeat]),
-        l: state.logs[0]?.time + state.logs[0]?.msg
-      });
-      if (!force && sig === lastRenderSig) return;
-      lastRenderSig = sig;
-
+    function render() {
       const dot = document.getElementById('heartbeat-dot');
       const text = document.getElementById('heartbeat-text');
       if (state.connected) {
@@ -869,13 +892,21 @@
         text.textContent = 'Mode Simulasi • Isi API Setting';
       }
 
-      let activeCount = 0;
-      let latestEquity = null;
-      let latestHb = null;
+      const m = computeMetrics();
+      document.getElementById('ov-net-profit').textContent = `${m.netProfit >= 0 ? '+' : '-'}$${Math.abs(m.netProfit).toFixed(2)}`;
+      document.getElementById('ov-net-profit').className = `text-xl font-bold mt-1 ${m.netProfit >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
+      document.getElementById('ov-trade-count').textContent = `${m.trades.length} trade tercatat`;
+      document.getElementById('ov-dd').textContent = `-${m.maxDdPct.toFixed(1)}%`;
+      document.getElementById('ov-source').textContent = state.telemetryLive ? 'Supabase live' : 'Data preview';
 
+      let activeCount = 0, latestEquity = null, latestHb = null;
       const list = document.getElementById('ea-list');
       const ovCards = document.getElementById('overview-ea-cards');
-      list.innerHTML = '';
+
+      const activeTag = document.activeElement?.tagName;
+      const skipControlList = activeTag === 'INPUT' && currentPage === 'control';
+
+      if (!skipControlList) list.innerHTML = '';
       ovCards.innerHTML = '';
 
       state.eas.forEach(ea => {
@@ -884,77 +915,59 @@
         if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) latestHb = ea.last_heartbeat;
 
         const t = tickerBadge(ea.pair);
-        const fresh = isHeartbeatFresh(ea.last_heartbeat);
-        const eaHbLabel = ea.last_heartbeat ? formatHeartbeatAge(ea.last_heartbeat) : 'Belum ada heartbeat';
 
         const ov = document.createElement('div');
         ov.className = 'bg-gray-900/70 border border-gray-800 rounded-xl p-3.5 flex items-center justify-between gap-3';
         ov.innerHTML = `
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">
-              ${t.icon}
-            </div>
+            <div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div>
             <div class="min-w-0">
               <p class="text-sm font-bold text-white truncate">${ea.name}</p>
-              <p class="text-xs text-gray-400 truncate">${ea.pair} • Risk ${Number(ea.risk_percent).toFixed(1)}% • <span class="${fresh ? 'text-emerald-400' : 'text-gray-500'}">${eaHbLabel}</span></p>
+              <p class="text-xs text-gray-400 truncate">${ea.pair} • Risk ${Number(ea.risk_percent).toFixed(1)}%</p>
             </div>
           </div>
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
-            ea.is_paused
-              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-              : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-          }">${ea.is_paused ? 'PAUSED' : 'RUNNING'}</span>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'}">${ea.is_paused ? 'PAUSED' : 'RUNNING'}</span>
         `;
         ovCards.appendChild(ov);
 
-        const card = document.createElement('div');
-        card.className = 'bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3';
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span>
-              <div>
-                <h3 class="text-sm font-bold text-white">${ea.name}</h3>
-                <p class="text-xs text-gray-400">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''} • <span class="${fresh ? 'text-emerald-400' : 'text-gray-500'}">${eaHbLabel}</span></p>
+        if (!skipControlList) {
+          const card = document.createElement('div');
+          card.className = 'bg-[#111827] border border-gray-800 rounded-2xl p-4 space-y-3';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span>
+                <div>
+                  <h3 class="text-sm font-bold text-white">${ea.name}</h3>
+                  <p class="text-xs text-gray-400">${ea.pair} • ${ea.is_paused ? 'PAUSED' : 'RUNNING'}${ea.force_close ? ' • CLOSE REQ' : ''}</p>
+                </div>
               </div>
-            </div>
-            <button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
-              ea.is_paused
-                ? 'bg-blue-600/15 text-blue-400 border border-blue-500/40'
-                : 'bg-gray-800 text-gray-200 border border-gray-700'
-            }">
-              ${ea.is_paused ? 'Resume' : 'Pause'}
-            </button>
-          </div>
-          <div class="pt-1 space-y-2.5 border-t border-gray-800/80">
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-gray-400">Risk per Trade</span>
-                <span id="risk-val-${ea.id}" class="font-semibold text-blue-400">${Number(ea.risk_percent).toFixed(1)}%</span>
-              </div>
-              <input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}"
-                onpointerdown="isEditingInput=true" onpointerup="isEditingInput=false" onblur="isEditingInput=false"
-                oninput="updateRisk('${ea.id}', this.value)" class="w-full" />
-            </div>
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-400">Max Spread (pt)</span>
-                <input id="spread-${ea.id}" type="number" value="${ea.max_spread}"
-                  onfocus="isEditingInput=true" onblur="isEditingInput=false"
-                  class="w-16 px-2 py-1 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white text-center" />
-              </div>
-              <button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
-                Save
+              <button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${ea.is_paused ? 'bg-blue-600/15 text-blue-400 border border-blue-500/40' : 'bg-gray-800 text-gray-200 border border-gray-700'}">
+                ${ea.is_paused ? 'Resume' : 'Pause'}
               </button>
             </div>
-          </div>
-        `;
-        list.appendChild(card);
+            <div class="pt-1 space-y-2.5 border-t border-gray-800/80">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-gray-400">Risk per Trade</span>
+                  <span id="risk-val-${ea.id}" class="font-semibold text-blue-400">${Number(ea.risk_percent).toFixed(1)}%</span>
+                </div>
+                <input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" />
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-gray-400">Max Spread (pt)</span>
+                  <input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 px-2 py-1 rounded-lg bg-gray-900 border border-gray-700 text-xs text-white text-center" />
+                </div>
+                <button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Save</button>
+              </div>
+            </div>
+          `;
+          list.appendChild(card);
+        }
       });
 
-      const eqText = latestEquity !== null
-        ? `$${latestEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-        : '-';
+      const eqText = latestEquity !== null ? `$${latestEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-';
       const activeText = `${activeCount} / ${state.eas.length}`;
       const hbText = formatHeartbeatAge(latestHb);
 
@@ -965,15 +978,16 @@
       document.getElementById('heartbeat-age').textContent = hbText;
       document.getElementById('ov-hb').textContent = hbText;
 
-      document.getElementById('panel-log').innerHTML = state.logs
-        .map(l => `<div><span class="text-gray-500">[${l.time}]</span> ${l.msg}</div>`).join('');
-
+      document.getElementById('panel-log').innerHTML = state.logs.map(l => `<div><span class="text-gray-500">[${l.time}]</span> ${l.msg}</div>`).join('');
       updateJsonPreview();
+
+      if (currentPage === 'performance') renderPerformance();
+      if (currentPage === 'calendar') renderCalendar();
     }
 
     initTheme();
     switchPage('overview');
-    render(true);
+    render();
     fetchRemoteEAs(true);
     setInterval(() => fetchRemoteEAs(true), 4000);
   </script>
