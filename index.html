@@ -497,8 +497,6 @@
 
 
 
-
-
     
     // ISI DUA NILAI INI. Hanya publishable key, JANGAN secret key.
     const PUBLIC_CONFIG = {
@@ -506,6 +504,18 @@
       key: 'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x',
       adminEmail: 'afrianfajar45@gmail.com'
     };
+
+
+    
+    // Robot dianggap dilepas jika sinyalnya tertinggal lebih dari 10 menit dari pencatat.
+    // Kalau MT5 mati semua, selisihnya tidak membesar sehingga daftar tetap tampil.
+    function isDetached(ea) {
+      if (ea.is_reporter) return false;
+      const rep = state.eas.find(e => e.is_reporter && e.last_heartbeat);
+      if (!rep) return false;
+      return !ea.last_heartbeat || new Date(rep.last_heartbeat) - new Date(ea.last_heartbeat) > 10 * 60000;
+    }
+    function visibleRobots() { return state.eas.filter(e => !e.is_reporter && !isDetached(e)); }
     function getApiConfig() {
       const { url, key } = PUBLIC_CONFIG;
       if (key.startsWith('GANTI') || key.startsWith('sb_secret')) return null;
@@ -865,7 +875,7 @@
       }
 
       const eaWrap = document.getElementById('ea-growth-list'), maxEaAbs = Math.max(1, ...Object.values(m.byEa).map(v => Math.abs(v)));
-      eaWrap.innerHTML = state.eas.filter(e => !e.is_reporter).map(ea => {
+      eaWrap.innerHTML = visibleRobots().map(ea => {
         const profit = m.byEa[ea.id] ?? 0, t = tickerBadge(ea.pair), pct = m.hasTrades ? Math.min(100, Math.max(4, (Math.abs(profit) / maxEaAbs) * 100)) : 0;
         return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${t.bg}">${t.ticker}</span><span class="font-semibold">${ea.name}</span></div><span class="font-bold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${profit >= 0 ? '+' : '-'}$${Math.abs(profit).toFixed(2)}</span></div><div class="w-full h-2 rounded-full ui-subtle overflow-hidden"><div class="h-full rounded-full ${profit >= 0 ? 'bg-blue-600' : 'bg-rose-500'}" style="width:${pct}%"></div></div></div>`;
       }).join('');
@@ -926,7 +936,7 @@
         if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) {
           latestHb = ea.last_heartbeat;
         }
-        if (ea.is_reporter) return; // pencatat bukan robot eksekusi
+        if (ea.is_reporter || isDetached(ea)) return; // pencatat atau robot yang sudah dilepas
         if (!ea.is_paused) activeCount++;
         const t = tickerBadge(ea.pair);
         ovCards.innerHTML += `<div class="ui-subtle rounded-xl p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div><div class="min-w-0"><p class="text-sm font-bold truncate">${ea.name}</p><p class="text-xs text-muted truncate">${pairLabel(ea.pair)} <br>Risiko ${Number(ea.risk_percent).toFixed(1)}%</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'}">${ea.is_paused ? 'Dijeda' : 'Berjalan'}</span></div>`;
@@ -972,7 +982,7 @@
       document.getElementById('ov-sharpe').textContent = m.sharpe === null ? '-' : m.sharpe.toFixed(2);
       document.getElementById('ov-sltp').textContent = m.avgSlTp;
 
-      const activeText = `${activeCount} / ${state.eas.filter(e => !e.is_reporter).length}`, hbText = formatHeartbeatAge(latestHb);
+      const activeText = `${activeCount} / ${visibleRobots().length}`, hbText = formatHeartbeatAge(latestHb);
       document.getElementById('ov-balance').innerHTML = balanceDisplay;
       document.getElementById('total-equity').innerHTML = balanceDisplay;
       document.getElementById('active-ea-count').textContent = activeText; document.getElementById('ov-active').textContent = activeText;
