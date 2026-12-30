@@ -1,3 +1,5 @@
+index_updated_v3.html
+100%
 <!DOCTYPE html>
 <html lang="id" class="light">
 <head>
@@ -289,7 +291,7 @@
             </div>
           </div>
         <div id="login"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
-        <div id="files" hidden><div id="list" class="flex flex-wrap gap-2"></div><div id="bt"></div></div><p class="m" id="msg"></p></div>
+        <div id="files" hidden><div id="list" class="hidden flex flex-wrap gap-2"></div><div id="bt"></div></div><p class="m" id="msg"></p></div>
     </section>
 
         <!-- PERFORMANCE -->
@@ -501,12 +503,13 @@ async function backtest(btn){
  [['Deposit Awal',money(+d.deposit)],['Laba Bersih',money(+d.laba)],['Imbal Hasil',f(d.imbal,'%')],['Penurunan Maksimum Saldo',f(d.dd,'%')],['Periode Drawdown Terpanjang',`${ddDays} hari`],['Faktor Laba',f(d.pf)],['Persentase Menang',f(d.menang,'%')],['Total Transaksi',+d.transaksi],['Rata-rata Menang',money(+d.rataMenang)],['Rata-rata Kalah',money(+d.rataKalah)],['Menang Beruntun',+d.menangBeruntun],['Kalah Beruntun',+d.kalahBeruntun]].map(([a,b])=>`<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="font-bold mt-1">${b}</p></div>`).join('')+'</div>';
  btChart?.destroy();
  if(window.Chart){
+  const fmtMY=x=>{const dt=new Date(String(x).replaceAll('.','-')+'T00:00:00');return Number.isNaN(dt.getTime())?x:dt.toLocaleDateString('id-ID',{month:'short',year:'numeric'})};
   const labels=d.kurva.map(x=>String(x[0]).replaceAll('.','-'));
   const lastIdx=labels.length-1;
   const pickIdx=(arr)=>arr.filter((v,i,a)=>v>=0&&v<=lastIdx&&a.indexOf(v)===i).sort((a,b)=>a-b);
-  const desktopIdx=pickIdx([0,Math.round(lastIdx*0.2),Math.round(lastIdx*0.4),Math.round(lastIdx*0.8),lastIdx]);
+  const desktopIdx=pickIdx([0,Math.round(lastIdx*0.25),Math.round(lastIdx*0.5),Math.round(lastIdx*0.75),lastIdx]);
   const mobileIdx=pickIdx([0,Math.round(lastIdx*0.5),lastIdx]);
-  btChart=new Chart($('btc'),{type:'line',data:{labels,datasets:[{data:d.kurva.map(x=>x[1]),borderColor:'#1677ff',backgroundColor:'#1677ff22',fill:true,pointRadius:0,tension:0.35,borderWidth:2}]},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{display:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:false,color:'#94a3b8',font:{size:11},callback:function(_,index){const idxs=window.innerWidth<640?mobileIdx:desktopIdx;return idxs.includes(index)?labels[index]:''}}}}}});
+  btChart=new Chart($('btc'),{type:'line',data:{labels,datasets:[{data:d.kurva.map(x=>x[1]),borderColor:'#1677ff',backgroundColor:'#1677ff22',fill:true,pointRadius:0,pointHoverRadius:6,pointHoverBorderWidth:3,pointHoverBackgroundColor:'#fff',tension:0.35,borderWidth:2}]},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{title:items=>items[0]?tgl(items[0].label):'',label:c=>money(c.parsed.y)}}},scales:{x:{display:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:false,color:'#94a3b8',font:{size:11},callback:function(_,index){const idxs=window.innerWidth<640?mobileIdx:desktopIdx;return idxs.includes(index)?fmtMY(labels[index]):''}}}}},plugins:[{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
  }
  }catch{$('msg').textContent='File ini tidak bisa dibaca.'}
 }
@@ -515,4 +518,4 @@ const run=(f,ms)=>{const go=()=>f().catch(()=>$('floating').innerHTML='<span cla
 run(history,60000);run(live,5000);
 </script>
 </body></html>
-Menampilkan index_updated_v2.html.
+Menampilkan index_updated_v3.html.
