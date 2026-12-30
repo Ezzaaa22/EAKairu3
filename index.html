@@ -1,1001 +1,130 @@
-<!DOCTYPE html>
-<html lang="id" class="light">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#f4f6fb" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Portal Robot</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: '#2563eb',
-            surface: '#ffffff',
-            canvas: '#f8fafc'
-          }
-        }
-      }
-    }
-  </script>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
-  <style>
-    :root {
-      --bg-canvas: #f4f6fb;
-      --bg-surface: #ffffff;
-      --bg-subtle: #f8fafc;
-      --border-soft: #e5e7eb;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-    }
-
-    html.dark {
-      --bg-canvas: #0b1120;
-      --bg-surface: #111827;
-      --bg-subtle: #0f172a;
-      --border-soft: #1f2937;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-    }
-
-    body {
-      background-color: var(--bg-canvas);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .ui-card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-soft);
-      border-radius: 16px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    }
-
-    .ui-subtle {
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-soft);
-    }
-
-    .text-muted { color: var(--text-muted); }
-    input[type="range"] { accent-color: #2563eb; }
-
-    /* Fix pemisah KPI di Light & Dark Mode */
-    .kpi-metrics-bar > div {
-      border-color: var(--border-soft);
-    }
-    @media (min-width: 640px) {
-      .kpi-metrics-bar > div {
-        border-top: 0;
-        border-left: 1px solid var(--border-soft);
-      }
-      .kpi-metrics-bar > div:first-child {
-        border-left: 0;
-      }
-    }
-    @media (min-width: 1024px) {
-      .kpi-metrics-bar > div {
-        border-top: 0;
-        border-left: 1px solid var(--border-soft);
-      }
-      .kpi-metrics-bar > div:first-child {
-        border-left: 0;
-      }
-    }
-
-    /* Toggle Switch Night / Light Mode */
-    .theme-switch {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      width: 54px;
-      height: 28px;
-      cursor: pointer;
-    }
-    .theme-switch input { opacity: 0; width: 0; height: 0; }
-    .theme-track {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 9999px;
-      background: #e2e8f0;
-      border: 1px solid #cbd5e1;
-      transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-    .theme-thumb {
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 22px;
-      height: 22px;
-      border-radius: 9999px;
-      background: #ffffff;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      transition: transform 0.2s ease, background-color 0.2s ease;
-    }
-    html.dark .theme-track {
-      background: #1e293b;
-      border-color: #334155;
-    }
-    .theme-switch input:checked + .theme-track .theme-thumb {
-      transform: translateX(26px);
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    .nav-btn.is-active {
-      background-color: rgba(37, 99, 235, 0.09);
-      color: #2563eb;
-      font-weight: 600;
-    }
-    html.dark .nav-btn.is-active {
-      background-color: rgba(37, 99, 235, 0.18);
-      color: #60a5fa;
-    }
-
-    .kpi-split > div { border-color: var(--border-soft); }
-
-    /* Tampilan baru */
-    :root { --bg-canvas:#f4f6fa; --border-soft:#e8ebf1; --accent:#1677ff; }
-    body { font-family:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif; }
-    .ui-card { border-radius:14px; box-shadow:none; }
-    aside.ui-card { background:#1f2135; border:0; border-radius:0; color:#fff; }
-    aside .text-muted { color:#9a9db5; }
-    aside > div { border-color:#31344d !important; }
-    aside .nav-btn:hover { color:#fff; background:#2b2e47; }
-    aside .nav-btn.is-active, html.dark aside .nav-btn.is-active { background:var(--accent); color:#fff; }
-    header.ui-card { border-radius:0; }
-    #page-overview > div:first-child > * { grid-column:1 / -1; }
-    .kpi-split { background:transparent; border:0; padding:0; gap:12px; }
-    .kpi-split > div { background:var(--bg-surface); border:1px solid var(--border-soft) !important; border-radius:14px; padding:16px; }
-    @media (min-width:1024px) { .kpi-split { grid-template-columns:repeat(4,minmax(0,1fr)); } }
-    .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; margin-top:8px; }
-    .badge.up { background:rgba(16,185,129,.14); color:#059669; }
-    .badge.down { background:rgba(244,63,94,.12); color:#e11d48; }
-  </style>
-</head>
-<body class="min-h-screen">
-
-  <div class="flex min-h-screen">
-    <!-- Sidebar Kiri -->
-    <aside class="hidden md:flex md:flex-col md:w-20 lg:w-60 shrink-0 ui-card rounded-none border-y-0 border-l-0 sticky top-0 h-screen z-30">
-      <div class="px-5 py-5 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 text-sm">🤖</div>
-        <div class="hidden lg:block min-w-0">
-          <p class="text-[15px] font-bold tracking-tight leading-tight truncate">Portal Robot</p>
-          <p class="text-[11px] text-muted truncate">Kontrol dan Portofolio</p>
-        </div>
-      </div>
-
-      <nav class="flex-1 px-3 space-y-1 text-sm">
-        <button data-page="overview" onclick="switchPage('overview')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-          <span class="hidden lg:inline">Ringkasan</span>
-        </button>
-        <button data-page="control" onclick="switchPage('control')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-          <span class="hidden lg:inline">Pusat Kontrol</span>
-        </button>
-        <button data-page="performance" onclick="switchPage('performance')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
-          <span class="hidden lg:inline">Kinerja</span>
-        </button>
-        <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-          <span class="hidden lg:inline">Kalender</span>
-        </button>
-      </nav>
-
-      <!-- Toggle Night / Light Mode -->
-      <div class="p-4 border-t flex items-center justify-between gap-2" style="border-color: var(--border-soft);">
-        <span id="sidebar-theme-label" class="hidden lg:inline text-xs font-medium text-muted">Mode Terang</span>
-        <label class="theme-switch" title="Ganti mode terang atau gelap">
-          <input id="theme-toggle" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
-          <span class="theme-track">
-            <span id="theme-thumb" class="theme-thumb">☀️</span>
-          </span>
-        </label>
-      </div>
-    </aside>
-
-    <!-- Konten Utama -->
-    <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
-      <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3.5 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <h1 id="page-title" class="text-lg font-bold tracking-tight truncate">Ringkasan</h1>
-          <div class="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
-            <span class="inline-flex items-center gap-1.5">
-              <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-              <span id="heartbeat-text" class="truncate">Menunggu API</span>
-            </span>
-            
-            <span id="ea-server-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/15 text-muted">
-              <span id="ea-server-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-              <span id="ea-server-text">Robot terputus</span>
-            </span>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <label class="md:hidden theme-switch" title="Ganti mode terang atau gelap">
-            <input id="theme-toggle-mobile" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
-            <span class="theme-track">
-              <span class="theme-thumb">🌓</span>
-            </span>
-          </label>
-          <button onclick="openSettingsModal()" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-lg text-xs font-medium transition"><span id="login-button">Masuk Admin</span>
-          </button>
-        </div>
-      </header>
-
-      <div class="w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 space-y-5">
-
-        <!-- OVERVIEW -->
-        <section id="page-overview" class="space-y-5">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-5 ui-card p-4 grid grid-cols-2 kpi-split">
-              <div class="p-3 border-r border-b min-w-0">
-                <p class="text-xs text-muted">Saldo Akun</p>
-                <p id="ov-balance" class="text-lg sm:text-xl font-bold mt-1.5 truncate">-</p>
-                <p id="ov-hb" class="text-[11px] text-muted mt-1 truncate">Menunggu robot</p>
-              </div>
-              <div class="p-3 border-b min-w-0">
-                <p class="text-xs text-muted">Laba Bersih</p>
-                <p id="ov-net-profit" class="text-xl sm:text-2xl font-bold mt-1.5 truncate">$0.00</p>
-                <p id="ov-trade-count" class="text-[11px] text-muted mt-1 truncate">0 transaksi tercatat</p>
-                <span id="ov-week" class="badge"></span>
-                <p id="ov-cost-meta" class="text-[10px] text-muted mt-0.5 whitespace-pre-line">Komisi $0.00</p>
-              </div>
-              <div class="p-3 border-r min-w-0">
-                <p class="text-xs text-muted">Robot Berjalan</p>
-                <p id="ov-active" class="text-xl sm:text-2xl font-bold mt-1.5 truncate">0 / 0</p>
-                <p id="ov-sync" class="text-[11px] text-muted mt-1 truncate">Belum diperbarui</p>
-              </div>
-              <div class="p-3 min-w-0">
-                <p class="text-xs text-muted">Penurunan Maksimum</p>
-                <p id="ov-dd" class="text-xl sm:text-2xl font-bold text-blue-600 mt-1.5 truncate">-</p>
-                <p id="ov-source" class="text-[11px] text-muted mt-1 truncate">Menunggu deposit</p>
-              </div>
-            </div>
-
-            <div class="lg:col-span-7 ui-card p-5 flex flex-col justify-between">
-              <div class="flex items-center justify-between mb-3">
-                <div>
-                  <h2 class="text-sm font-bold">Peta Laba Harian</h2>
-                  <p id="heatmap-sub" class="text-xs text-muted">Warna lebih pekat menandakan laba atau rugi lebih besar</p>
-                </div>
-                <button onclick="switchPage('calendar')" class="text-xs font-medium text-blue-600 hover:underline">Lihat Kalender</button>
-              </div>
-              <div id="overview-heatmap" class="grid grid-cols-7 sm:grid-cols-14 gap-1.5"></div>
-              <div class="flex items-center justify-between text-[11px] text-muted mt-3 pt-2 border-t" style="border-color: var(--border-soft);">
-                <span>Rugi besar</span>
-                <div class="flex items-center gap-1">
-                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(244,63,94,0.85);"></span>
-                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(244,63,94,0.38);"></span>
-                  <span class="w-3 h-3 rounded-sm ui-subtle inline-block"></span>
-                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,0.32);"></span>
-                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,0.65);"></span>
-                  <span class="w-3 h-3 rounded-sm inline-block" style="background: rgba(37,99,235,1);"></span>
-                </div>
-                <span>Laba besar</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Baris Metrik Kuantitatif -->
-          <div class="ui-card kpi-metrics-bar grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0">
-            <div class="p-3.5"><p class="text-[11px] text-muted">Persentase Menang</p><p id="ov-winrate" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Faktor Laba</p><p id="ov-pf" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Rata-rata Durasi</p><p id="ov-holding" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Rasio Imbal Risiko</p><p id="ov-rr" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Rasio Sharpe</p><p id="ov-sharpe" class="text-base font-bold mt-1">-</p></div>
-            <div class="p-3.5"><p class="text-[11px] text-muted">Rata-rata Stop Loss dan Take Profit</p><p id="ov-sltp" class="text-base font-bold mt-1">-</p></div>
-          </div>
-
-          <div class="ui-card p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div>
-                <h2 class="text-sm font-bold">Pertumbuhan Saldo</h2>
-                <p class="text-xs text-muted">Gabungan deposit dan transaksi tertutup, sudah termasuk komisi, swap, dan biaya</p>
-              </div>
-              <div class="flex items-center gap-2 text-xs font-medium">
-                <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
-                <span>Saldo</span>
-              </div>
-            </div>
-            <div id="ov-chart-empty" class="h-64 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--border-soft);">
-              Belum ada riwayat deposit atau transaksi dari MetaTrader 5.
-            </div>
-            <div id="ov-chart-wrap" class="hidden h-64 w-full"><canvas id="overviewBalanceChart"></canvas></div>
-          </div>
-
-          <div class="ui-card p-5">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-sm font-bold">Portofolio Robot</h2>
-              <button onclick="switchPage('control')" class="text-xs font-medium text-blue-600 hover:underline">Kelola Robot</button>
-            </div>
-            <div id="overview-ea-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-          </div>
-          <div class="ui-card p-4">
-            <h2 class="text-sm font-bold">Sebaran Transaksi</h2>
-            <p class="text-xs text-muted">Jumlah transaksi tertutup per pasangan</p>
-            <div class="flex flex-col sm:flex-row items-center gap-6 mt-4">
-              <div class="relative w-44 h-44"><canvas id="pair-donut"></canvas></div>
-              <div id="donut-legend" class="flex-1 w-full space-y-2 text-sm"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- CONTROL HUB -->
-        <section id="page-control" class="hidden space-y-4">
-          <div id="control-lock" class="ui-card p-6 text-center space-y-3">
-            <p class="text-sm">Pusat Kontrol hanya untuk admin.</p>
-            <button onclick="openSettingsModal()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button>
-          </div>
-          <div id="control-body" class="hidden space-y-4">
-          <div class="grid grid-cols-2 gap-3">
-            <div class="ui-card p-4"><p class="text-xs text-muted">Saldo Akun</p><p id="total-equity" class="text-xl font-bold mt-1">-</p><p id="heartbeat-age" class="text-xs text-muted mt-0.5">Belum ada sinyal robot</p></div>
-            <div class="ui-card p-4"><p class="text-xs text-muted">Robot Aktif</p><p id="active-ea-count" class="text-xl font-bold mt-1">0 / 0</p><p id="last-sync" class="text-xs text-muted mt-0.5">Belum diperbarui</p></div>
-          </div>
-          <div class="space-y-3" id="ea-list"></div>
-          <button onclick="openEmergencyModal()" class="w-full py-3.5 rounded-xl bg-red-600/10 hover:bg-red-600/20 border border-red-500/40 text-red-600 font-semibold text-sm transition">Tutup Semua Posisi Darurat</button>
-          <div class="ui-card overflow-hidden">
-            <div class="flex border-b text-xs font-medium" style="border-color: var(--border-soft);">
-              <button id="tab-log" onclick="switchTab('log')" class="flex-1 py-2.5 bg-blue-600 text-white">Riwayat Perintah</button>
-              <button id="tab-json" onclick="switchTab('json')" class="flex-1 py-2.5 text-muted hover:text-current">Data Kontrol</button>
-            </div>
-            <div id="panel-log" class="p-3 max-h-44 overflow-y-auto space-y-1.5 text-xs font-mono"></div>
-            <pre id="panel-json" class="hidden p-3 max-h-44 overflow-y-auto text-[11px] font-mono text-blue-600 ui-subtle border-0 rounded-none"></pre>
-          </div>
-        </div>
-        </section>
-
-        <!-- PERFORMANCE -->
-        <section id="page-performance" class="hidden space-y-4">
-          <div class="ui-card p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 class="text-sm font-bold">Laba Bersih per Pasangan</h2>
-                <p id="perf-mode-note" class="text-xs text-muted mt-0.5">Menunggu riwayat deposit dan transaksi dari MetaTrader 5.</p>
-              </div>
-              <div id="pair-legend" class="flex flex-wrap items-center gap-3.5 text-xs"></div>
-            </div>
-            <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--border-soft);">Belum ada riwayat transaksi per pasangan dari MetaTrader 5.</div>
-            <div id="pair-chart-wrap" class="hidden h-72 w-full"><canvas id="pairBalanceChart"></canvas></div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="ui-card p-5">
-              <h2 class="text-sm font-bold mb-3">Kontribusi Laba per Robot</h2>
-              <div id="ea-growth-list" class="space-y-3"></div>
-            </div>
-            <div class="ui-card p-5">
-              <h2 class="text-sm font-bold mb-3">Kontribusi Laba per Pasangan</h2>
-              <div id="pair-contribution-list" class="space-y-3"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- CALENDAR -->
-        <section id="page-calendar" class="hidden space-y-4">
-          <div class="ui-card p-5">
-            <div class="flex items-center justify-between mb-4">
-              <div><h2 id="cal-month-label" class="text-sm font-bold">Desember 2026</h2><p id="cal-month-total" class="text-xs text-muted mt-0.5">Total Bulan Ini: $0.00</p></div>
-              <div class="flex items-center gap-1.5">
-                <button onclick="changeMonth(-1)" class="ui-subtle px-3 py-1.5 rounded-lg text-xs font-medium">←</button>
-                <button onclick="changeMonth(1)" class="ui-subtle px-3 py-1.5 rounded-lg text-xs font-medium">→</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-muted mb-2"><div>Minggu</div><div>Senin</div><div>Selasa</div><div>Rabu</div><div>Kamis</div><div>Jumat</div><div>Sabtu</div></div>
-            <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
-          </div>
-        </section>
-      </div>
-    </div>
-  </div>
-
-  <!-- Mobile Nav -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 ui-card rounded-none border-x-0 border-b-0 grid grid-cols-4 px-2 py-1.5">
-    <button data-page="overview" onclick="switchPage('overview')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Ringkasan</button>
-    <button data-page="control" onclick="switchPage('control')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Kontrol</button>
-    <button data-page="performance" onclick="switchPage('performance')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Kinerja</button>
-    <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn py-2 rounded-xl text-[10px] text-muted">Kalender</button>
-  </nav>
-
-  <!-- Modals & Toast -->
-  <div id="emergency-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="ui-card p-5 w-full max-w-sm">
-      <h2 class="text-base font-bold">Tutup semua posisi?</h2>
-      <p class="text-xs text-muted mt-1.5">Semua robot akan diminta menutup posisinya dan berhenti.</p>
-      <div class="flex gap-2 mt-5">
-        <button onclick="closeEmergencyModal()" class="flex-1 ui-subtle py-2.5 rounded-xl text-sm font-medium">Batal</button>
-        <button onclick="confirmEmergencyClose()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold">Ya, Tutup Semua</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="ui-card p-5 w-full max-w-sm space-y-3">
-      <h2 class="text-base font-bold">Masuk Admin</h2>
-      <input id="admin-password" type="password" autocomplete="current-password" placeholder="Kata sandi" onkeydown="if (event.key === 'Enter') login()" class="w-full ui-subtle px-3 py-2 rounded-lg text-sm" />
-      <div class="flex gap-2 pt-2">
-        <button onclick="closeSettingsModal()" class="flex-1 ui-subtle py-2 rounded-xl text-xs font-medium">Tutup</button>
-        <button onclick="login()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="hidden fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-blue-600 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg">Tersimpan</div>
-
-  <script>
-    const STORAGE_KEY = 'ea_control_hub_state_v1';
-    const API_KEY_STORAGE = 'ea_control_hub_api_v1';
-    const THEME_STORAGE = 'ea_control_hub_theme_v1';
-    const PAIR_COLORS = ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
-    const pageTitles = { overview: 'Ringkasan', control: 'Pusat Kontrol', performance: 'Kinerja', calendar: 'Kalender' };
-
-    const defaultState = {
-      eas: [],
-      logs: [{ time: nowTime(), msg: 'Portal siap.' }],
-      connected: false, lastError: null, rows: [], telemetryLive: false
-    };
-
-    let currentPage = 'overview', calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
-    let overviewChart = null, pairChart = null, lastOvSig = '', lastPairSig = '';
-    let state = loadState(), isSaving = false;
-
-    function nowTime() { return new Date().toLocaleTimeString('id-ID', { hour12: false }); }
-    function formatDateLabel(iso) { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long' }); }
-    function tradeNetPnl(r) {
-      return Number(r.profit || 0) + Number(r.commission || 0) + Number(r.swap || 0) + Number(r.fee || 0);
-    }
-
-    function setTheme(mode) {
-      const isDark = mode === 'dark';
-      document.documentElement.classList.toggle('dark', isDark);
-      document.documentElement.classList.toggle('light', !isDark);
-      localStorage.setItem(THEME_STORAGE, mode);
-      const t1 = document.getElementById('theme-toggle'), t2 = document.getElementById('theme-toggle-mobile');
-      const thumb = document.getElementById('theme-thumb'), label = document.getElementById('sidebar-theme-label');
-      if (t1) t1.checked = isDark; if (t2) t2.checked = isDark;
-      if (thumb) thumb.textContent = isDark ? '🌙' : '☀️';
-      if (label) label.textContent = isDark ? 'Mode Gelap' : 'Mode Terang';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0b1120' : '#f4f6fb');
-      lastOvSig = ''; lastPairSig = ''; render();
-    }
-    function initTheme() { setTheme(localStorage.getItem(THEME_STORAGE) || 'light'); }
-
-    function switchPage(page) {
-      currentPage = page;
-      document.getElementById('page-title').textContent = pageTitles[page] || 'Portal Robot';
-      ['overview', 'control', 'performance', 'calendar'].forEach(p => document.getElementById(`page-${p}`).classList.toggle('hidden', p !== page));
-      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.page === page));
-      const m = computeMetrics();
-      if (page === 'overview') { renderOverviewChart(m); renderHeatmap(m); }
-      if (page === 'performance') renderPerformance();
-      if (page === 'calendar') renderCalendar();
-    }
-
-    function loadState() {
-      try {
-        const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        return (!s || !Array.isArray(s.eas)) ? { ...defaultState } : { ...defaultState, eas: s.eas, logs: Array.isArray(s.logs) ? s.logs : defaultState.logs };
-      } catch { return { ...defaultState }; }
-    }
-    function saveLocalState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ eas: state.eas, logs: state.logs })); } catch {} }
-    // Hanya key lama (JWT, diawali eyJ) yang dikirim sebagai Bearer
-    function authHeader(key) { return key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}; }
-
-
-
-    
-    // ISI DUA NILAI INI. Hanya publishable key, JANGAN secret key.
-    const PUBLIC_CONFIG = {
-      url: 'https://aciduvgqgabvnsxsmjqj.supabase.co',
-      key: 'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x',
-      adminEmail: 'afrianfajar45@gmail.com'
-    };
-
-
-    
-    // Robot dianggap dilepas jika sinyalnya tertinggal lebih dari 10 menit dari pencatat.
-    // Kalau MT5 mati semua, selisihnya tidak membesar sehingga daftar tetap tampil.
-    function isDetached(ea) {
-      if (ea.is_reporter) return false;
-      const rep = state.eas.find(e => e.is_reporter && e.last_heartbeat);
-      if (!rep) return false;
-      return !ea.last_heartbeat || new Date(rep.last_heartbeat) - new Date(ea.last_heartbeat) > 10 * 60000;
-    }
-    function visibleRobots() { return state.eas.filter(e => !e.is_reporter && !isDetached(e)); }
-    function getApiConfig() {
-      const { url, key } = PUBLIC_CONFIG;
-      if (key.startsWith('GANTI') || key.startsWith('sb_secret')) return null;
-      return { url: `${url}/rest/v1/ea_control`, baseUrl: url, key };
-    }
-    function session() {
-      try {
-        const x = JSON.parse(sessionStorage.getItem('admin_session') || 'null');
-        return x && x.expires > Date.now() ? x : null;
-      } catch { return null; }
-    }
-    function updateLock() {
-      const on = Boolean(session());
-      document.getElementById('control-lock').classList.toggle('hidden', on);
-      document.getElementById('control-body').classList.toggle('hidden', !on);
-      document.getElementById('login-button').textContent = on ? 'Keluar' : 'Masuk Admin';
-    }
-    function addLog(msg) { state.logs.unshift({ time: nowTime(), msg }); if (state.logs.length > 40) state.logs.pop(); saveLocalState(); }
-    function showToast(text, isError = false) {
-      const el = document.getElementById('toast');
-      el.textContent = text;
-      el.className = `fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg ${isError ? 'bg-red-600' : 'bg-blue-600'}`;
-      el.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
-    }
-
-    // Ambil SEMUA baris per halaman (Supabase membatasi jumlah baris per request)
-    let telemetryBusy = false, telemetryAt = 0;
-    async function fetchTelemetry(api, force = false) {
-      if (telemetryBusy || (!force && Date.now() - telemetryAt < 30000)) return;
-      telemetryBusy = true;
-      try {
-        const all = [];
-        let total = Infinity;
-        while (all.length < total) {
-          const res = await fetch(`${api.baseUrl}/rest/v1/ea_trades?select=*&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`, { headers: { apikey: api.key, ...authHeader(api.key), Prefer: 'count=exact' } });
-          if (!res.ok) throw new Error(`GET ea_trades ${res.status}`);
-          const rows = await res.json();
-          if (!Array.isArray(rows) || !rows.length) break;
-          all.push(...rows);
-          const count = parseInt((res.headers.get('content-range') || '').split('/')[1], 10);
-          if (Number.isFinite(count)) total = count;
-        }
-        state.rows = all; state.telemetryLive = all.length > 0; telemetryAt = Date.now();
-      } catch (e) { console.warn(e); }
-      finally { telemetryBusy = false; }
-    }
-
-    async function fetchRemoteEAs(silent = true) {
-      const api = getApiConfig();
-      if (!api) { state.connected = false; render(); return; }
-      if (isSaving) return;
-      try {
-        const res = await fetch(`${api.url}?select=*&order=id.asc`, { headers: { apikey: api.key, ...authHeader(api.key) } });
-        if (!res.ok) throw new Error(`GET ${res.status}`);
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length) {
-          // Baris "reporter" hanya pencatat, bukan robot
-          state.reporter = rows.find(r => r.id === 'reporter') || null;
-          state.eas = rows.filter(r => r.id !== 'reporter').map(r => ({
-            id: r.id, is_reporter: Boolean(r.is_reporter), name: r.name, pair: r.pair, is_paused: Boolean(r.is_paused),
-            risk_percent: Number(r.risk_percent ?? 0.5), max_spread: Number(r.max_spread ?? 30),
-            force_close: Boolean(r.force_close),
-            equity: r.equity != null ? Number(r.equity) : null,
-            floating: r.floating != null ? Number(r.floating) : null,
-            last_heartbeat: r.last_heartbeat || null
-          }));
-          state.connected = true; state.lastError = null; saveLocalState();
-          const t = `Diperbarui ${nowTime()}`;
-          document.getElementById('last-sync').textContent = t; document.getElementById('ov-sync').textContent = t;
-        }
-        await fetchTelemetry(api, !silent);
-      } catch (e) { state.connected = false; state.lastError = e.message; if (!silent) addLog(`Gagal memperbarui. Kode ${e.message}`); }
-      render();
-    }
-
-    async function patchRemoteEA(id, fields) {
-      const api = getApiConfig();
-      if (!api || !session()) { updateLock(); showToast('Silakan masuk sebagai admin', true); return false; }
-      isSaving = true;
-      try {
-        const res = await fetch(`${api.url}?id=eq.${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          headers: { apikey: api.key, Authorization: `Bearer ${session().token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-          body: JSON.stringify({ ...fields, updated_at: new Date().toISOString() })
-        });
-        if (!res.ok) throw new Error(`PATCH ${res.status}`);
-        if (!(await res.json()).length) throw new Error('Ditolak');
-        state.connected = true; state.lastError = null; return true;
-      } catch (e) { state.lastError = e.message; showToast('Gagal kirim ke Supabase', true); return false; }
-      finally { isSaving = false; render(); }
-    }
-
-    async function togglePause(id) {
-      const ea = state.eas.find(x => x.id === id); if (!ea) return;
-      ea.is_paused = !ea.is_paused; ea.force_close = false;
-      addLog(`${ea.name} ${ea.is_paused ? 'dijeda' : 'dilanjutkan'}`); render();
-      if (await patchRemoteEA(id, { is_paused: ea.is_paused, force_close: false })) showToast(`${ea.name} ${ea.is_paused ? 'dijeda' : 'aktif'}`);
-    }
-    function updateRisk(id, val) {
-      const ea = state.eas.find(x => x.id === id); if (!ea) return;
-      ea.risk_percent = parseFloat(val);
-      const lbl = document.getElementById(`risk-val-${id}`); if (lbl) lbl.textContent = `${ea.risk_percent.toFixed(1)}%`;
-      updateJsonPreview();
-    }
-    async function saveEaSettings(id) {
-      const ea = state.eas.find(x => x.id === id); if (!ea) return;
-      const sp = document.getElementById(`spread-${id}`); if (sp) ea.max_spread = parseInt(sp.value || ea.max_spread, 10);
-      addLog(`Menyimpan pengaturan ${ea.name}`); render();
-      if (await patchRemoteEA(id, { risk_percent: ea.risk_percent, max_spread: ea.max_spread })) showToast(`Pengaturan ${ea.name} tersimpan`);
-    }
-    function openEmergencyModal() { document.getElementById('emergency-modal').classList.remove('hidden'); }
-    function closeEmergencyModal() { document.getElementById('emergency-modal').classList.add('hidden'); }
-    async function confirmEmergencyClose() {
-      closeEmergencyModal(); const robots = state.eas.filter(e => !e.is_reporter);
-      robots.forEach(ea => { ea.is_paused = true; ea.force_close = true; });
-      addLog('Perintah darurat untuk menutup semua posisi'); render();
-      const ok = await Promise.all(robots.map(ea => patchRemoteEA(ea.id, { is_paused: true, force_close: true })));
-      if (ok.every(Boolean)) showToast('Perintah tutup semua posisi terkirim');
-    }
-    function openSettingsModal() {
-      if (session()) { sessionStorage.removeItem('admin_session'); updateLock(); return; }
-      document.getElementById('admin-password').value = '';
-      document.getElementById('settings-modal').classList.remove('hidden');
-    }
-    function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
-    async function login() {
-      const api = getApiConfig();
-      if (!api) { showToast('Kunci Supabase belum diisi', true); return; }
-      try {
-        const res = await fetch(`${api.baseUrl}/auth/v1/token?grant_type=password`, {
-          method: 'POST',
-          headers: { apikey: api.key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: PUBLIC_CONFIG.adminEmail, password: document.getElementById('admin-password').value })
-        });
-        if (!res.ok) throw new Error(res.status);
-        const d = await res.json();
-        sessionStorage.setItem('admin_session', JSON.stringify({ token: d.access_token, expires: Date.now() + d.expires_in * 1000 }));
-        closeSettingsModal(); updateLock(); showToast('Berhasil masuk');
-      } catch { showToast('Kata sandi salah atau koneksi gagal', true); }
-    }
-    function switchTab(tab) {
-      const isLog = tab === 'log';
-      document.getElementById('panel-log').classList.toggle('hidden', !isLog);
-      document.getElementById('panel-json').classList.toggle('hidden', isLog);
-      document.getElementById('tab-log').className = isLog ? 'flex-1 py-2.5 bg-blue-600 text-white' : 'flex-1 py-2.5 text-muted';
-      document.getElementById('tab-json').className = !isLog ? 'flex-1 py-2.5 bg-blue-600 text-white' : 'flex-1 py-2.5 text-muted';
-    }
-    function updateJsonPreview() {
-      document.getElementById('panel-json').textContent = JSON.stringify({ updated_at: new Date().toISOString(), connected_to_supabase: state.connected, controls: state.eas }, null, 2);
-    }
-    function formatHeartbeatAge(iso) {
-      if (!iso) return 'Belum ada sinyal robot';
-      const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-      return s < 60 ? `Aktif ${s} detik lalu` : `Aktif ${Math.floor(s / 60)} menit lalu`;
-    }
-    function money(v) { return `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`; }
-    function pairLabel(p) {
-      return String(p || '').replace(/\s*•\s*/, ' ').replace(/\bM(\d+)\b/, '$1 menit').replace(/\bH(\d+)\b/, '$1 jam');
-    }
-    function tickerBadge(pairStr) {
-      const t = (pairStr || 'SYM').split(/[•\s]+/)[0].trim().toUpperCase();
-      const m = { XAUUSD: { bg: 'bg-amber-500/15 text-amber-600 border-amber-500/30', icon: 'Au' }, USDJPY: { bg: 'bg-blue-500/15 text-blue-600 border-blue-500/30', icon: '¥' } };
-      return { ticker: t, ...(m[t] || { bg: 'bg-slate-500/15 text-slate-600 border-slate-500/30', icon: t.slice(0, 2) }) };
-    }
-    function isBalanceEventRow(r) {
-      const s = String(r.symbol || '').toUpperCase();
-      return r.ea_id === 'account_balance' || s === 'DEPOSIT' || s === 'CREDIT' || s === 'BALANCE';
-    }
-    function formatDuration(ms) {
-      if (!Number.isFinite(ms) || ms <= 0) return '-';
-      const mins = Math.floor(ms / 60000), hrs = Math.floor(mins / 60), days = Math.floor(hrs / 24);
-      return days > 0 ? `${days} hari ${hrs % 24} jam` : (hrs > 0 ? `${hrs} jam ${mins % 60} menit` : `${mins} menit`);
-    }
-    function quantile(sortedVals, q) {
-      if (!sortedVals.length) return 0;
-      const pos = (sortedVals.length - 1) * q, base = Math.floor(pos), rest = pos - base;
-      return sortedVals[base + 1] !== undefined ? sortedVals[base] + rest * (sortedVals[base + 1] - sortedVals[base]) : sortedVals[base];
-    }
-
-    function computeMetrics() {
-      const rows = (Array.isArray(state.rows) ? state.rows : [])
-        .filter(r => !Number.isNaN(new Date(r.closed_at).getTime()))
-        .sort((a, b) => new Date(a.closed_at) - new Date(b.closed_at));
-
-      const depositEvents = rows.filter(isBalanceEventRow);
-      const trades = rows.filter(r => !isBalanceEventRow(r));
-
-      let grossWin = 0, grossLoss = 0, winCount = 0, lossCount = 0, netProfit = 0;
-      let totalCommission = 0, totalSwap = 0, totalFee = 0;
-      const byEa = {}, byPair = {}, dailyMap = new Map(), holdingMsList = [], slPipsList = [], tpPipsList = [];
-
-      trades.forEach(t => {
-        totalCommission += Number(t.commission || 0);
-        totalSwap       += Number(t.swap || 0);
-        totalFee        += Number(t.fee || 0);
-
-        const net = tradeNetPnl(t);
-        netProfit += net;
-        if (net > 0) { grossWin += net; winCount++; } else if (net < 0) { grossLoss += Math.abs(net); lossCount++; }
-        byEa[t.ea_id || 'unknown'] = (byEa[t.ea_id || 'unknown'] || 0) + net;
-
-        const sym = String(t.symbol || 'OTHER').toUpperCase();
-        byPair[sym] = (byPair[sym] || 0) + net;
-
-        const d = new Date(t.closed_at);
-        const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        dailyMap.set(dayKey, (dailyMap.get(dayKey) || 0) + net);
-
-        if (t.opened_at) { const diff = d.getTime() - new Date(t.opened_at).getTime(); if (diff > 0) holdingMsList.push(diff); }
-        if (t.sl_pips != null && Number(t.sl_pips) > 0) slPipsList.push(Number(t.sl_pips));
-        if (t.tp_pips != null && Number(t.tp_pips) > 0) tpPipsList.push(Number(t.tp_pips));
-      });
-
-      const winRate = trades.length ? (winCount / trades.length) * 100 : null;
-      const pf = trades.length === 0 ? null : (grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? Infinity : 0));
-      const avgRR = (winCount > 0 && lossCount > 0 && grossLoss > 0) ? (grossWin / winCount) / (grossLoss / lossCount) : null;
-
-      const dVals = Array.from(dailyMap.values());
-      let sharpe = null;
-      if (dVals.length >= 2) {
-        const mean = dVals.reduce((a, b) => a + b, 0) / dVals.length;
-        const std = Math.sqrt(dVals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / (dVals.length - 1));
-        if (std > 0) sharpe = (mean / std) * Math.sqrt(252);
-      }
-
-      const avgHolding = holdingMsList.length ? formatDuration(holdingMsList.reduce((a, b) => a + b, 0) / holdingMsList.length) : '-';
-      const avgSl = slPipsList.length ? (slPipsList.reduce((a, b) => a + b, 0) / slPipsList.length).toFixed(1) : null;
-      const avgTp = tpPipsList.length ? (tpPipsList.reduce((a, b) => a + b, 0) / tpPipsList.length).toFixed(1) : null;
-      const avgSlTp = (avgSl || avgTp) ? `${avgSl || '-'} dan ${avgTp || '-'} pip` : '-';
-
-      let balance = 0, peak = -Infinity, maxDdPct = 0;
-      const labels = [], balanceSeries = [];
-      rows.forEach(r => {
-        const before = balance;
-        balance += tradeNetPnl(r);
-        // Deposit/withdraw bukan untung/rugi: geser peak secara proporsional
-        if (isBalanceEventRow(r)) peak = (before > 0 && peak > 0) ? peak * Math.max(0, balance) / before : balance;
-        labels.push(formatDateLabel(r.closed_at)); balanceSeries.push(balance);
-        if (balance > peak) peak = balance;
-        if (peak > 0) maxDdPct = Math.max(maxDdPct, ((peak - balance) / peak) * 100);
-      });
-
-      const totalNetDeposit = depositEvents.reduce((s, d) => s + tradeNetPnl(d), 0);
-      const pairTradesMap = new Map();
-      trades.forEach(t => {
-        const sym = String(t.symbol || 'OTHER').toUpperCase();
-        const net = tradeNetPnl(t);
-        if (!pairTradesMap.has(sym)) pairTradesMap.set(sym, []);
-        pairTradesMap.get(sym).push({ label: formatDateLabel(t.closed_at), net });
-      });
-
-      const pairDatasets = Array.from(pairTradesMap.entries()).map(([sym, list], idx) => {
-        const color = PAIR_COLORS[idx % PAIR_COLORS.length];
-        const byLabel = new Map(); let cum = 0;
-        list.forEach(item => { cum += item.net; byLabel.set(item.label, cum); });
-        let lastVal = null;
-        const series = labels.map(lbl => { if (byLabel.has(lbl)) lastVal = byLabel.get(lbl); return lastVal; });
-        return { sym, color, series };
-      });
-
-      return {
-        rows, trades, dailyMap, totalNetDeposit, computedBalance: balance,
-        hasDeposit: depositEvents.length > 0 && totalNetDeposit > 0,
-        labels, balanceSeries, netProfit, totalCommission, totalSwap, totalFee,
-        winRate, pf, avgRR, sharpe, avgHolding, avgSlTp,
-        maxDdPct, byEa, byPair, pairDatasets, hasCurve: balanceSeries.length > 0, hasTrades: trades.length > 0
-      };
-    }
-
-    function renderHeatmap(m) {
-      const wrap = document.getElementById('overview-heatmap');
-      const now = new Date();
-      const nonZero = Array.from(m.dailyMap.values()).filter(v => v !== 0);
-      const posSorted = nonZero.filter(v => v > 0).sort((a, b) => a - b);
-      const negSorted = nonZero.filter(v => v < 0).map(v => Math.abs(v)).sort((a, b) => a - b);
-      const p33 = quantile(posSorted, 0.33), p67 = quantile(posSorted, 0.67), n50 = quantile(negSorted, 0.5);
-
-      const cells = [];
-      for (let i = 27; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const v = m.dailyMap.get(key) || 0;
-        let bg = 'var(--bg-subtle)', border = 'var(--border-soft)';
-        if (v < 0) { bg = `rgba(244, 63, 94, ${Math.abs(v) >= n50 ? 0.85 : 0.38})`; border = 'rgba(244, 63, 94, 0.4)'; }
-        else if (v > 0) { bg = `rgba(37, 99, 235, ${v >= p67 ? 1 : (v >= p33 ? 0.65 : 0.32)})`; border = 'rgba(37, 99, 235, 0.45)'; }
-        cells.push(`<div title="${key}: ${v >= 0 ? '+' : ''}$${v.toFixed(2)}" class="aspect-square w-full rounded-md border" style="background:${bg};border-color:${border};"></div>`);
-      }
-      wrap.innerHTML = cells.join('');
-    }
-
-    let donutChart = null, donutSig = '';
-    function renderExtras(m) {
-      const week = m.trades.filter(t => Date.now() - new Date(t.closed_at).getTime() < 7 * 864e5).reduce((a, t) => a + tradeNetPnl(t), 0);
-      const badge = document.getElementById('ov-week');
-      badge.className = `badge ${week < 0 ? 'down' : 'up'}`;
-      badge.textContent = `${week < 0 ? '' : '+'}${money(week)} dalam 7 hari`;
-
-      const count = {};
-      m.trades.forEach(t => { const k = String(t.symbol || 'Lainnya').toUpperCase(); count[k] = (count[k] || 0) + 1; });
-      const list = Object.entries(count).sort((a, b) => b[1] - a[1]);
-      const sig = JSON.stringify(list);
-      if (sig === donutSig || typeof Chart === 'undefined') return;
-      donutSig = sig;
-      if (donutChart) donutChart.destroy();
-      donutChart = new Chart(document.getElementById('pair-donut'), {
-        type: 'doughnut',
-        data: { labels: list.map(x => x[0]), datasets: [{ data: list.map(x => x[1]), backgroundColor: list.map((x, i) => PAIR_COLORS[i % PAIR_COLORS.length]), borderWidth: 0, borderRadius: 6 }] },
-        options: { maintainAspectRatio: false, cutout: '70%', animation: false, plugins: { legend: { display: false } } }
-      });
-      document.getElementById('donut-legend').innerHTML = list.length ? list.map(([k, n], i) => `<div class="flex items-center justify-between gap-3"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${PAIR_COLORS[i % PAIR_COLORS.length]}"></span>${k}</span><span class="font-semibold">${n} transaksi, ${Math.round(n / m.trades.length * 100)}%</span></div>`).join('') : '<p class="text-muted text-xs">Belum ada transaksi.</p>';
-    }
-
-    function renderOverviewChart(m) {
-      renderExtras(m);
-      if (typeof Chart !== 'undefined') {
-        Chart.defaults.interaction = { mode: 'index', intersect: false };
-        Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: '#1f2135', padding: 12, cornerRadius: 10, usePointStyle: true });
-      }
-      const emptyEl = document.getElementById('ov-chart-empty'), wrapEl = document.getElementById('ov-chart-wrap'), canvas = document.getElementById('overviewBalanceChart');
-      if (!m.hasCurve) { emptyEl.classList.remove('hidden'); wrapEl.classList.add('hidden'); if (overviewChart) { overviewChart.destroy(); overviewChart = null; } lastOvSig = ''; return; }
-      emptyEl.classList.add('hidden'); wrapEl.classList.remove('hidden');
-      const isDark = document.documentElement.classList.contains('dark'), gridColor = isDark ? '#1f2937' : '#e5e7eb', textColor = isDark ? '#94a3b8' : '#64748b';
-      const sig = `${isDark}|${m.labels.length}|${Number(m.balanceSeries.at(-1)).toFixed(2)}`;
-      if (!overviewChart) {
-        overviewChart = new Chart(canvas, {
-          type: 'line',
-          data: { labels: m.labels, datasets: [{ label: 'Saldo', data: m.balanceSeries, borderColor: '#1677ff', backgroundColor: 'rgba(22,119,255,0.08)', borderWidth: 2.2, fill: true, tension: 0.25, pointRadius: 0 }] },
-          options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 8 } }, y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } } } }
-        });
-        lastOvSig = sig; return;
-      }
-      if (sig === lastOvSig) return;
-      overviewChart.data.labels = m.labels; overviewChart.data.datasets[0].data = m.balanceSeries;
-      overviewChart.options.scales.y.grid.color = gridColor; overviewChart.options.scales.x.ticks.color = textColor; overviewChart.options.scales.y.ticks.color = textColor;
-      overviewChart.update('none'); lastOvSig = sig;
-    }
-
-    function renderPerformance() {
-      const m = computeMetrics();
-      const emptyEl = document.getElementById('pair-chart-empty'), wrapEl = document.getElementById('pair-chart-wrap'), legendEl = document.getElementById('pair-legend'), noteEl = document.getElementById('perf-mode-note'), canvas = document.getElementById('pairBalanceChart');
-      noteEl.textContent = m.pairDatasets.length ? `Menampilkan ${m.pairDatasets.length} pasangan dari ${m.trades.length} transaksi tertutup.` : 'Menunggu riwayat transaksi per pasangan dari MetaTrader 5.';
-      legendEl.innerHTML = m.pairDatasets.map(d => `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${d.color}"></span><span class="font-medium">${d.sym}</span></span>`).join('');
-      if (!m.pairDatasets.length) { emptyEl.classList.remove('hidden'); wrapEl.classList.add('hidden'); if (pairChart) { pairChart.destroy(); pairChart = null; } lastPairSig = ''; }
-      else {
-        emptyEl.classList.add('hidden'); wrapEl.classList.remove('hidden');
-        const isDark = document.documentElement.classList.contains('dark'), gridColor = isDark ? '#1f2937' : '#e5e7eb', textColor = isDark ? '#94a3b8' : '#64748b';
-        const datasets = m.pairDatasets.map(d => ({ label: d.sym, data: d.series, borderColor: d.color, backgroundColor: d.color, borderWidth: 2.2, spanGaps: true, fill: false, tension: 0.2, pointRadius: 0 }));
-        const sig = `${isDark}|${m.labels.length}|` + datasets.map(ds => ds.data.at(-1) ?? '').join(',');
-        if (!pairChart) {
-          pairChart = new Chart(canvas, { type: 'line', data: { labels: m.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 8 } }, y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } } } } });
-          lastPairSig = sig;
-        } else if (sig !== lastPairSig) {
-          pairChart.data.labels = m.labels; pairChart.data.datasets = datasets;
-          pairChart.options.scales.y.grid.color = gridColor; pairChart.options.scales.x.ticks.color = textColor; pairChart.options.scales.y.ticks.color = textColor;
-          pairChart.update('none'); lastPairSig = sig;
-        }
-      }
-
-      const eaWrap = document.getElementById('ea-growth-list'), maxEaAbs = Math.max(1, ...Object.values(m.byEa).map(v => Math.abs(v)));
-      eaWrap.innerHTML = visibleRobots().map(ea => {
-        const profit = m.byEa[ea.id] ?? 0, t = tickerBadge(ea.pair), pct = m.hasTrades ? Math.min(100, Math.max(4, (Math.abs(profit) / maxEaAbs) * 100)) : 0;
-        return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${t.bg}">${t.ticker}</span><span class="font-semibold">${ea.name}</span></div><span class="font-bold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${profit >= 0 ? '+' : '-'}$${Math.abs(profit).toFixed(2)}</span></div><div class="w-full h-2 rounded-full ui-subtle overflow-hidden"><div class="h-full rounded-full ${profit >= 0 ? 'bg-blue-600' : 'bg-rose-500'}" style="width:${pct}%"></div></div></div>`;
-      }).join('');
-
-      const pairWrap = document.getElementById('pair-contribution-list');
-      const pairEntries = Object.entries(m.byPair);
-      const totalAbsPair = pairEntries.reduce((s, [, v]) => s + Math.abs(v), 0);
-      if (!pairEntries.length) {
-        pairWrap.innerHTML = '<p class="text-xs text-muted">Belum ada kontribusi laba per pasangan.</p>';
-      } else {
-        const maxPairAbs = Math.max(1, ...pairEntries.map(([, v]) => Math.abs(v)));
-        pairWrap.innerHTML = pairEntries.map(([sym, val], idx) => {
-          const share = totalAbsPair > 0 ? (Math.abs(val) / totalAbsPair) * 100 : 0;
-          const barPct = Math.min(100, Math.max(4, (Math.abs(val) / maxPairAbs) * 100));
-          const color = PAIR_COLORS[idx % PAIR_COLORS.length];
-          return `<div class="space-y-1.5"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${color}"></span><span class="font-semibold">${sym}</span></div><span class="font-bold ${val >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${val >= 0 ? '+' : '-'}$${Math.abs(val).toFixed(2)} <span class="ml-3 text-muted">${share.toFixed(1)}%</span></span></div><div class="w-full h-2 rounded-full ui-subtle overflow-hidden"><div class="h-full rounded-full" style="width:${barPct}%;background:${val >= 0 ? color : '#f43f5e'};"></div></div></div>`;
-        }).join('');
-      }
-    }
-
-    function changeMonth(delta) { calMonth += delta; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
-    function renderCalendar() {
-      const names = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-      document.getElementById('cal-month-label').textContent = `${names[calMonth]} ${calYear}`;
-      const m = computeMetrics(), firstDay = new Date(calYear, calMonth, 1).getDay(), days = new Date(calYear, calMonth + 1, 0).getDate(), grid = document.getElementById('calendar-grid');
-      grid.innerHTML = ''; let sum = 0, hasAny = false;
-      for (let i = 0; i < firstDay; i++) grid.innerHTML += '<div class="h-16 rounded-xl ui-subtle opacity-40"></div>';
-      for (let d = 1; d <= days; d++) {
-        const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, val = m.dailyMap.get(key);
-        if (val === undefined) grid.innerHTML += `<div class="h-16 rounded-xl ui-subtle p-1.5 text-[11px] text-muted">${d}</div>`;
-        else { hasAny = true; sum += val; const pos = val >= 0; grid.innerHTML += `<div class="h-16 rounded-xl border p-1.5 flex flex-col justify-between ${pos ? 'bg-blue-500/10 border-blue-500/30 text-blue-600' : 'bg-rose-500/10 border-rose-500/30 text-rose-500'}"><span class="text-[11px] font-semibold">${d}</span><span class="text-[10px] font-bold truncate">${pos ? '+' : '-'}$${Math.abs(val).toFixed(2)}</span></div>`; }
-      }
-      document.getElementById('cal-month-total').textContent = hasAny ? `Total Bulan Ini: ${sum >= 0 ? '+' : '-'}$${Math.abs(sum).toFixed(2)}` : 'Total Bulan Ini: $0.00';
-    }
-
-    function render() {
-      const dot = document.getElementById('heartbeat-dot'), text = document.getElementById('heartbeat-text');
-      if (state.connected) { dot.className = 'inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse'; text.textContent = 'Terhubung ke Supabase'; }
-      else if (getApiConfig()) { dot.className = 'inline-block w-2 h-2 rounded-full bg-rose-500'; text.textContent = state.lastError ? 'Koneksi gagal' : 'Tidak terhubung'; }
-      else { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400'; text.textContent = 'Koneksi belum diatur'; }
-
-      const m = computeMetrics();
-      let activeCount = 0, latestFloating = null;
-      let latestEquity = state.reporter?.equity != null ? Number(state.reporter.equity) : null;
-      let latestHb = state.reporter?.last_heartbeat || null;
-      const list = document.getElementById('ea-list'), ovCards = document.getElementById('overview-ea-cards');
-      const skipList = document.activeElement?.tagName === 'INPUT' && currentPage === 'control';
-      if (!skipList) list.innerHTML = ''; ovCards.innerHTML = '';
-
-      state.eas.forEach(ea => {
-        if (typeof ea.equity === 'number' && !Number.isNaN(ea.equity) && latestEquity === null) {
-          latestEquity = ea.equity;
-        }
-        // Hanya pakai floating eksplisit dari EA (ganti jadi `= ea.floating` jika kolom sudah berisi total akun per baris)
-        if (typeof ea.floating === 'number' && !Number.isNaN(ea.floating)) {
-          latestFloating = (latestFloating ?? 0) + ea.floating;
-        }
-        if (ea.last_heartbeat && (!latestHb || new Date(ea.last_heartbeat) > new Date(latestHb))) {
-          latestHb = ea.last_heartbeat;
-        }
-        if (ea.is_reporter || isDetached(ea)) return; // pencatat atau robot yang sudah dilepas
-        if (!ea.is_paused) activeCount++;
-        const t = tickerBadge(ea.pair);
-        ovCards.innerHTML += `<div class="ui-subtle rounded-xl p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-10 h-10 rounded-xl border flex items-center justify-center text-xs font-bold shrink-0 ${t.bg}">${t.icon}</div><div class="min-w-0"><p class="text-sm font-bold truncate">${ea.name}</p><p class="text-xs text-muted truncate">${pairLabel(ea.pair)} <br>Risiko ${Number(ea.risk_percent).toFixed(1)}%</p></div></div><span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ea.is_paused ? 'bg-amber-500/15 text-amber-600' : 'bg-blue-500/15 text-blue-600'}">${ea.is_paused ? 'Dijeda' : 'Berjalan'}</span></div>`;
-        if (!skipList) list.innerHTML += `<div class="ui-card p-4 space-y-3"><div class="flex items-start justify-between gap-3"><div class="flex items-center gap-2.5"><span class="px-2 py-1 rounded-lg border text-[10px] font-bold ${t.bg}">${t.ticker}</span><div><h3 class="text-sm font-bold">${ea.name}</h3><p class="text-xs text-muted">${pairLabel(ea.pair)}<br>${ea.is_paused ? 'Dijeda' : 'Berjalan'}</p></div></div><button onclick="togglePause('${ea.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ui-subtle">${ea.is_paused ? 'Lanjutkan' : 'Jeda'}</button></div><div class="pt-2 border-t space-y-2.5" style="border-color: var(--border-soft);"><div><div class="flex justify-between text-xs mb-1"><span class="text-muted">Risiko per Transaksi</span><span id="risk-val-${ea.id}" class="font-semibold text-blue-600">${Number(ea.risk_percent).toFixed(1)}%</span></div><input type="range" min="0.1" max="3.0" step="0.1" value="${ea.risk_percent}" oninput="updateRisk('${ea.id}', this.value)" class="w-full" /></div><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="text-xs text-muted">Spread Maksimum</span><input id="spread-${ea.id}" type="number" value="${ea.max_spread}" class="w-16 ui-subtle px-2 py-1 rounded-lg text-xs text-center" /></div><button onclick="saveEaSettings('${ea.id}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Simpan</button></div></div></div>`;
-      });
-
-      const serverConnected = latestHb ? ((Date.now() - new Date(latestHb).getTime()) / 1000) <= 60 : false;
-      const srvBadge = document.getElementById('ea-server-badge'), srvDot = document.getElementById('ea-server-dot'), srvText = document.getElementById('ea-server-text');
-      if (serverConnected) {
-        srvBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600';
-        srvDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
-        srvText.textContent = 'Robot terhubung';
-      } else {
-        srvBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-500';
-        srvDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
-        srvText.textContent = 'Robot terputus';
-      }
-
-      const baseBalance = m.hasCurve ? m.computedBalance : latestEquity;
-      let balanceDisplay = '-';
-      if (baseBalance !== null && Number.isFinite(baseBalance)) {
-        const balStr = `$${baseBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        if (latestFloating !== null) {
-          const flSign = latestFloating >= 0 ? '+' : '-';
-          const flStr = `${flSign}$${Math.abs(latestFloating).toFixed(2)}`;
-          balanceDisplay = `${balStr} <span class="text-xs font-semibold ${latestFloating >= 0 ? 'text-emerald-600' : 'text-rose-500'}" title="Laba atau rugi posisi terbuka">${flStr}</span>`;
-        } else {
-          balanceDisplay = `${balStr} <span class="text-[11px] font-normal text-muted" title="Data posisi terbuka belum diterima"><br>Posisi terbuka belum tersedia</span>`;
-        }
-      }
-
-      const npEl = document.getElementById('ov-net-profit');
-      npEl.textContent = `${m.netProfit >= 0 ? '+' : '-'}$${Math.abs(m.netProfit).toFixed(2)}`;
-      npEl.className = `text-xl sm:text-2xl font-bold mt-1.5 truncate ${m.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
-      document.getElementById('ov-trade-count').textContent = `${m.trades.length} transaksi tercatat`;
-      document.getElementById('ov-cost-meta').textContent = `Komisi ${money(m.totalCommission)}\nSwap ${money(m.totalSwap)}\nBiaya ${money(m.totalFee)}`;
-      document.getElementById('ov-dd').textContent = m.hasCurve ? `-${m.maxDdPct.toFixed(2)}%` : '-';
-      document.getElementById('ov-source').textContent = m.hasDeposit ? `Total deposit ${money(m.totalNetDeposit)}` : 'Menunggu deposit';
-      document.getElementById('ov-winrate').textContent = m.winRate === null ? '-' : `${m.winRate.toFixed(1)}%`;
-      document.getElementById('ov-pf').textContent = m.pf === null ? '-' : (Number.isFinite(m.pf) ? m.pf.toFixed(2) : 'Tanpa rugi');
-      document.getElementById('ov-holding').textContent = m.avgHolding;
-      document.getElementById('ov-rr').textContent = m.avgRR === null ? '-' : `1:${m.avgRR.toFixed(2)}`;
-      document.getElementById('ov-sharpe').textContent = m.sharpe === null ? '-' : m.sharpe.toFixed(2);
-      document.getElementById('ov-sltp').textContent = m.avgSlTp;
-
-      const activeText = `${activeCount} / ${visibleRobots().length}`, hbText = formatHeartbeatAge(latestHb);
-      document.getElementById('ov-balance').innerHTML = balanceDisplay;
-      document.getElementById('total-equity').innerHTML = balanceDisplay;
-      document.getElementById('active-ea-count').textContent = activeText; document.getElementById('ov-active').textContent = activeText;
-      document.getElementById('heartbeat-age').textContent = hbText; document.getElementById('ov-hb').textContent = hbText;
-      document.getElementById('panel-log').innerHTML = state.logs.map(l => `<div><span class="text-muted">${l.time}</span> ${l.msg}</div>`).join('');
-      updateJsonPreview();
-
-      if (currentPage === 'overview') { renderOverviewChart(m); renderHeatmap(m); }
-      if (currentPage === 'performance') renderPerformance();
-      if (currentPage === 'calendar') renderCalendar();
-    }
-
-    initTheme(); updateLock(); setInterval(updateLock, 30000); switchPage('overview'); render(); fetchRemoteEAs(true); setInterval(() => fetchRemoteEAs(true), 4000);
-  </script>
-</body>
-</html>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portofolio Trading</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#171a2b;--mute:#7b8095;--line:#e8ebf1;--up:#059669;--down:#e11d48;--blue:#1677ff}
+@media(prefers-color-scheme:dark){:root{--bg:#10121d;--card:#1a1d2c;--ink:#eef0f7;--line:#2b2f44}}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;padding:0 12px 90px}
+nav{position:fixed;z-index:9;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#1f2135;padding:6px;border-radius:18px}
+button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
+nav button{width:46px;height:42px;border-radius:12px;color:#fff;font-size:20px}nav button.on{background:var(--blue)}img.ic{width:22px;height:22px;vertical-align:middle}
+main{max-width:1000px;margin:auto;padding-top:14px}section{display:none;gap:12px}section.on{display:grid}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}h2{font-size:13px;margin-bottom:8px}
+.m{color:var(--mute);font-size:12px}.up{color:var(--up)}.down{color:var(--down)}
+.big{font-size:clamp(38px,11vw,62px);font-weight:700;letter-spacing:-2px}.bal{display:inline-block;text-align:right}
+.pos{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;text-align:left;font-size:13px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.grid b{display:block;font-size:20px;margin-top:4px}
+.heat{aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:space-between;max-width:620px;width:100%}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}.dots i{aspect-ratio:1;border-radius:3px;background:var(--line)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar{display:grid;grid-template-columns:70px 1fr 1fr 70px;align-items:center;margin:8px 0;font-size:12px}.bar div{height:14px;display:flex}.bar .l{justify-content:flex-end;border-right:1px solid var(--mute)}.bar i{display:block;height:100%}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}td,th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.day{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;padding:4px;font-size:11px;transition:transform .15s}
+.day.has:hover,.day.has:focus{transform:scale(1.18);z-index:3;background:var(--card);box-shadow:0 8px 24px #0004;outline:0}
+.pop{display:none;position:absolute;bottom:105%;left:50%;transform:translateX(-50%);background:#1f2135;color:#fff;padding:8px 10px;border-radius:10px;white-space:nowrap}
+.day:nth-child(7n+1) .pop{left:0;transform:none}.day:nth-child(7n) .pop{left:auto;right:0;transform:none}.day:hover .pop,.day:focus .pop{display:block}
+input,.btn{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}.btn{background:var(--blue);color:#fff}
+</style></head><body>
+<nav id="nav"></nav>
+<main>
+<section id="home">
+ <div class="card"><div class="bal" id="bal"><div class="big" id="balance">–</div><div id="floating"></div></div><div id="positions"></div></div>
+ <div class="grid"><div class="card"><span class="m">Laba Bersih</span><b id="net"></b></div><div class="card"><span class="m">Penurunan Maksimum</span><b id="dd"></b></div></div>
+ <div class="card heat"><div class="row"><h2>Jejak 100 Hari</h2><button onclick="tab('cal')" id="calBtn" title="Kalender"></button></div><div class="dots" id="dots"></div><div class="row m"><span id="from"></span><span id="to"></span></div></div>
+ <div class="grid" id="stats"></div>
+ <div class="card"><h2>Pertumbuhan Saldo</h2><div style="height:260px"><canvas id="chart"></canvas></div><div class="row m"><span id="c1"></span><span id="c2"></span></div></div>
+ <div class="card"><h2>Sebaran Transaksi</h2><div id="spread"></div></div>
+</section>
+<section id="lab"><div class="card"><h2>Lab Hasil Backtest</h2><div id="login"><input id="pw" type="password" placeholder="Kata sandi"> <button class="btn" onclick="login()">Masuk</button></div>
+ <div id="files" hidden><input type="file" id="up" accept=".xlsx,.xls,.csv" onchange="upload()"><div id="list"></div></div><p class="m" id="msg"></p></div></section>
+<section id="perf"><div class="card"><h2>Riwayat Transaksi</h2><div class="scroll"><table id="hist"></table></div></div></section>
+<section id="cal"><div class="card"><div class="row"><h2 id="month"></h2><button id="pick" title="Pilih tanggal"></button><input type="date" id="date" style="width:0;height:0;opacity:0;padding:0;border:0"></div><div class="cal" id="days"></div></div></section>
+</main>
+<script>
+const CFG={url:'https://aciduvgqgabvnsxsmjqj.supabase.co',key:'GANTI_PUBLISHABLE_KEY',email:'GANTI_EMAIL_ADMIN'};
+// Nama strategi per magic number
+const NAMA={1101:'Asia Range',1102:'Asia Range',1103:'SnR Beol'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const money=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls=v=>v<0?'down':'up', span=v=>`<span class="${cls(v)}">${money(v)}</span>`;
+const pnl=r=>+r.profit+ +r.commission+ +r.swap+ +(r.fee||0);
+const key=d=>new Date(d).toLocaleDateString('en-CA'), tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+const dur=m=>m==null?'–':m<60?`${Math.round(m)} menit`:m<1440?`${(m/60).toFixed(1)} jam`:`${(m/1440).toFixed(1)} hari`;
+const icon=(n,f)=>`<img class="ic" src="icons/${n}.png" alt="${f}" onerror="this.replaceWith('${f}')">`;
+$('nav').innerHTML=[['home','ringkasan','🏠'],['lab','lab','🧪'],['perf','kinerja','📈'],['cal','kalender','📅']].map(([id,n,f])=>`<button data-t="${id}" title="${n}" onclick="tab('${id}')">${icon(n,f)}</button>`).join('');
+$('calBtn').innerHTML=$('pick').innerHTML=icon('kalender','📅');
+function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(chart)chart.resize()}
+let rows=[],trades=[],days={},month=new Date(),chart,sig='';
+const get=async(path)=>{const r=await fetch(CFG.url+'/rest/v1/'+path,{headers:{apikey:CFG.key}});if(!r.ok)throw r.status;return r.json()};
+async function live(){
+ const [c]=await get('ea_control?id=eq.ea_xau_sr&select=positions,last_heartbeat');
+ const fresh=c&&Date.now()-new Date(c.last_heartbeat)<60000, p=fresh&&c.positions||[];
+ $('floating').innerHTML=p.length?span(p.reduce((a,x)=>a+ +x.pnl,0)):fresh?'':'<span class="m">Data langsung terputus</span>';
+ $('positions').innerHTML=p.map(x=>`<div class="pos"><span>${esc(x.symbol)}</span>${span(+x.pnl)}</div>`).join('');
+}
+async function history(){
+ let all=[],part;
+ do{part=await get(`ea_trades?select=*&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`);all=all.concat(part)}while(part.length);
+ const s=JSON.stringify(all);if(s!==sig){sig=s;rows=all;render()}
+}
+function render(){
+ trades=rows.filter(r=>r.symbol!=='DEPOSIT');days={};
+ let bal=0,peak=0,maxDd=0,w=0,l=0,cw=0,cl=0,gp=0,gl=0;const line=[],durs=[],pair={};
+ for(const r of rows){const v=pnl(r),before=bal;bal+=v;
+  if(r.symbol==='DEPOSIT')peak=before>0&&peak>0?peak*Math.max(0,bal)/before:bal;
+  peak=Math.max(peak,bal);if(peak>0)maxDd=Math.max(maxDd,(peak-bal)/peak*100);line.push({t:r.closed_at,v:bal})}
+ for(const t of trades){const v=pnl(t),d=days[key(t.closed_at)]??={n:0,v:0,hi:0,dd:0,p:new Set()};
+  d.n++;d.v+=v;d.hi=Math.max(d.hi,d.v);d.dd=Math.max(d.dd,d.hi-d.v);d.p.add(t.symbol);
+  const p=pair[t.symbol]??={w:0,l:0};
+  if(v>0){gp+=v;p.w+=v;w++;l=0;cw=Math.max(cw,w)}else{gl-=v;p.l-=v;l++;w=0;cl=Math.max(cl,l)}
+  if(t.opened_at)durs.push((new Date(t.closed_at)-new Date(t.opened_at))/6e4)}
+ $('balance').textContent=money(bal);
+ $('net').innerHTML=span(gp-gl);$('dd').textContent=maxDd.toFixed(2)+'%';
+ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null, col=k=>avg(trades.map(t=>+t[k]).filter(x=>x>0));
+ const sl=col('sl_pips'),tp=col('tp_pips'),vs=trades.map(pnl),m=avg(vs),sd=vs.length>1?Math.sqrt(vs.reduce((a,v)=>a+(v-m)**2,0)/(vs.length-1)):0;
+ const f=(x,s='')=>x==null?'–':x.toFixed(2)+s;
+ $('stats').innerHTML=[['Persentase Menang',trades.length?f(vs.filter(v=>v>0).length/trades.length*100,'%'):'–'],['Faktor Laba',gl?f(gp/gl):'–'],['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–'],['Rasio Sharpe',sd?f(m/sd):'–']].map(([a,b])=>`<div class="card"><span class="m">${a}</span><b>${b}</b></div>`).join('');
+ const last=[...Array(100)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-99+i);return d}),mx=Math.max(1,...last.map(d=>Math.abs(days[key(d)]?.v||0)));
+ $('dots').innerHTML=last.map(d=>{const x=days[key(d)];return `<i style="${x?`background:var(--${x.v<0?'down':'up'});opacity:${.35+.65*Math.abs(x.v)/mx}`:''}"></i>`}).join('');
+ $('from').textContent=tgl(last[0]);$('to').textContent=tgl(last[99]);
+ const top=Math.max(1,...Object.values(pair).flatMap(p=>[p.w,p.l]));
+ $('spread').innerHTML=Object.entries(pair).map(([s,p])=>`<div class="bar"><span>${esc(s)}</span><div class="l" title="${money(-p.l)}"><i style="width:${p.l/top*100}%;background:var(--down)"></i></div><div title="${money(p.w)}"><i style="width:${p.w/top*100}%;background:var(--up)"></i></div><span style="text-align:right" class="${cls(p.w-p.l)}">${money(p.w-p.l)}</span></div>`).join('')||'<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
+ const n=(x,d)=>x==null?'–':(+x).toFixed(d??5).replace(/\.?0+$/,''), dt=x=>x?new Date(x).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'–';
+ $('hist').innerHTML='<tr><th>Strategi</th><th>Pasangan</th><th>Tanggal Masuk</th><th>Tanggal Keluar</th><th>Harga Masuk</th><th>Harga Keluar</th><th>Lot</th><th>Hasil</th></tr>'+[...trades].reverse().slice(0,500).map(t=>`<tr><td>${esc(NAMA[t.magic]||(+t.magic?'Magic '+t.magic:'Manual'))}</td><td>${esc(t.symbol)}</td><td>${dt(t.opened_at)}</td><td>${dt(t.closed_at)}</td><td>${n(t.open_price)}</td><td>${n(t.close_price)}</td><td>${n(t.volume,2)}</td><td>${span(pnl(t))}</td></tr>`).join('');
+ drawChart(line);calendar();
+}
+function drawChart(line){
+ $('c1').textContent=line.length?tgl(line[0].t):'';$('c2').textContent=line.length?tgl(line.at(-1).t):'';
+ if(!window.Chart)return;chart?.destroy();
+ chart=new Chart($('chart'),{type:'line',data:{labels:line.map(x=>tgl(x.t)),datasets:[{data:line.map(x=>x.v),borderColor:'#1677ff',borderWidth:2,fill:true,pointRadius:0,pointHoverRadius:8,pointHoverBorderWidth:4,pointHoverBackgroundColor:'#fff',tension:.25,
+  backgroundColor:c=>{const a=c.chart.chartArea;if(!a)return 'transparent';const g=c.chart.ctx.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,'#1677ff66');g.addColorStop(1,'#1677ff00');return g}}]},
+  options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{label:c=>money(c.parsed.y)}}},scales:{x:{display:false}}},
+  plugins:[{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
+}
+function calendar(){
+ const y=month.getFullYear(),m=month.getMonth();$('month').textContent=month.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ $('days').innerHTML=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'].map(d=>`<div class="m" style="font-size:10px;text-align:center">${d}</div>`).join('')+'<div></div>'.repeat(new Date(y,m,1).getDay())+
+ [...Array(new Date(y,m+1,0).getDate())].map((_,i)=>{const x=days[key(new Date(y,m,i+1))];return x?`<div class="day has" tabindex="0">${i+1}<div class="${cls(x.v)}">${Math.round(x.v)}</div><div class="pop">Total transaksi ${x.n}<br>Pasangan ${esc([...x.p].join(', '))}<br>Penurunan ${money(x.dd)}<br>Hasil ${money(x.v)}</div></div>`:`<div class="day">${i+1}</div>`}).join('');
+}
+$('pick').onclick=()=>{try{$('date').showPicker()}catch{$('date').click()}};
+$('date').onchange=e=>{if(!e.target.value)return;month=new Date(e.target.value+'T00:00');calendar();$('days').querySelectorAll('.day')[month.getDate()-1].focus()};
+let token=sessionStorage.getItem('t');
+const store=(path,o={})=>fetch(CFG.url+'/storage/v1/'+path,{...o,headers:{apikey:CFG.key,Authorization:'Bearer '+token,...o.headers}}).then(r=>{if(!r.ok){if(r.status<404){sessionStorage.clear()}throw r.status}return r});
+async function login(){
+ const r=await fetch(CFG.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({email:CFG.email,password:$('pw').value})});
+ if(!r.ok)return $('msg').textContent='Kata sandi salah.';
+ token=(await r.json()).access_token;sessionStorage.setItem('t',token);files();
+}
+async function files(){
+ try{const l=await(await store('object/list/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"prefix":"","limit":1000}'})).json();
+  $('login').hidden=true;$('files').hidden=false;$('msg').textContent='';
+  $('list').innerHTML=l.map(f=>`<div class="pos"><span>${esc(f.name)}</span><button data-f="${esc(f.name)}">Unduh</button></div>`).join('')||'<p class="m">Belum ada file.</p>';
+  $('list').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(await(await store('object/authenticated/lab/'+encodeURIComponent(b.dataset.f))).blob());a.download=b.dataset.f;a.click()});
+ }catch(e){$('msg').textContent='Gagal membuka Lab. Masuk ulang atau periksa pengaturan.';$('login').hidden=false}
+}
+async function upload(){const f=$('up').files[0];if(!f)return;const name=f.name.replace(/[^\w.\- ]/g,'_');
+ try{await store('object/lab/'+encodeURIComponent(name),{method:'POST',headers:{'x-upsert':'false'},body:f});files()}catch{$('msg').textContent='Unggah gagal. Nama file mungkin sudah ada.'}}
+tab('home');if(token)files();
+const run=(f,ms)=>{const go=()=>f().catch(()=>$('floating').innerHTML='<span class="m">Koneksi gagal</span>').finally(()=>setTimeout(go,ms));go()};
+run(history,60000);run(live,5000);
+</script></body></html>
