@@ -32,22 +32,43 @@
       --bg-canvas: #f4f6fa;
       --bg-surface: #ffffff;
       --bg-subtle: #f8fafc;
-      --border-soft: #e8ebf1;
+      --bg-hero: linear-gradient(135deg, #eff6ff 0%, #ffffff 55%, #f8fafc 100%);
+      --border-soft: #e2e8f0;
+      --border-accent: rgba(37, 99, 235, 0.28);
       --text-main: #0f172a;
       --text-muted: #64748b;
-      --accent: #1677ff;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
       --up: #2563eb;
       --down: #64748b;
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.12);
+      --chart-grid: rgba(15, 23, 42, 0.08);
+      --chart-tick: #475569;
+      --chart-peak: #0f172a;
+      --chart-peak-fill: rgba(15, 23, 42, 0.10);
       --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     html.dark {
       --bg-canvas: #0b1120;
       --bg-surface: #111827;
-      --bg-subtle: #0f172a;
-      --border-soft: #1f2937;
-      --text-main: #f8fafc;
+      --bg-subtle: #162033;
+      --bg-hero: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, #111827 55%, #0f172a 100%);
+      --border-soft: #243044;
+      --border-accent: rgba(96, 165, 250, 0.30);
+      --text-main: #f1f5f9;
       --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --up: #60a5fa;
+      --down: #94a3b8;
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.16);
+      --chart-grid: rgba(148, 163, 184, 0.16);
+      --chart-tick: #cbd5e1;
+      --chart-peak: #f8fafc;
+      --chart-peak-fill: rgba(248, 250, 252, 0.14);
     }
 
     /* Gaya font seragam di seluruh elemen */
@@ -75,8 +96,16 @@
       border: 1px solid var(--border-soft);
     }
 
+    .ui-hero-card {
+      background: var(--bg-hero);
+      border: 1px solid var(--border-accent);
+      border-radius: 14px;
+    }
+
     .text-muted { color: var(--text-muted); }
-    input[type="range"] { accent-color: #2563eb; }
+    .text-accent { color: var(--accent); }
+    .bg-accent { background-color: var(--accent); color: #ffffff; }
+    input[type="range"] { accent-color: var(--accent); }
 
     /* Rasio 16:9 untuk wadah grafik line agar tidak pipih di mode landscape */
     .chart-aspect-16-9 {
@@ -154,32 +183,32 @@
     }
 
     .nav-btn.is-active {
-      background-color: rgba(37, 99, 235, 0.09);
-      color: #2563eb;
+      background-color: var(--accent-soft);
+      color: var(--accent);
       font-weight: 600;
     }
     html.dark .nav-btn.is-active {
-      background-color: rgba(37, 99, 235, 0.18);
-      color: #60a5fa;
+      background-color: var(--accent-soft);
+      color: #93c5fd;
     }
 
     .kpi-split > div { border-color: var(--border-soft); }
 
     aside.ui-card { border: 0; border-radius: 0; }
-    html.dark aside.ui-card { background: #1f2135; color: #fff; }
-    html.dark aside .text-muted { color: #9a9db5; }
-    html.dark aside > div { border-color: #31344d !important; }
-    html.dark aside .nav-btn:hover { color: #fff; background: #2b2e47; }
+    html.dark aside.ui-card { background: var(--bg-surface); color: var(--text-main); border-right: 1px solid var(--border-soft); }
+    html.dark aside .text-muted { color: var(--text-muted); }
+    html.dark aside > div { border-color: var(--border-soft) !important; }
+    html.dark aside .nav-btn:hover { color: var(--text-main); background: var(--bg-subtle); }
     aside .nav-btn.is-active, html.dark aside .nav-btn.is-active { background: var(--accent); color: #fff; }
     header.ui-card { border-radius: 0; }
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 8px; }
-    .badge.up { background: rgba(37,99,235,.12); color: #2563eb; }
-    .badge.down { background: rgba(244,63,94,.12); color: #e11d48; }
+    .badge.up { background: var(--accent-soft); color: var(--up); }
+    .badge.down { background: var(--danger-soft); color: var(--danger); }
 
     .pos { display: flex; justify-content: space-between; border-top: 1px solid var(--border-soft); padding: 6px 0; font-size: 13px; text-align: left; }
-    .up { color: #2563eb; }
-    .down { color: #64748b; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
     .m { color: var(--text-muted); font-size: 12px; }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--border-soft); }
@@ -190,8 +219,8 @@
     #hist { width: 100%; white-space: nowrap; font-size: 12px; }
     #hist td, #hist th { padding: 8px; text-align: left; border-bottom: 1px solid var(--border-soft); }
     .day { position: relative; aspect-ratio: 1; border: 1px solid var(--border-soft); border-radius: 8px; padding: 4px; font-size: 11px; transition: transform .15s; }
-    .day.has:hover, .day.has:focus { transform: scale(1.18); z-index: 3; background: var(--bg-surface); box-shadow: 0 8px 24px #0004; outline: 0; }
-    .pop { display: none; position: absolute; bottom: 105%; left: 50%; transform: translateX(-50%); background: #1f2135; color: #fff; padding: 8px 10px; border-radius: 10px; white-space: nowrap; text-align: left; }
+    .day.has:hover, .day.has:focus { transform: scale(1.18); z-index: 3; background: var(--bg-surface); box-shadow: 0 8px 24px rgba(2, 6, 23, 0.35); outline: 0; }
+    .pop { display: none; position: absolute; bottom: 105%; left: 50%; transform: translateX(-50%); background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-soft); padding: 8px 10px; border-radius: 10px; white-space: nowrap; text-align: left; }
     .day:nth-child(7n+1) .pop { left: 0; transform: none; }
     .day:nth-child(7n) .pop { left: auto; right: 0; transform: none; }
     .day:hover .pop, .day:focus .pop { display: block; }
@@ -394,7 +423,7 @@
             <button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button>
           </div>
           <div id="files" hidden class="space-y-5">
-            <div class="ui-card p-5 md:p-6 border-2 border-blue-500/25 dark:border-blue-400/20 bg-gradient-to-br from-blue-50/60 via-white to-slate-50 dark:from-blue-950/25 dark:via-slate-900 dark:to-slate-900">
+            <div class="ui-card ui-hero-card p-5 md:p-6">
               <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b" style="border-color:var(--border-soft)">
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
@@ -607,14 +636,14 @@ const span = v => `<span class="${cls(v)}">${money(v)}</span>`;
 const pnl = r => +r.profit + +r.commission + +r.swap + +(r.fee || 0);
 const key = d => new Date(d).toLocaleDateString('en-CA');
 const tgl = d => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-const dur = m => m == null ? '–' : m < 60 ? `${Math.round(m)} menit` : m < 1440 ? `${(m / 60).toFixed(1)} jam` : `${(m / 1440).toFixed(1)} hari`;
+const getCssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 function applyChartThemeColors() {
   const isDark = document.documentElement.classList.contains('dark');
-  const tickCol = isDark ? '#cbd5e1' : '#64748b';
-  const gridCol = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)';
-  const peakCol = isDark ? '#f8fafc' : '#0f172a';
-  const peakFill = isDark ? 'rgba(248,250,252,0.14)' : 'rgba(15,23,42,0.10)';
+  const tickCol = getCssVar('--chart-tick') || (isDark ? '#cbd5e1' : '#475569');
+  const gridCol = getCssVar('--chart-grid') || (isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)');
+  const peakCol = getCssVar('--chart-peak') || (isDark ? '#f8fafc' : '#0f172a');
+  const peakFill = getCssVar('--chart-peak-fill') || (isDark ? 'rgba(248,250,252,0.14)' : 'rgba(15,23,42,0.10)');
 
   if (window.Chart) {
     Chart.defaults.color = tickCol;
@@ -1257,21 +1286,21 @@ function renderGab() {
 
   const gabHero = (d, ddDays) => `
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
-      <div class="rounded-xl p-3.5 bg-blue-600 text-white">
-        <p class="text-[11px] text-blue-100">Laba Bersih Gabungan</p>
+      <div class="rounded-xl p-3.5 bg-accent text-white">
+        <p class="text-[11px] text-white/80">Laba Bersih Gabungan</p>
         <p class="text-lg font-bold mt-1">${d.laba == null ? '–' : money(+d.laba)}</p>
       </div>
-      <div class="rounded-xl p-3.5 bg-slate-900 text-white dark:bg-slate-800">
-        <p class="text-[11px] text-slate-300">Imbal Hasil</p>
+      <div class="rounded-xl p-3.5 ui-subtle">
+        <p class="text-[11px] text-muted">Imbal Hasil</p>
         <p class="text-lg font-bold mt-1">${fmtAngka(d.imbal, '%')}</p>
       </div>
       <div class="ui-subtle rounded-xl p-3.5">
         <p class="text-[11px] text-muted">Drawdown Maks</p>
-        <p class="text-lg font-bold mt-1 text-red-500">${fmtAngka(d.dd, '%')}</p>
+        <p class="text-lg font-bold mt-1" style="color:var(--danger)">${fmtAngka(d.dd, '%')}</p>
       </div>
       <div class="ui-subtle rounded-xl p-3.5">
         <p class="text-[11px] text-muted">Faktor Laba</p>
-        <p class="text-lg font-bold mt-1 text-blue-600">${fmtAngka(d.pf)}</p>
+        <p class="text-lg font-bold mt-1 text-accent">${fmtAngka(d.pf)}</p>
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">
