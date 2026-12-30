@@ -690,10 +690,11 @@ function grafik(canvas,points){
  const labels=points.map(x=>String(x[0]).slice(0,10).replaceAll('.','-')), last=labels.length-1;
  const pick=f=>f.map(n=>Math.round(last*n));
  const garis={pointRadius:0,pointHoverRadius:5,borderWidth:2};
+ const grad=(hexTop,hexBot)=>c=>{const a=c.chart.chartArea;if(!a)return 'transparent';const g=c.chart.ctx.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,hexTop);g.addColorStop(1,hexBot);return g};
  const c=new Chart(canvas,{type:'line',data:{labels,datasets:[
-  {...garis,label:'Saldo',data:points.map(x=>x[1]),borderColor:'#1677ff',backgroundColor:'#1677ff22',fill:true,tension:0.35},
-  {...garis,label:'Peak',data:points.map(x=>x[2]),borderColor:'#f59e0b',borderWidth:1.5,borderDash:[6,4],fill:false}
- ]},options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:true,align:'end',labels:{boxWidth:18,boxHeight:0,color:'#94a3b8'}},tooltip:{displayColors:false,callbacks:{title:items=>items[0]?tgl(items[0].label):'',label:c=>c.dataset.label+': '+money(c.parsed.y)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:false,color:'#94a3b8',font:{size:11},callback:(_,i)=>pick(window.innerWidth<640?[0,.5,1]:[0,.25,.5,.75,1]).includes(i)?fmtMY(labels[i]):''}}}},plugins:[lineRevealPlugin,{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
+  {...garis,label:'Saldo',data:points.map(x=>x[1]),borderColor:'#1677ff',backgroundColor:grad('#1677ff66','#1677ff00'),fill:'origin',tension:0.35},
+  {...garis,label:'Peak',data:points.map(x=>x[2]),borderColor:'#ef4444',borderWidth:2,fill:{target:0,above:grad('#ef444466','#ef444418'),below:'transparent'},tension:0.35}
+ ]},options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:true,align:'end',labels:{boxWidth:18,boxHeight:2,color:'#94a3b8'}},tooltip:{displayColors:false,callbacks:{title:items=>items[0]?tgl(items[0].label):'',label:c=>c.dataset.label+': '+money(c.parsed.y)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:false,color:'#94a3b8',font:{size:11},callback:(_,i)=>pick(window.innerWidth<640?[0,.5,1]:[0,.25,.5,.75,1]).includes(i)?fmtMY(labels[i]):''}}}},plugins:[lineRevealPlugin,{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
  animateLineChart(c,950);
  return c;
 }
@@ -723,7 +724,11 @@ function renderGab(){
  gabChart?.destroy();gabChart=null;
  const files=[...pilihan].filter(f=>btData[f]),list=files.map(f=>btData[f]),box=$('gab');
  $('gab-all').checked=files.length>0&&files.length===Object.values(btData).filter(bisaSim).length;
- if(list.length<2){box.innerHTML='<p class="m">Centang minimal 2 backtest di bawah untuk menggabungkan.</p>';return}
+ if(list.length<2){
+  const kosong={deposit:null,laba:null,imbal:null,dd:null,pf:null,menang:null,transaksi:0,rataMenang:null,rataKalah:null,menangBeruntun:'–',kalahBeruntun:'–'};
+  box.innerHTML=`<p class="text-xs font-semibold text-blue-600">${list.length?esc(list[0].nama||files[0])+' + ...':'Gabungan Backtest'}</p><p class="m mt-1">– sampai –</p><div class="h-64 mt-3 flex items-center justify-center border border-dashed rounded-xl text-xs text-muted" style="border-color:var(--border-soft)">Centang minimal 2 backtest di bawah untuk menggabungkan.</div>`+kotak(daftarStat(kosong,0));
+  return;
+ }
  const g=hitung(list,modalSim()||Math.max(...list.map(d=>+d.deposit)));
  box.innerHTML=`<p class="text-xs font-semibold text-blue-600">${list.map((d,i)=>esc(d.nama||files[i])).join(' + ')}</p><p class="m mt-1">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p><div class="h-64 mt-3"><canvas></canvas></div>`+kotak(daftarStat(g,g.ddDays));
  gabChart=grafik(box.querySelector('canvas'),seri(g.deposit,g.trx));
