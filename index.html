@@ -728,14 +728,19 @@ document.querySelectorAll('[data-page]').forEach(b => {
 });
 
 let pairChart;
-let rows = [], trades = [], days = {}, month = new Date(), dotsStart = null, chart, sig = '', activeAccount = null;
+let rows = [], trades = [], days = {}, month = new Date(), dotsStart = null, chart, sig = '', activeAccount = null, activeOnline = false;
 
 async function fetchActiveAccount() {
   try {
-    const list = await get('ea_active_account?id=eq.1&select=broker_server,account_login');
-    activeAccount = list?.[0] || null;
+    const list = await get('ea_active_account_view?select=id,broker_server,account_login,positions,last_heartbeat,is_online&limit=1');
+    const cur = list?.[0] || null;
+    activeAccount = cur && cur.broker_server && cur.account_login != null
+      ? { broker_server: cur.broker_server, account_login: cur.account_login, is_online: Boolean(cur.is_online), positions: cur.positions || [], last_heartbeat: cur.last_heartbeat }
+      : null;
+    activeOnline = Boolean(activeAccount?.is_online);
   } catch {
     activeAccount = null;
+    activeOnline = false;
   }
   return activeAccount;
 }
@@ -746,35 +751,30 @@ const get = async path => {
 };
 
 async function live() {
-  const [c] = await get('ea_control?id=eq.ea_xau_sr&select=positions,last_heartbeat');
-  const fresh = c && Date.now() - new Date(c.last_heartbeat) < 60000;
-  const p = fresh && c.positions || [];
+  const acc = await fetchActiveAccount();
+  const fresh = Boolean(acc && acc.last_heartbeat && (Date.now() - new Date(acc.last_heartbeat) < 60000));
+  const p = (fresh && Array.isArray(acc.positions)) ? acc.positions : [];
+  const labelAcc = acc ? `${acc.broker_server} #${acc.account_login}` : 'Belum ada akun aktif';
   $('floating').innerHTML = p.length ? span(p.reduce((a, x) => a + +x.pnl, 0)) : fresh ? '' : '<span class="m">Data langsung terputus</span>';
-  const on = Boolean(fresh);
-  $('heartbeat-text').textContent = on ? 'Data langsung' : 'Data terakhir tersimpan';
-  $('heartbeat-dot').style.background = on ? '#2563eb' : '#94a3b8';
-  $('ea-server-text').textContent = on ? 'MetaTrader terhubung' : 'MetaTrader terputus';
-  $('ea-server-dot').style.background = on ? '#2563eb' : '#94a3b8';
+  $('heartbeat-text').textContent = fresh ? `Live · ${labelAcc}` : `Terakhir · ${labelAcc}`;
+  $('heartbeat-dot').style.background = fresh ? '#2563eb' : '#94a3b8';
+  $('ea-server-text').textContent = fresh ? 'MetaTrader terhubung' : 'MetaTrader terputus';
+  $('ea-server-dot').style.background = fresh ? '#2563eb' : '#94a3b8';
   $('positions').innerHTML = p.map(x => `<div class="pos"><span>${esc(x.symbol)}</span>${span(+x.pnl)}</div>`).join('');
 }
 
 async function history() {
-  const acc = await fetchActiveAccount();
+  const acc = activeAccount || await fetchActiveAccount();
   let all = [], part;
-  do {
-    let q = `ea_trades_publik?select=*&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`;
-    if (acc?.broker_server && acc?.account_login != null) {
-      q += `&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}`;
-    }
-    part = await get(q);
-    all = all.concat(part);
-  } while (part.length);
-
   if (acc?.broker_server && acc?.account_login != null) {
+    do {
+      const q = `ea_trades_publik?select=*&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`;
+      part = await get(q);
+      all = all.concat(part);
+    } while (part.length);
     all = all.filter(r => r.broker_server === acc.broker_server && String(r.account_login) === String(acc.account_login));
   }
-
-  const s = JSON.stringify({ acc, all });
+  const s = JSON.stringify({ acc: acc ? `${acc.broker_server}:${acc.account_login}` : null, all });
   if (s !== sig) {
     setChartLoading($('chart'), true);
     setChartLoading($('pairBalanceChart'), true);
@@ -809,6 +809,8 @@ function render() {
     $('week').textContent = '$0.00 dalam 7 hari';
     $('c1').textContent = '';
     $('c2').textContent = '';
+    $('positions').innerHTML = '';
+    $('floating').innerHTML = '';
     $('pair-chart-empty').classList.remove('hidden');
     $('pair-chart-wrap').classList.add('hidden');
     $('pair-legend').innerHTML = '';
@@ -1069,11 +1071,9 @@ function showToast(t) { const e = $('toast'); e.textContent = t; e.classList.rem
 async function loadHist() {
   $('hist-lock').hidden = Boolean(token);
   if (!token) { $('hist').innerHTML = ''; return; }
-  const acc = activeAccount || await fetchActiveAccount() || rows[0];
-  let q = 'ea_trades?select=*&symbol=neq.DEPOSIT&order=closed_at.desc&limit=500';
-  if (acc?.broker_server && acc?.account_login != null) {
-    q += `&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}`;
-  }
+  const acc = activeAccount || await fetchActiveAccount();
+  if (!acc?.broker_server || acc?.account_login == null) { $('hist').innerHTML = ''; return; }
+  const q = `ea_trades?select=*&symbol=neq.DEPOSIT&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}&order=closed_at.desc&limit=500`;
   const res = await fetch(`${CFG.url}/rest/v1/${q}`, { headers: { apikey: CFG.key, Authorization: 'Bearer ' + token } });
   if (res.status === 401) { sessionStorage.clear(); token = null; $('login-button').textContent = 'Masuk Admin'; return loadHist(); }
   if (!res.ok) return;
