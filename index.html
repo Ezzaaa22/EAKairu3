@@ -303,6 +303,7 @@
           <div class="grid grid-cols-1 gap-4">
             <div class="ui-card p-5">
               <h2 class="text-sm font-bold mb-3">Riwayat Transaksi</h2>
+<div id="hist-lock"><p class="m">Riwayat transaksi hanya untuk admin.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
 <div class="overflow-auto max-h-96"><table id="hist"></table></div>
               
             </div>
@@ -381,7 +382,7 @@ async function live(){
 }
 async function history(){
  let all=[],part;
- do{part=await get(`ea_trades?select=*&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`);all=all.concat(part)}while(part.length);
+ do{part=await get(`ea_trades_publik?select=*&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`);all=all.concat(part)}while(part.length);
  const s=JSON.stringify(all);if(s!==sig){sig=s;rows=all;render()}
 }
 function render(){
@@ -406,8 +407,7 @@ function render(){
  $('from').textContent=tgl(last[0]);$('to').textContent=tgl(last[99]);
  const top=Math.max(1,...Object.values(pair).flatMap(p=>[p.w,p.l]));
  $('spread').innerHTML=Object.entries(pair).map(([s,p])=>`<div class="bar"><span>${esc(s)}</span><div class="l" title="${money(-p.l)}"><i style="width:${p.l/top*100}%;background:var(--down)"></i></div><div title="${money(p.w)}"><i style="width:${p.w/top*100}%;background:var(--up)"></i></div><span style="text-align:right" class="${cls(p.w-p.l)}">${money(p.w-p.l)}</span></div>`).join('')||'<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
- const n=(x,d)=>x==null?'–':(+x).toFixed(d??5).replace(/\.?0+$/,''), dt=x=>x?new Date(x).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'–';
- $('hist').innerHTML='<tr><th>Strategi</th><th>Pasangan</th><th>Tanggal Masuk</th><th>Tanggal Keluar</th><th>Harga Masuk</th><th>Harga Keluar</th><th>Lot</th><th>Hasil</th></tr>'+[...trades].reverse().slice(0,500).map(t=>`<tr><td>${esc(NAMA[t.magic]||(+t.magic?'Magic '+t.magic:'Manual'))}</td><td>${esc(t.symbol)}</td><td>${dt(t.opened_at)}</td><td>${dt(t.closed_at)}</td><td>${n(t.open_price)}</td><td>${n(t.close_price)}</td><td>${n(t.volume,2)}</td><td>${span(pnl(t))}</td></tr>`).join('');
+ loadHist();
  const sum=k=>trades.reduce((a,t)=>a+ +(t[k]||0),0),week=trades.filter(t=>Date.now()-new Date(t.closed_at)<6048e5).reduce((a,t)=>a+pnl(t),0);
  $('count').textContent=`${trades.length} transaksi tercatat`;$('week').className='badge '+cls(week);$('week').textContent=`${money(week)} dalam 7 hari`;
  $('cost').textContent=`Komisi ${money(sum('commission'))}\nSwap ${money(sum('swap'))}\nBiaya ${money(sum('fee'))}`;
@@ -440,10 +440,19 @@ $('date').onchange=e=>{if(!e.target.value)return;month=new Date(e.target.value+'
 let token=sessionStorage.getItem('t');
 const store=(path,o={})=>fetch(CFG.url+'/storage/v1/'+path,{...o,headers:{apikey:CFG.key,Authorization:'Bearer '+token,...o.headers}}).then(r=>{if(!r.ok){if(r.status<404){sessionStorage.clear()}throw r.status}return r});
 function showToast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');setTimeout(()=>e.classList.add('hidden'),2500)}
+async function loadHist(){
+ $('hist-lock').hidden=Boolean(token);if(!token){$('hist').innerHTML='';return}
+ const res=await fetch(CFG.url+'/rest/v1/ea_trades?select=*&symbol=neq.DEPOSIT&order=closed_at.desc&limit=500',{headers:{apikey:CFG.key,Authorization:'Bearer '+token}});
+ if(res.status===401){sessionStorage.clear();token=null;$('login-button').textContent='Masuk Admin';return loadHist()}
+ if(!res.ok)return;
+ const list=await res.json();
+ const n=(x,d)=>x==null?'–':(+x).toFixed(d??5).replace(/\.?0+$/,''), dt=x=>x?new Date(x).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'–';
+ $('hist').innerHTML='<tr><th>Strategi</th><th>Pasangan</th><th>Tanggal Masuk</th><th>Tanggal Keluar</th><th>Harga Masuk</th><th>Harga Keluar</th><th>Lot</th><th>Hasil</th></tr>'+list.map(t=>`<tr><td>${esc(NAMA[t.magic]||(+t.magic?'Magic '+t.magic:'Manual'))}</td><td>${esc(t.symbol)}</td><td>${dt(t.opened_at)}</td><td>${dt(t.closed_at)}</td><td>${n(t.open_price)}</td><td>${n(t.close_price)}</td><td>${n(t.volume,2)}</td><td>${span(pnl(t))}</td></tr>`).join('');
+}
 async function login(){
  const r=await fetch(CFG.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({email:CFG.email,password:$('admin-password').value})});
  if(!r.ok)return showToast('Kata sandi salah.');
- token=(await r.json()).access_token;sessionStorage.setItem('t',token);files();
+ token=(await r.json()).access_token;sessionStorage.setItem('t',token);files();loadHist();
 }
 async function files(){
  try{const l=await(await store('object/list/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"prefix":"","limit":1000}'})).json();
@@ -454,7 +463,7 @@ async function files(){
 }
 async function upload(){const f=$('up').files[0];if(!f)return;const name=f.name.replace(/[^\w.\- ]/g,'_');
  try{await store('object/lab/'+encodeURIComponent(name),{method:'POST',headers:{'x-upsert':'false'},body:f});files()}catch{$('msg').textContent='Unggah gagal. Nama file mungkin sudah ada.'}}
-setTheme((()=>{try{return localStorage.getItem('theme')||'light'}catch{return'light'}})());switchPage('overview');if(token)files();
+setTheme((()=>{try{return localStorage.getItem('theme')||'light'}catch{return'light'}})());switchPage('overview');if(token)files();loadHist();
 const run=(f,ms)=>{const go=()=>f().catch(()=>$('floating').innerHTML='<span class="m">Koneksi gagal</span>').finally(()=>setTimeout(go,ms));go()};
 run(history,60000);run(live,5000);
 </script>
