@@ -363,10 +363,10 @@
         </section>
 
     <section id="page-control" class="hidden space-y-4">
-          <div class="ui-card p-5">
-            <h2 class="text-sm font-bold mb-3">Lab Hasil Backtest</h2>
-        <div id="login"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
-        <div id="files" hidden><div id="bt" class="space-y-8"></div></div><p class="m" id="msg"></p></div>
+          <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
+          <div id="login" class="ui-card p-5"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
+          <div id="files" hidden><div id="bt" class="space-y-5"></div></div>
+          <p class="m" id="msg"></p>
     </section>
 
         <!-- PERFORMANCE -->
@@ -637,9 +637,9 @@ async function files(){
   closeSettingsModal();$('login-button').textContent='Keluar';$('login').hidden=true;$('files').hidden=false;$('msg').textContent='';
   const names=l.map(f=>f.name).filter(n=>n.toLowerCase().endsWith('.json'));
   btCharts.forEach(c=>c.destroy());btCharts=[];
-  $('bt').innerHTML=names.length?'':'<p class="m">Belum ada hasil backtest.</p>';
+  $('bt').innerHTML=names.length?'':'<p class="m ui-card p-5">Belum ada hasil backtest.</p>';
   // Siapkan wadah dulu agar urutannya tetap sesuai nama file
-  await Promise.all(names.map(n=>{const box=document.createElement('div');box.className='border-t pt-4';box.style.borderColor='var(--border-soft)';box.innerHTML='<p class="m">Memuat…</p>';$('bt').appendChild(box);return backtest(n,box)}));
+  await Promise.all(names.map(n=>{const box=document.createElement('div');box.className='ui-card p-5';box.innerHTML='<p class="m">Memuat…</p>';$('bt').appendChild(box);return backtest(n,box)}));
  }catch(e){$('msg').textContent='Gagal membuka Lab. Masuk ulang atau periksa pengaturan.';$('login').hidden=false}
 }
 let btCharts=[];
