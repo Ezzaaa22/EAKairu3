@@ -254,35 +254,111 @@
 
         <!-- OVERVIEW -->
         <section id="page-overview" class="space-y-5">
+          <!-- Baris 1: Total Balance, Kinerja Akun (Win Rate Donut), Transaksi Terakhir -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-5 ui-card p-4 grid grid-cols-2 kpi-split">
-          <div class="p-3 border-b min-w-0 col-span-2"><div class="inline-block text-right max-w-full"><p id="balance" class="text-4xl sm:text-5xl font-bold tracking-tight">-</p><div id="floating" class="text-sm font-semibold"></div></div><div id="positions"></div></div>
-          <div class="p-3 border-r min-w-0"><p class="text-xs text-muted">Laba Bersih</p><p id="net" class="text-xl sm:text-2xl font-bold mt-1.5">$0.00</p><p id="count" class="text-[11px] text-muted mt-1"></p><span id="week" class="badge"></span><p id="cost" class="text-[10px] text-muted mt-0.5 whitespace-pre-line"></p></div>
-          <div class="p-3 min-w-0"><p class="text-xs text-muted">Penurunan Maksimum</p><p id="dd" class="text-xl sm:text-2xl font-bold text-blue-600 mt-1.5">-</p></div>
-        </div>
-        <div class="lg:col-span-7 ui-card p-5 flex flex-col gap-4 w-full">
-          <div class="flex items-center justify-between"><h2 class="text-sm font-bold">Jejak 100 Hari</h2><button onclick="switchPage('calendar')" class="text-blue-600" title="Kalender" style="width:20px;height:20px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button></div>
-          <div id="dots" class="dots"></div>
-          <div class="flex justify-between text-[11px] text-muted"><span id="from"></span><span id="to"></span></div>
-        </div>
-      </div>
-
-      <div id="stats" class="ui-card kpi-metrics-bar grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"></div>
-
-      <div class="ui-card p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="lg:col-span-5 ui-card p-5 flex flex-col justify-between gap-4">
               <div>
+                <p class="text-xs font-medium text-muted">Total Saldo</p>
+                <div class="flex flex-wrap items-baseline gap-2.5 mt-1">
+                  <p id="balance" class="text-3xl sm:text-4xl font-bold tracking-tight">-</p>
+                  <span id="week" class="badge mt-0"></span>
+                </div>
+                <div id="floating" class="text-sm font-semibold mt-1"></div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="ui-subtle rounded-xl p-2.5 min-w-0">
+                  <p class="text-[10px] text-muted truncate">Laba Bersih</p>
+                  <p id="net" class="text-xs sm:text-sm font-bold mt-0.5 truncate">$0.00</p>
+                </div>
+                <div class="ui-subtle rounded-xl p-2.5 min-w-0">
+                  <p class="text-[10px] text-muted truncate">Drawdown Maks</p>
+                  <p id="dd" class="text-xs sm:text-sm font-bold text-blue-600 mt-0.5 truncate">-</p>
+                </div>
+                <div class="ui-subtle rounded-xl p-2.5 min-w-0">
+                  <p class="text-[10px] text-muted truncate">Transaksi</p>
+                  <p id="count-num" class="text-xs sm:text-sm font-bold mt-0.5 truncate">0</p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="switchPage('control')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Analisis Lab</button>
+                <button onclick="switchPage('performance')" class="ui-subtle hover:border-blue-500 px-3.5 py-2 rounded-xl text-xs font-medium transition">Lihat Kinerja</button>
+              </div>
+              <div id="positions"></div>
+              <p id="count" class="hidden"></p>
+              <p id="cost" class="text-[10px] text-muted whitespace-pre-line hidden"></p>
+            </div>
+
+            <div class="lg:col-span-3 ui-card p-5 flex flex-col justify-between gap-3">
+              <p class="text-sm font-bold">Kinerja Akun</p>
+              <div class="flex items-center gap-4 my-auto">
+                <div class="relative w-24 h-24 shrink-0">
+                  <canvas id="winChart"></canvas>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span class="text-[9px] text-muted">Win Rate</span>
+                    <span id="ov-winrate" class="text-sm font-bold">–</span>
+                  </div>
+                </div>
+                <div class="space-y-2.5 min-w-0 text-xs">
+                  <div>
+                    <p class="text-[10px] text-muted">Faktor Laba</p>
+                    <p id="ov-pf" class="font-bold text-emerald-600 text-sm">–</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] text-muted">Rasio Sharpe</p>
+                    <p id="ov-sharpe" class="font-bold text-sm">–</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 ui-card p-5 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold">Transaksi Terakhir</h2>
+                <button onclick="switchPage('performance')" class="text-[11px] font-semibold text-blue-600 hover:underline">Semua</button>
+              </div>
+              <div id="recent-trades" class="space-y-2 text-xs">
+                <p class="m">Belum ada transaksi tercatat.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Baris 2: Pertumbuhan Saldo & Statistik Kunci -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 ui-card p-5 flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h2 class="text-sm font-bold">Pertumbuhan Saldo</h2>
-                </div></div>
-        <div class="h-64 w-full"><canvas id="chart"></canvas></div>
-        <div class="flex justify-between text-[11px] text-muted mt-2"><span id="c1"></span><span id="c2"></span></div>
-      </div>
-      <div class="ui-card p-4"><h2 class="text-sm font-bold">Sebaran Transaksi</h2><div id="spread" class="mt-3"></div></div>
-    </section>
+                <div class="flex gap-2 text-[11px] text-muted"><span id="c1"></span><span>–</span><span id="c2"></span></div>
+              </div>
+              <div class="h-64 w-full"><canvas id="chart"></canvas></div>
+            </div>
+
+            <div class="lg:col-span-5 ui-card p-5">
+              <h2 class="text-sm font-bold mb-3">Statistik Kunci</h2>
+              <div id="stats" class="grid grid-cols-2 gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- Baris 3: Jejak 100 Hari & Sebaran Transaksi -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-6 ui-card p-5 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold">Jejak 100 Hari Terakhir</h2>
+                <button onclick="switchPage('calendar')" class="text-blue-600" title="Kalender" style="width:20px;height:20px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
+              </div>
+              <div id="dots" class="dots"></div>
+              <div class="flex justify-between text-[11px] text-muted"><span id="from"></span><span id="to"></span></div>
+            </div>
+
+            <div class="lg:col-span-6 ui-card p-5">
+              <h2 class="text-sm font-bold">Sebaran Transaksi per Pasangan</h2>
+              <div id="spread" class="mt-3"></div>
+            </div>
+          </div>
+        </section>
 
     <section id="page-control" class="hidden space-y-4">
           <div class="ui-card p-5"><div class="flex items-start justify-between gap-3 mb-3">
-            <h2 class="text-base sm:text-lg font-bold tracking-tight">Hasil Backtest</h2>
+            <h2 class="text-sm font-bold">Hasil Backtest</h2>
             <div class="text-right min-w-0">
               <div id="bt-pair" class="text-base sm:text-lg font-bold tracking-tight truncate"></div>
               <div id="bt-name" class="text-xs font-semibold text-blue-600 truncate"></div>
@@ -407,7 +483,17 @@ function render(){
  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null, col=k=>avg(trades.map(t=>+t[k]).filter(x=>x>0));
  const sl=col('sl_pips'),tp=col('tp_pips'),vs=trades.map(pnl),m=avg(vs),sd=vs.length>1?Math.sqrt(vs.reduce((a,v)=>a+(v-m)**2,0)/(vs.length-1)):0;
  const f=(x,s='')=>x==null?'–':x.toFixed(2)+s;
- $('stats').innerHTML=[['Persentase Menang',trades.length?f(vs.filter(v=>v>0).length/trades.length*100,'%'):'–'],['Faktor Laba',gl?f(gp/gl):'–'],['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–'],['Total Transaksi',trades.length],['Rasio Sharpe',sd?f(m/sd):'–']].map(([a,b])=>`<div class="p-3.5"><p class="text-[11px] text-muted">${a}</p><p class="text-base font-bold mt-1">${b}</p></div>`).join('');
+ const wrNum=trades.length?vs.filter(v=>v>0).length/trades.length*100:null;
+ $('count-num').textContent=trades.length;
+ $('ov-winrate').textContent=wrNum==null?'–':wrNum.toFixed(1)+'%';
+ $('ov-pf').textContent=gl?f(gp/gl):'–';
+ $('ov-sharpe').textContent=sd?f(m/sd):'–';
+ if(window.Chart&&$('winChart')){
+  window._winChart?.destroy();
+  window._winChart=new Chart($('winChart'),{type:'doughnut',data:{datasets:[{data:[wrNum??0,wrNum==null?100:100-wrNum],backgroundColor:['#2563eb',document.documentElement.classList.contains('dark')?'#1f2937':'#e5e7eb'],borderWidth:0,cutout:'74%'}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{enabled:false}}}});
+ }
+ $('recent-trades').innerHTML=trades.slice(-4).reverse().map(t=>{const v=pnl(t);return `<div class="flex items-center justify-between py-2 border-b last:border-0" style="border-color:var(--border-soft)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${esc(t.symbol)}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${String(t.side||'').toLowerCase()==='sell'?'bg-rose-500/15 text-rose-500':'bg-blue-500/15 text-blue-600'}">${esc(t.side||'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`}).join('')||'<p class="m">Belum ada transaksi tercatat.</p>';
+ $('stats').innerHTML=[['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–']].map(([a,b])=>`<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="text-sm font-bold mt-1">${b}</p></div>`).join('');
  const last=[...Array(100)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-99+i);return d}),mx=Math.max(1,...last.map(d=>Math.abs(days[key(d)]?.v||0)));
  $('dots').innerHTML=last.map(d=>{const x=days[key(d)];return `<i style="${x?`background:var(--${x.v<0?'down':'up'});opacity:${.35+.65*Math.abs(x.v)/mx}`:''}"></i>`}).join('');
  $('from').textContent=tgl(last[0]);$('to').textContent=tgl(last[99]);
