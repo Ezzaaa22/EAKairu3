@@ -457,17 +457,46 @@ const lineRevealPlugin={
  afterDatasetsDraw(c,_,opts){
   const p=opts?.progress;
   if(p==null||p>=1)return;
-  c.ctx.restore();
+  const ctx=c.ctx,a=c.chartArea;
+  ctx.restore();
+  // "Mobil" / tracer yang melaju di sepanjang jalur garis
+  const datasets=c.data?.datasets||[];
+  const targetX=a.left+a.width*p;
+  for(let dIdx=0;dIdx<datasets.length;dIdx++){
+   const ds=datasets[dIdx];
+   const meta=c.getDatasetMeta?.(dIdx);
+   const pts=meta?.data||[];
+   if(!pts.length)continue;
+   let head=pts[0];
+   for(let i=0;i<pts.length;i++){
+    if(pts[i].x<=targetX)head=pts[i];
+    else break;
+   }
+   const color=ds?.borderColor||'#1677ff';
+   ctx.save();
+   ctx.beginPath();
+   ctx.arc(head.x,head.y,8.5,0,Math.PI*2);
+   ctx.fillStyle='rgba(22,119,255,0.20)';
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(head.x,head.y,4.2,0,Math.PI*2);
+   ctx.fillStyle=color;
+   ctx.fill();
+   ctx.lineWidth=2;
+   ctx.strokeStyle='#ffffff';
+   ctx.stroke();
+   ctx.restore();
+  }
  }
 };
-const animateLineChart=(chart,dur=900,onDone)=>{
+const animateLineChart=(chart,dur=1050,onDone)=>{
  if(!chart)return;
  const t0=performance.now();
  chart.options.plugins.lineReveal={progress:0.01};
  chart.update('none');
  const step=now=>{
   const p=Math.min(1,(now-t0)/dur);
-  const eased=1-Math.pow(1-p,3);
+  const eased=1-Math.pow(1-p,2.2);
   chart.options.plugins.lineReveal={progress:eased};
   chart.update('none');
   if(p<1)requestAnimationFrame(step);
