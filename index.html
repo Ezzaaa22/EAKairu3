@@ -157,12 +157,12 @@
     header.ui-card { border-radius:0; }
 
     .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; margin-top:8px; }
-    .badge.up { background:rgba(16,185,129,.14); color:#059669; }
+    .badge.up { background:rgba(37,99,235,.12); color:#2563eb; }
     .badge.down { background:rgba(244,63,94,.12); color:#e11d48; }
 
-    :root{--up:#059669;--down:#e11d48}
+    :root{--up:#2563eb;--down:#64748b}
     .pos{display:flex;justify-content:space-between;border-top:1px solid var(--border-soft);padding:6px 0;font-size:13px;text-align:left}
-    .up{color:#059669}.down{color:#e11d48}.m{color:var(--text-muted);font-size:12px}
+    .up{color:#2563eb}.down{color:#64748b}.m{color:var(--text-muted);font-size:12px}
     .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}.dots i{aspect-ratio:1;border-radius:3px;background:var(--border-soft)}
     .bar{display:grid;grid-template-columns:70px 1fr 1fr 70px;align-items:center;margin:8px 0;font-size:12px}.bar div{height:14px;display:flex}.bar .l{justify-content:flex-end;border-right:1px solid var(--text-muted)}.bar i{height:100%}
     #hist{width:100%;white-space:nowrap;font-size:12px}#hist td,#hist th{padding:8px;text-align:left;border-bottom:1px solid var(--border-soft)}
@@ -285,36 +285,38 @@
               <p id="cost" class="text-[10px] text-muted whitespace-pre-line hidden"></p>
             </div>
 
-            <div class="lg:col-span-4 ui-card p-5 flex flex-col justify-between gap-3">
-              <p class="text-sm font-bold">Kinerja Akun</p>
-              <div class="flex items-center gap-4 my-auto">
-                <div class="relative w-24 h-24 shrink-0">
-                  <canvas id="winChart"></canvas>
-                  <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span class="text-[9px] text-muted">Win Rate</span>
-                    <span id="ov-winrate" class="text-sm font-bold">–</span>
+            <div class="lg:col-span-7 grid grid-cols-2 gap-4 items-stretch">
+              <div class="ui-card p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
+                <p class="text-sm font-bold">Kinerja Akun</p>
+                <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 my-auto">
+                  <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0">
+                    <canvas id="winChart"></canvas>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span class="text-[9px] text-muted">Win Rate</span>
+                      <span id="ov-winrate" class="text-xs sm:text-sm font-bold">–</span>
+                    </div>
                   </div>
-                </div>
-                <div class="space-y-2.5 min-w-0 text-xs flex-1">
-                  <div>
-                    <p class="text-[10px] text-muted">Faktor Laba</p>
-                    <p id="ov-pf" class="font-bold text-emerald-600 text-sm">–</p>
-                  </div>
-                  <div>
-                    <p class="text-[10px] text-muted">Rasio Sharpe</p>
-                    <p id="ov-sharpe" class="font-bold text-sm">–</p>
+                  <div class="space-y-2 min-w-0 text-xs flex-1 w-full text-center sm:text-left">
+                    <div>
+                      <p class="text-[10px] text-muted">Faktor Laba</p>
+                      <p id="ov-pf" class="font-bold text-blue-600 text-sm">–</p>
+                    </div>
+                    <div>
+                      <p class="text-[10px] text-muted">Rasio Sharpe</p>
+                      <p id="ov-sharpe" class="font-bold text-sm">–</p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div class="lg:col-span-3 ui-card p-5 flex flex-col gap-3">
-              <div class="flex items-center justify-between">
-                <h2 class="text-sm font-bold">Transaksi Terakhir</h2>
-                <button onclick="switchPage('performance')" class="text-[11px] font-semibold text-blue-600 hover:underline">Semua</button>
-              </div>
-              <div id="recent-trades" class="space-y-2 text-xs">
-                <p class="m">Belum ada transaksi tercatat.</p>
+              <div class="ui-card p-4 sm:p-5 flex flex-col gap-3 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  <h2 class="text-sm font-bold truncate">Transaksi Terakhir</h2>
+                  <button onclick="switchPage('performance')" class="text-[11px] font-semibold text-blue-600 hover:underline shrink-0">Semua</button>
+                </div>
+                <div id="recent-trades" class="space-y-2 text-xs">
+                  <p class="m">Belum ada transaksi tercatat.</p>
+                </div>
               </div>
             </div>
           </div>
@@ -355,7 +357,7 @@
 
     <section id="page-control" class="hidden space-y-4">
           <div class="ui-card p-5"><div class="flex items-start justify-between gap-3 mb-3">
-            <h2 class="text-sm font-bold">Hasil Backtest</h2>
+            <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
             <div class="text-right min-w-0">
               <div id="bt-pair" class="text-base sm:text-lg font-bold tracking-tight truncate"></div>
               <div id="bt-name" class="text-xs font-semibold text-blue-600 truncate"></div>
@@ -443,7 +445,7 @@ const cls=v=>v<0?'down':'up', span=v=>`<span class="${cls(v)}">${money(v)}</span
 const pnl=r=>+r.profit+ +r.commission+ +r.swap+ +(r.fee||0);
 const key=d=>new Date(d).toLocaleDateString('en-CA'), tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
 const dur=m=>m==null?'–':m<60?`${Math.round(m)} menit`:m<1440?`${(m/60).toFixed(1)} jam`:`${(m/1440).toFixed(1)} hari`;
-function setTheme(t){const d=t==='dark';document.documentElement.classList.toggle('dark',d);for(const id of['theme-toggle','theme-toggle-mobile'])$(id).checked=d;$('sidebar-theme-label').textContent=d?'Mode Gelap':'Mode Terang';$('theme-thumb').textContent=d?'🌙':'☀️';try{localStorage.setItem('theme',t)}catch{}if(typeof chart!=='undefined'&&rows.length)render()}
+function setTheme(t){const d=t==='dark';document.documentElement.classList.toggle('dark',d);for(const id of['theme-toggle','theme-toggle-mobile'])$(id).checked=d;$('sidebar-theme-label').textContent=d?'Mode Gelap':'Mode Terang';const ic=d?'🌙':'☀️';if($('theme-thumb'))$('theme-thumb').textContent=ic;if($('theme-thumb-mobile'))$('theme-thumb-mobile').textContent=ic;try{localStorage.setItem('theme',t)}catch{}if(typeof chart!=='undefined'&&rows.length)render()}
 function switchPage(p){for(const x of['overview','control','performance','calendar'])$('page-'+x).classList.toggle('hidden',x!==p);document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('is-active',b.dataset.page===p));$('page-title').textContent={overview:'Ringkasan',control:'Lab',performance:'Kinerja',calendar:'Kalender'}[p];chart?.resize();pairChart?.resize()}
 function openSettingsModal(){if(token){sessionStorage.clear();location.reload();return}$('settings-modal').classList.remove('hidden')}
 function closeSettingsModal(){$('settings-modal').classList.add('hidden')}
@@ -456,7 +458,7 @@ async function live(){
  const [c]=await get('ea_control?id=eq.ea_xau_sr&select=positions,last_heartbeat');
  const fresh=c&&Date.now()-new Date(c.last_heartbeat)<60000, p=fresh&&c.positions||[];
  $('floating').innerHTML=p.length?span(p.reduce((a,x)=>a+ +x.pnl,0)):fresh?'':'<span class="m">Data langsung terputus</span>';
- const on=Boolean(fresh);$('heartbeat-text').textContent=on?'Data langsung':'Data terakhir tersimpan';$('heartbeat-dot').style.background=on?'#10b981':'#fbbf24';$('ea-server-text').textContent=on?'MetaTrader terhubung':'MetaTrader terputus';$('ea-server-dot').style.background=on?'#10b981':'#94a3b8';
+ const on=Boolean(fresh);$('heartbeat-text').textContent=on?'Data langsung':'Data terakhir tersimpan';$('heartbeat-dot').style.background=on?'#2563eb':'#94a3b8';$('ea-server-text').textContent=on?'MetaTrader terhubung':'MetaTrader terputus';$('ea-server-dot').style.background=on?'#2563eb':'#94a3b8';
  $('positions').innerHTML=p.map(x=>`<div class="pos"><span>${esc(x.symbol)}</span>${span(+x.pnl)}</div>`).join('');
 }
 async function history(){
@@ -489,7 +491,7 @@ function render(){
   window._winChart?.destroy();
   window._winChart=new Chart($('winChart'),{type:'doughnut',data:{datasets:[{data:[wrNum??0,wrNum==null?100:100-wrNum],backgroundColor:['#2563eb',document.documentElement.classList.contains('dark')?'#1f2937':'#e5e7eb'],borderWidth:0,cutout:'74%'}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{enabled:false}}}});
  }
- $('recent-trades').innerHTML=trades.slice(-4).reverse().map(t=>{const v=pnl(t);return `<div class="flex items-center justify-between py-2 border-b last:border-0" style="border-color:var(--border-soft)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${esc(t.symbol)}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${String(t.side||'').toLowerCase()==='sell'?'bg-rose-500/15 text-rose-500':'bg-blue-500/15 text-blue-600'}">${esc(t.side||'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`}).join('')||'<p class="m">Belum ada transaksi tercatat.</p>';
+ $('recent-trades').innerHTML=trades.slice(-4).reverse().map(t=>{const v=pnl(t);return `<div class="flex items-center justify-between py-2 border-b last:border-0" style="border-color:var(--border-soft)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${esc(t.symbol)}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${String(t.side||'').toLowerCase()==='sell'?'bg-slate-500/15 text-slate-600 dark:text-slate-300':'bg-blue-500/15 text-blue-600'}">${esc(t.side||'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`}).join('')||'<p class="m">Belum ada transaksi tercatat.</p>';
  $('stats').innerHTML=[['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–']].map(([a,b])=>`<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="text-sm font-bold mt-1">${b}</p></div>`).join('');
  const last=[...Array(100)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-99+i);return d}),mx=Math.max(1,...last.map(d=>Math.abs(days[key(d)]?.v||0)));
  $('dots').innerHTML=last.map(d=>{const x=days[key(d)];return `<i style="${x?`background:var(--${x.v<0?'down':'up'});opacity:${.35+.65*Math.abs(x.v)/mx}`:''}"></i>`}).join('');
@@ -511,7 +513,7 @@ function drawChart(line){
   plugins:[{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
 }
 function pairs(names){
- const col=['#2563eb','#10b981','#f59e0b','#8b5cf6','#f43f5e','#06b6d4'],net=n=>trades.filter(t=>t.symbol===n).reduce((a,t)=>a+pnl(t),0),total=names.reduce((a,n)=>a+Math.abs(net(n)),0)||1;
+ const col=['#2563eb','#0f172a','#60a5fa','#475569','#1d4ed8','#94a3b8'],net=n=>trades.filter(t=>t.symbol===n).reduce((a,t)=>a+pnl(t),0),total=names.reduce((a,n)=>a+Math.abs(net(n)),0)||1;
  $('pair-chart-empty').classList.toggle('hidden',names.length>0);$('pair-chart-wrap').classList.toggle('hidden',!names.length);
  $('perf-mode-note').textContent=names.length?`${names.length} pasangan dari ${trades.length} transaksi tertutup.`:'Belum ada transaksi tercatat.';
  $('pair-legend').innerHTML=names.map((n,i)=>`<span style="color:${col[i%6]}">${esc(n)}</span>`).join('');
