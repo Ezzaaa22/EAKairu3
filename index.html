@@ -366,16 +366,33 @@
           <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
           <div id="login" class="ui-card p-5"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
           <div id="files" hidden class="space-y-5">
-            <div class="ui-card p-5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="text-base font-bold">Gabungan Backtest</h3>
-                <label class="text-xs flex items-center gap-2"><input type="checkbox" id="gab-all" onchange="pilihSemua(this.checked)"> Pilih semua</label>
+            <div class="ui-card p-5 md:p-6 border-2 border-blue-500/25 dark:border-blue-400/20 bg-gradient-to-br from-blue-50/60 via-white to-slate-50 dark:from-blue-950/25 dark:via-slate-900 dark:to-slate-900">
+              <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b" style="border-color:var(--border-soft)">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-600 text-white">Portofolio Gabungan</span>
+                    <span id="gab-count-badge" class="px-2 py-0.5 rounded-md text-[10px] font-semibold ui-subtle text-muted">0 dipilih</span>
+                  </div>
+                  <h3 class="text-lg font-bold tracking-tight mt-1.5">Gabungan Backtest</h3>
+                  <p class="m mt-0.5">Simulasi modal berlaku untuk semua backtest. Gabungan dihitung sebagai satu akun sesuai mode risiko tiap strategi.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <label class="text-xs font-medium text-muted flex items-center gap-1.5 ui-subtle rounded-xl px-3 py-1.5">
+                    <span>Modal ($)</span>
+                    <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" oninput="ubahModal()" class="bg-transparent font-bold text-current outline-none w-24 text-right">
+                  </label>
+                  <button type="button" onclick="pilihSemua(true)" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Pilih Semua</button>
+                  <button type="button" onclick="pilihSemua(false)" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-xl text-xs font-medium transition">Reset</button>
+                  <input type="checkbox" id="gab-all" class="hidden" onchange="pilihSemua(this.checked)">
+                </div>
               </div>
-              <label class="m block mt-2">Simulasi modal ($)
-                <input type="number" id="sim-modal" min="0" step="any" placeholder="deposit asli" oninput="ubahModal()" class="ui-subtle rounded-lg px-2 py-1 ml-1 w-36">
-              </label>
-              <p class="m mt-1">Berlaku untuk semua backtest. Gabungan dihitung sebagai satu akun, risiko tiap backtest mengikuti cara hitungnya.</p>
-              <div id="gab" class="mt-2"></div>
+              <div class="mt-4">
+                <p class="text-[11px] font-semibold text-muted uppercase tracking-wider mb-2">Pilih Cepat Backtest</p>
+                <div id="gab-chips" class="flex flex-wrap gap-2">
+                  <span class="m">Memuat daftar backtest…</span>
+                </div>
+              </div>
+              <div id="gab" class="mt-4"></div>
             </div>
             <div id="bt" class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start"></div>
           </div>
@@ -701,8 +718,37 @@ function grafik(canvas,points){
  return c;
 }
 let btData={},pilihan=new Set(),gabChart;
-function pilih(file,on){on?pilihan.add(file):pilihan.delete(file);renderGab()}
-function pilihSemua(on){document.querySelectorAll('.gab-cek:not(:disabled)').forEach(x=>{x.checked=on;on?pilihan.add(x.value):pilihan.delete(x.value)});renderGab()}
+function syncGabUi(){
+ const valid=Object.keys(btData).filter(f=>bisaSim(btData[f]));
+ document.querySelectorAll('.gab-cek:not(:disabled)').forEach(x=>{x.checked=pilihan.has(x.value)});
+ const badge=$('gab-count-badge');
+ if(badge)badge.textContent=`${[...pilihan].filter(f=>btData[f]).length} / ${valid.length} dipilih`;
+ renderGabChips();
+}
+function renderGabChips(){
+ const wrap=$('gab-chips');if(!wrap)return;
+ const keys=Object.keys(btData);
+ if(!keys.length){wrap.innerHTML='<span class="m">Belum ada file backtest.</span>';return}
+ wrap.innerHTML='';
+ keys.forEach(file=>{
+  const d=btData[file],sim=bisaSim(d),on=pilihan.has(file);
+  const label=d.nama||file.replace(/\.json$/i,'');
+  const pair=cleanPair(d.pasangan);
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.disabled=!sim;
+  btn.className=on
+   ?'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white border border-blue-600 shadow-sm transition cursor-pointer'
+   :sim
+    ?'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium ui-subtle hover:border-blue-500 text-current transition cursor-pointer'
+    :'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium ui-subtle opacity-50 cursor-not-allowed';
+  btn.innerHTML=`<span class="w-1.5 h-1.5 rounded-full ${on?'bg-white':'bg-slate-400'}"></span><span>${esc(label)}</span>${pair?`<span class="text-[10px] ${on?'text-blue-100':'text-muted'}">${esc(pair)}</span>`:''}`;
+  if(sim)btn.addEventListener('click',()=>pilih(file,!pilihan.has(file)));
+  wrap.appendChild(btn);
+ });
+}
+function pilih(file,on){on?pilihan.add(file):pilihan.delete(file);syncGabUi();renderGab()}
+function pilihSemua(on){Object.keys(btData).filter(f=>bisaSim(btData[f])).forEach(f=>{on?pilihan.add(f):pilihan.delete(f)});syncGabUi();renderGab()}
 const modalSim=()=>Math.max(0,+$('sim-modal').value||0);
 // mode 'saldo' = persen dari saldo sebelum transaksi (compound); selain itu persen dari modal awal (tetap)
 function persen(d){let bal=+d.deposit||0;return d.trx.map(([t,p])=>{const saldo=d.mode==='saldo',dasar=saldo?bal:+d.deposit,r=dasar>0?p/dasar:0;bal+=p;return[t,r,saldo]})}
@@ -726,13 +772,45 @@ function renderGab(){
  gabChart?.destroy();gabChart=null;
  const files=[...pilihan].filter(f=>btData[f]),list=files.map(f=>btData[f]),box=$('gab');
  $('gab-all').checked=files.length>0&&files.length===Object.values(btData).filter(bisaSim).length;
+ const badge=$('gab-count-badge');
+ if(badge)badge.textContent=`${files.length} / ${Object.values(btData).filter(bisaSim).length} dipilih`;
+ renderGabChips();
+ const gabHero=(d,ddDays)=>`
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+   <div class="rounded-xl p-3.5 bg-blue-600 text-white">
+    <p class="text-[11px] text-blue-100">Laba Bersih Gabungan</p>
+    <p class="text-lg font-bold mt-1">${d.laba==null?'–':money(+d.laba)}</p>
+   </div>
+   <div class="rounded-xl p-3.5 bg-slate-900 text-white dark:bg-slate-800">
+    <p class="text-[11px] text-slate-300">Imbal Hasil</p>
+    <p class="text-lg font-bold mt-1">${fmtAngka(d.imbal,'%')}</p>
+   </div>
+   <div class="ui-subtle rounded-xl p-3.5">
+    <p class="text-[11px] text-muted">Drawdown Maks</p>
+    <p class="text-lg font-bold mt-1 text-red-500">${fmtAngka(d.dd,'%')}</p>
+   </div>
+   <div class="ui-subtle rounded-xl p-3.5">
+    <p class="text-[11px] text-muted">Faktor Laba</p>
+    <p class="text-lg font-bold mt-1 text-blue-600">${fmtAngka(d.pf)}</p>
+   </div>
+  </div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">
+   <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Deposit Awal</span><span class="font-bold mt-0.5">${d.deposit==null?'–':money(+d.deposit)}</span></div>
+   <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Periode DD Terpanjang</span><span class="font-bold mt-0.5">${ddDays} hari</span></div>
+   <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Persentase Menang</span><span class="font-bold mt-0.5">${fmtAngka(d.menang,'%')}</span></div>
+   <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Total Transaksi</span><span class="font-bold mt-0.5">${+d.transaksi||0}</span></div>
+   <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Rata-rata Menang</span><span class="font-bold mt-0.5 text-blue-600">${d.rataMenang==null?'–':money(+d.rataMenang)}</span></div>
+   <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Rata-rata Kalah</span><span class="font-bold mt-0.5 text-slate-500">${d.rataKalah==null?'–':money(+d.rataKalah)}</span></div>
+   <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Menang Beruntun</span><span class="font-bold mt-0.5">${d.menangBeruntun??'–'}</span></div>
+   <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Kalah Beruntun</span><span class="font-bold mt-0.5">${d.kalahBeruntun??'–'}</span></div>
+  </div>`;
  if(list.length<2){
   const kosong={deposit:null,laba:null,imbal:null,dd:null,pf:null,menang:null,transaksi:0,rataMenang:null,rataKalah:null,menangBeruntun:'–',kalahBeruntun:'–'};
-  box.innerHTML=`<p class="text-xs font-semibold text-blue-600">${list.length?esc(list[0].nama||files[0])+' + ...':'Gabungan Backtest'}</p><p class="m mt-1">– sampai –</p><div class="h-64 mt-3 flex items-center justify-center border border-dashed rounded-xl text-xs text-muted" style="border-color:var(--border-soft)">Centang minimal 2 backtest di bawah untuk menggabungkan.</div>`+kotak(daftarStat(kosong,0));
+  box.innerHTML=`<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold text-blue-600">${list.length?esc(list[0].nama||files[0])+' + ...':'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="h-64 mt-3 flex items-center justify-center border border-dashed rounded-xl text-xs text-muted bg-white/50 dark:bg-slate-900/40" style="border-color:var(--border-soft)">Pilih minimal 2 chip backtest di atas untuk mulai menggabungkan.</div>`+gabHero(kosong,0);
   return;
  }
  const g=hitung(list,modalSim()||Math.max(...list.map(d=>+d.deposit)));
- box.innerHTML=`<p class="text-xs font-semibold text-blue-600">${list.map((d,i)=>esc(d.nama||files[i])).join(' + ')}</p><p class="m mt-1">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p><div class="h-64 mt-3"><canvas></canvas></div>`+kotak(daftarStat(g,g.ddDays));
+ box.innerHTML=`<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold text-blue-600">${list.map((d,i)=>esc(d.nama||files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="h-64 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>`+gabHero(g,g.ddDays);
  gabChart=grafik(box.querySelector('canvas'),seri(g.deposit,g.trx));
 }
 let btBox={},btGraf={},btKecil={},tunda;
@@ -750,7 +828,9 @@ function gambar(file){
  const iconSvg=kecil
   ?`<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5h-4m4 0v-4m0 4l-5-5"/></svg>`
   :`<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m5 5L3 3m12 6V4h5m-5 5l6-6M9 15v5H4m5-5l-6 6m12-6v5h5m-5-5l6 6"/></svg>`;
- box.innerHTML=`<div class="flex items-center justify-between gap-2 mb-2"><label class="text-xs flex items-center gap-2"><input type="checkbox" class="gab-cek"> ${sim?'Gabungkan':'Konversi ulang Excel-nya agar bisa disimulasikan dan digabung'}</label><button type="button" class="bt-zoom ui-subtle hover:border-blue-500 p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil?'Perbesar tabel':'Perkecil tabel'}" aria-label="${kecil?'Perbesar tabel':'Perkecil tabel'}">${iconSvg}</button></div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="text-base sm:text-lg font-bold tracking-tight">${esc(cleanPair(asli.pasangan)||'–')}</p><p class="text-xs font-semibold text-blue-600">${esc(asli.nama||file.replace(/\.json$/i,''))}</p></div><p class="m mt-1">${hariBt(asli.mulai)} sampai ${hariBt(asli.akhir)}</p><p class="m">${asli.mode==='saldo'?'Risiko dari saldo (compound)':'Risiko dari modal awal (tetap)'}</p><div class="h-64 mt-3"><canvas></canvas></div>`+(kecil?'':kotak(daftarStat(d,ddDays)));
+ const modeLabel=asli.mode==='saldo'?'Compound':'Modal Tetap';
+ const quickStat=`<div class="flex flex-wrap items-center gap-2 mt-2 text-[11px]"><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">Laba: <span class="${(+d.laba||0)<0?'text-slate-500':'text-blue-600'}">${d.laba==null?'–':money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">DD: ${fmtAngka(d.dd,'%')}</span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">PF: ${fmtAngka(d.pf)}</span></div>`;
+ box.innerHTML=`<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--border-soft)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-base font-bold tracking-tight truncate">${esc(cleanPair(asli.pasangan)||'–')}</p><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/10 text-muted">${modeLabel}</span></div><p class="text-xs font-semibold text-blue-600 mt-0.5 truncate">${esc(asli.nama||file.replace(/\.json$/i,''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><label class="text-[11px] font-medium inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg ui-subtle hover:border-blue-500 cursor-pointer transition"><input type="checkbox" class="gab-cek accent-blue-600"> ${sim?'Gabung':'Perlu konversi'}</label><button type="button" class="bt-zoom ui-subtle hover:border-blue-500 p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil?'Perbesar tabel':'Perkecil tabel'}" aria-label="${kecil?'Perbesar tabel':'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil?quickStat:''}<div class="h-64 mt-3"><canvas></canvas></div>`+(kecil?'':kotak(daftarStat(d,ddDays)));
  const cek=box.querySelector('.gab-cek');cek.value=file;cek.disabled=!sim;cek.checked=pilihan.has(file);cek.onchange=()=>pilih(file,cek.checked);
  box.querySelector('.bt-zoom')?.addEventListener('click',()=>toggleBt(file));
  let prev=+asli.deposit||0;
