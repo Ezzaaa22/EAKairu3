@@ -1,8 +1,9 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portofolio Trading</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--ink:#171a2b;--mute:#7b8095;--line:#e8ebf1;--up:#059669;--down:#e11d48;--blue:#1677ff}
-@media(prefers-color-scheme:dark){:root{--bg:#10121d;--card:#1a1d2c;--ink:#eef0f7;--line:#2b2f44}}
+html.dark{--bg:#0b1120;--card:#111827;--ink:#f8fafc;--line:#1f2937;--mute:#94a3b8}
 *{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;padding:0 12px 90px}
 nav{position:fixed;z-index:9;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#1f2135;padding:6px;border-radius:18px}
 button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
@@ -23,8 +24,30 @@ main{max-width:1000px;margin:auto;padding-top:14px}section{display:none;gap:12px
 .pop{display:none;position:absolute;bottom:105%;left:50%;transform:translateX(-50%);background:#1f2135;color:#fff;padding:8px 10px;border-radius:10px;white-space:nowrap}
 .day:nth-child(7n+1) .pop{left:0;transform:none}.day:nth-child(7n) .pop{left:auto;right:0;transform:none}.day:hover .pop,.day:focus .pop{display:block}
 input,.btn{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}.btn{background:var(--blue);color:#fff}
+
+body{font-family:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif;padding:0 0 90px}
+header{position:sticky;top:0;z-index:8;background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;justify-content:space-between;align-items:center}header h1{font-size:18px}
+#theme{border:1px solid var(--line);border-radius:10px;padding:5px 10px}
+main{max-width:1150px;padding:20px 16px}section.on{gap:16px;grid-template-columns:minmax(0,1fr)}
+.card{border-radius:14px}h2{font-size:14px;font-weight:700}
+.grid>.card b{font-size:22px}#stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.heat{max-width:none;margin:0}.dots{max-width:620px;width:100%;margin:auto}
+@media(min-width:768px){
+ body{padding:0 0 24px 80px}
+ nav{left:0;top:0;bottom:0;width:80px;transform:none;flex-direction:column;align-items:center;border-radius:0;padding-top:20px;gap:10px}
+ #stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:960px){
+ #home.on{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #home>*{grid-column:1/-1}
+ #home>:nth-child(1),#home>:nth-child(3){grid-column:span 7}
+ #home>:nth-child(2),#home>:nth-child(6){grid-column:span 5}
+ #home>:nth-child(6){order:3}#home>:nth-child(4){order:4}#home>:nth-child(5){order:5}
+}
+nav img.ic{filter:brightness(0) invert(1)}#home.on{align-content:start;align-items:start}
 </style></head><body>
 <nav id="nav"></nav>
+<header><h1 id="title">Ringkasan</h1><button id="theme" title="Ganti mode terang atau gelap"></button></header>
 <main>
 <section id="home">
  <div class="card"><div class="bal" id="bal"><div class="big" id="balance">–</div><div id="floating"></div></div><div id="positions"></div></div>
@@ -40,7 +63,7 @@ input,.btn{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var
 <section id="cal"><div class="card"><div class="row"><h2 id="month"></h2><button id="pick" title="Pilih tanggal"></button><input type="date" id="date" style="width:0;height:0;opacity:0;padding:0;border:0"></div><div class="cal" id="days"></div></div></section>
 </main>
 <script>
-const CFG={url:'https://aciduvgqgabvnsxsmjqj.supabase.co',key:'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x',email:'afrianfajar45@gmail.com'};
+const CFG={url:'https://aciduvgqgabvnsxsmjqj.supabase.co',key:'GANTI_PUBLISHABLE_KEY',email:'GANTI_EMAIL_ADMIN'};
 // Nama strategi per magic number
 const NAMA={1101:'Asia Range',1102:'Asia Range',1103:'SnR Beol'};
 const $=id=>document.getElementById(id);
@@ -53,7 +76,10 @@ const dur=m=>m==null?'–':m<60?`${Math.round(m)} menit`:m<1440?`${(m/60).toFixe
 const icon=(n,f)=>`<img class="ic" src="icons/${n}.png" alt="${f}" onerror="this.replaceWith('${f}')">`;
 $('nav').innerHTML=[['home','ringkasan','🏠'],['lab','lab','🧪'],['perf','kinerja','📈'],['cal','kalender','📅']].map(([id,n,f])=>`<button data-t="${id}" title="${n}" onclick="tab('${id}')">${icon(n,f)}</button>`).join('');
 $('calBtn').innerHTML=$('pick').innerHTML=icon('kalender','📅');
-function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(chart)chart.resize()}
+function setTheme(d){document.documentElement.classList.toggle('dark',d);$('theme').textContent=d?'🌙':'☀️';try{localStorage.setItem('theme',d?'dark':'light')}catch{}}
+$('theme').onclick=()=>setTheme(!document.documentElement.classList.contains('dark'));
+setTheme((()=>{try{return localStorage.getItem('theme')==='dark'}catch{return false}})());
+function tab(t){$('title').textContent={home:'Ringkasan',lab:'Lab',perf:'Kinerja',cal:'Kalender'}[t];document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(chart)chart.resize()}
 let rows=[],trades=[],days={},month=new Date(),chart,sig='';
 const get=async(path)=>{const r=await fetch(CFG.url+'/rest/v1/'+path,{headers:{apikey:CFG.key}});if(!r.ok)throw r.status;return r.json()};
 async function live(){
@@ -83,7 +109,7 @@ function render(){
  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null, col=k=>avg(trades.map(t=>+t[k]).filter(x=>x>0));
  const sl=col('sl_pips'),tp=col('tp_pips'),vs=trades.map(pnl),m=avg(vs),sd=vs.length>1?Math.sqrt(vs.reduce((a,v)=>a+(v-m)**2,0)/(vs.length-1)):0;
  const f=(x,s='')=>x==null?'–':x.toFixed(2)+s;
- $('stats').innerHTML=[['Persentase Menang',trades.length?f(vs.filter(v=>v>0).length/trades.length*100,'%'):'–'],['Faktor Laba',gl?f(gp/gl):'–'],['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–'],['Rasio Sharpe',sd?f(m/sd):'–']].map(([a,b])=>`<div class="card"><span class="m">${a}</span><b>${b}</b></div>`).join('');
+ $('stats').innerHTML=[['Persentase Menang',trades.length?f(vs.filter(v=>v>0).length/trades.length*100,'%'):'–'],['Faktor Laba',gl?f(gp/gl):'–'],['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–'],['Total Transaksi',trades.length],['Rasio Sharpe',sd?f(m/sd):'–']].map(([a,b])=>`<div class="card"><span class="m">${a}</span><b>${b}</b></div>`).join('');
  const last=[...Array(100)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-99+i);return d}),mx=Math.max(1,...last.map(d=>Math.abs(days[key(d)]?.v||0)));
  $('dots').innerHTML=last.map(d=>{const x=days[key(d)];return `<i style="${x?`background:var(--${x.v<0?'down':'up'});opacity:${.35+.65*Math.abs(x.v)/mx}`:''}"></i>`}).join('');
  $('from').textContent=tgl(last[0]);$('to').textContent=tgl(last[99]);
