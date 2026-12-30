@@ -902,7 +902,7 @@ function render() {
     ['Rasio Imbal Hasil', avgLossAbs && avgWin ? '1 : ' + f(avgWin / avgLossAbs) : '–']
   ].map(([a, b]) => `<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="text-sm font-bold mt-1">${b}</p></div>`).join('');
 
-  // Otomatis fokus ke 100 hari yang berakhir di trade terakhir jika user belum memilih tanggal manual
+  // Fokus ke 100 hari yang berakhir di trade terakhir jika user belum memilih tanggal manual
   const lastTradeDt = trades.length ? parseDate(trades[trades.length - 1].closed_at) : null;
   const baseStart = dotsStart
     ? new Date(dotsStart + 'T00:00:00')
@@ -916,8 +916,12 @@ function render() {
   const last = [...Array(100)].map((_, i) => { const d = new Date(baseStart); d.setDate(baseStart.getDate() + i); return d; });
   const mx = Math.max(1, ...last.map(d => Math.abs(days[key(d)]?.v || 0)));
   $('dots').innerHTML = last.map(d => {
-    const x = days[key(d)];
-    return `<i style="${x ? `background:var(--${x.v < 0 ? 'down' : 'up'});opacity:${.35 + .65 * Math.abs(x.v) / mx}` : ''}"></i>`;
+    const k = key(d);
+    const x = days[k];
+    if (!x) return `<i title="${tgl(d)}: Tidak ada transaksi"></i>`;
+    const tone = x.v < 0 ? 'var(--down)' : 'var(--up)';
+    const alpha = Math.min(1, Math.max(0.35, 0.35 + 0.65 * (Math.abs(x.v) / mx)));
+    return `<i title="${tgl(d)}: ${money(x.v)} (${x.n} trade)" style="background:${tone};opacity:${alpha.toFixed(2)}"></i>`;
   }).join('');
   $('from').textContent = tgl(last[0]);
   $('to').textContent = tgl(last[99]);
