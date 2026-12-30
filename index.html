@@ -78,15 +78,12 @@
     .text-muted { color: var(--text-muted); }
     input[type="range"] { accent-color: #2563eb; }
 
-    /* Rasio 9:16 untuk wadah grafik line agar tidak pipih di mode landscape */
-    .chart-aspect-9-16 {
-      aspect-ratio: 9 / 16;
+    /* Rasio 16:9 untuk wadah grafik line agar tidak pipih di mode landscape */
+    .chart-aspect-16-9 {
+      aspect-ratio: 16 / 9;
       width: 100%;
-      max-width: 420px;
-      margin-left: auto;
-      margin-right: auto;
-      min-height: 360px;
-      max-height: 680px;
+      min-height: 240px;
+      max-height: 460px;
     }
 
     /* Fix pemisah KPI di Light & Dark Mode */
@@ -1290,11 +1287,11 @@ function renderGab() {
 
   if (list.length < 2) {
     const kosong = { deposit: null, laba: null, imbal: null, dd: null, pf: null, menang: null, transaksi: 0, rataMenang: null, rataKalah: null, menangBeruntun: '–', kalahBeruntun: '–' };
-    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold text-blue-600">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="chart-aspect-9-16 mt-3 flex items-center justify-center border border-dashed rounded-xl text-xs text-muted bg-white/50 dark:bg-slate-900/40" style="border-color:var(--border-soft)">Pilih minimal 2 chip backtest di atas untuk mulai menggabungkan.</div>` + gabHero(kosong, 0);
+    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold text-blue-600">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="chart-aspect-16-9 mt-3 flex items-center justify-center border border-dashed rounded-xl text-xs text-muted bg-white/50 dark:bg-slate-900/40" style="border-color:var(--border-soft)">Pilih minimal 2 chip backtest di atas untuk mulai menggabungkan.</div>` + gabHero(kosong, 0);
     return;
   }
   const g = hitung(list, modalSim() || Math.max(...list.map(d => +d.deposit)));
-  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold text-blue-600">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="chart-aspect-9-16 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + gabHero(g, g.ddDays);
+  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold text-blue-600">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + gabHero(g, g.ddDays);
   gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx));
 }
 
@@ -1315,7 +1312,7 @@ function gambar(file) {
   const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-[11px]"><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">Laba: <span class="${(+d.laba || 0) < 0 ? 'text-slate-500' : 'text-blue-600'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">DD: ${fmtAngka(d.dd, '%')}</span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">PF: ${fmtAngka(d.pf)}</span></div>`;
 
   // Checkbox pada tabel backtest individu dihilangkan karena pemilihan dilakukan lewat Gabungan Backtest
-  box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--border-soft)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-base font-bold tracking-tight truncate">${esc(cleanPair(asli.pasangan) || '–')}</p><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/10 text-muted">${modeLabel}</span></div><p class="text-xs font-semibold text-blue-600 mt-0.5 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-blue-500 p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-9-16 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
+  box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--border-soft)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-base font-bold tracking-tight truncate">${esc(cleanPair(asli.pasangan) || '–')}</p><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/10 text-muted">${modeLabel}</span></div><p class="text-xs font-semibold text-blue-600 mt-0.5 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-blue-500 p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
   box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
   let prev = +asli.deposit || 0;
   const trx = sim ? d.trx : (asli.kurva || []).map(([t, v]) => { const p = v - prev; prev = v; return [t, p]; });
