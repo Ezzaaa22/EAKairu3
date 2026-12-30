@@ -1,3 +1,5 @@
+index_redesign_v2.html
+100%
 <!DOCTYPE html>
 <html lang="id" class="light">
 <head>
@@ -155,10 +157,7 @@
     aside .nav-btn:hover { color:#fff; background:#2b2e47; }
     aside .nav-btn.is-active, html.dark aside .nav-btn.is-active { background:var(--accent); color:#fff; }
     header.ui-card { border-radius:0; }
-    #page-overview > div:first-child > * { grid-column:1 / -1; }
-    .kpi-split { background:transparent; border:0; padding:0; gap:12px; }
-    .kpi-split > div { background:var(--bg-surface); border:1px solid var(--border-soft) !important; border-radius:14px; padding:16px; }
-    @media (min-width:1024px) { .kpi-split { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+
     .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; margin-top:8px; }
     .badge.up { background:rgba(16,185,129,.14); color:#059669; }
     .badge.down { background:rgba(244,63,94,.12); color:#e11d48; }
@@ -255,7 +254,7 @@
         <!-- OVERVIEW -->
         <section id="page-overview" class="space-y-5">
           <!-- Baris 1: Total Balance, Kinerja Akun (Win Rate Donut), Transaksi Terakhir -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div class="lg:col-span-5 ui-card p-5 flex flex-col justify-between gap-4">
               <div>
                 <p class="text-xs font-medium text-muted">Total Saldo</p>
@@ -288,7 +287,7 @@
               <p id="cost" class="text-[10px] text-muted whitespace-pre-line hidden"></p>
             </div>
 
-            <div class="lg:col-span-3 ui-card p-5 flex flex-col justify-between gap-3">
+            <div class="lg:col-span-4 ui-card p-5 flex flex-col justify-between gap-3">
               <p class="text-sm font-bold">Kinerja Akun</p>
               <div class="flex items-center gap-4 my-auto">
                 <div class="relative w-24 h-24 shrink-0">
@@ -298,7 +297,7 @@
                     <span id="ov-winrate" class="text-sm font-bold">–</span>
                   </div>
                 </div>
-                <div class="space-y-2.5 min-w-0 text-xs">
+                <div class="space-y-2.5 min-w-0 text-xs flex-1">
                   <div>
                     <p class="text-[10px] text-muted">Faktor Laba</p>
                     <p id="ov-pf" class="font-bold text-emerald-600 text-sm">–</p>
@@ -311,7 +310,7 @@
               </div>
             </div>
 
-            <div class="lg:col-span-4 ui-card p-5 flex flex-col gap-3">
+            <div class="lg:col-span-3 ui-card p-5 flex flex-col gap-3">
               <div class="flex items-center justify-between">
                 <h2 class="text-sm font-bold">Transaksi Terakhir</h2>
                 <button onclick="switchPage('performance')" class="text-[11px] font-semibold text-blue-600 hover:underline">Semua</button>
