@@ -173,10 +173,10 @@
     .day:nth-child(7n+1) .pop{left:0;transform:none}.day:nth-child(7n) .pop{left:auto;right:0;transform:none}.day:hover .pop,.day:focus .pop{display:block}
     nav button svg,nav button img{width:20px;height:20px;flex:none}
     @media (max-aspect-ratio:16/9){ aside.ui-card{width:5rem} aside .nav-btn span, aside div.min-w-0, #sidebar-theme-label{display:none!important} aside .nav-btn{justify-content:center} aside .theme-switch{margin:auto} }
-    .chart-loading{position:relative;overflow:hidden;border-radius:12px;background:var(--bg-subtle)}
-    .chart-loading::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(37,99,235,.10),rgba(255,255,255,.35),transparent);animation:shimmerLoad 1.25s infinite}
-    html.dark .chart-loading::after{background:linear-gradient(90deg,transparent,rgba(96,165,250,.10),rgba(148,163,184,.18),transparent)}
-    @keyframes shimmerLoad{100%{transform:translateX(100%)}}
+    .chart-loading canvas{opacity:.38;filter:blur(1.2px);transform:translateY(6px);transition:opacity .35s ease,filter .35s ease,transform .35s ease}
+    .chart-loading::before{content:"";position:absolute;inset:50% 6% auto 6%;height:2px;border-radius:999px;background:linear-gradient(90deg,transparent,rgba(37,99,235,.55),transparent);animation:linePulse 1.1s ease-in-out infinite;pointer-events:none;z-index:2}
+    .chart-loading{position:relative}
+    @keyframes linePulse{0%,100%{opacity:.25;transform:scaleX(.7)}50%{opacity:.9;transform:scaleX(1)}}
 
   </style>
 </head>
@@ -447,8 +447,8 @@
 <script>
 const CFG={url:'https://aciduvgqgabvnsxsmjqj.supabase.co',key:'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x',email:'afrianfajar45@gmail.com'};
 const chartLoadAnim=(force=false)=>({
- duration:force?850:700,
- easing:'easeOutQuart',
+ duration:force?900:750,
+ easing:'easeOutCubic',
  animations:{
   y:{from:ctx=>ctx.chart?.scales?.y?ctx.chart.scales.y.getPixelForValue(ctx.chart.scales.y.min):0}
  }
