@@ -537,10 +537,10 @@ if (window.Chart) {
 }
 
 function formatCompactAxis(val) {
-  const num = Number(val);
-  if (!Number.isFinite(num)) return '';
-  const sign = num < 0 ? '-' : '';
-  const abs = Math.abs(num);
+  const numVal = Number(val);
+  if (!Number.isFinite(numVal)) return '';
+  const sign = numVal < 0 ? '-' : '';
+  const abs = Math.abs(numVal);
   if (abs >= 1e9) return sign + (abs / 1e9).toFixed(abs % 1e9 === 0 ? 0 : 1).replace(/\.0$/, '') + 'B';
   if (abs >= 1e6) return sign + (abs / 1e6).toFixed(abs % 1e6 === 0 ? 0 : 1).replace(/\.0$/, '') + 'M';
   if (abs >= 1e3) return sign + (abs / 1e3).toFixed(abs % 1e3 === 0 ? 0 : 1).replace(/\.0$/, '') + 'K';
@@ -595,18 +595,18 @@ const lineRevealPlugin = {
   }
 };
 
-const animateLineChart = (chart, dur = 1050, onDone) => {
-  if (!chart) return;
+const animateLineChart = (chartInst, dur = 1050, onDone) => {
+  if (!chartInst) return;
   const t0 = performance.now();
-  chart.options.plugins.lineReveal = { progress: 0.01 };
-  chart.update('none');
+  chartInst.options.plugins.lineReveal = { progress: 0.01 };
+  chartInst.update('none');
   const step = now => {
     const p = Math.min(1, (now - t0) / dur);
     const eased = 1 - Math.pow(1 - p, 2.2);
-    chart.options.plugins.lineReveal = { progress: eased };
-    chart.update('none');
+    chartInst.options.plugins.lineReveal = { progress: eased };
+    chartInst.update('none');
     if (p < 1) requestAnimationFrame(step);
-    else { delete chart.options.plugins.lineReveal; chart.update('none'); onDone?.(); }
+    else { delete chartInst.options.plugins.lineReveal; chartInst.update('none'); onDone?.(); }
   };
   requestAnimationFrame(step);
 };
@@ -856,12 +856,14 @@ function render() {
   $('dd').textContent = maxDd.toFixed(2) + '%';
 
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-  const col = k => avg(trades.map(t => num(t[k])).filter(x => x > 0));
-  const sl = col('sl_pips'), tp = col('tp_pips');
   const vs = trades.map(pnl), m = avg(vs);
+  const wins = vs.filter(v => v > 0);
+  const losses = vs.filter(v => v < 0);
+  const avgWin = avg(wins);
+  const avgLossAbs = losses.length ? Math.abs(avg(losses)) : null;
   const sd = vs.length > 1 ? Math.sqrt(vs.reduce((a, v) => a + (v - m) ** 2, 0) / (vs.length - 1)) : 0;
-  const f = (x, s = '') => x == null ? '–' : x.toFixed(2) + s;
-  const wrNum = trades.length ? vs.filter(v => v > 0).length / trades.length * 100 : null;
+  const f = (x, s = '') => x == null || !Number.isFinite(Number(x)) ? '–' : Number(x).toFixed(2) + s;
+  const wrNum = trades.length ? wins.length / trades.length * 100 : null;
 
   $('count-num').textContent = trades.length;
   $('ov-winrate').textContent = wrNum == null ? '–' : wrNum.toFixed(1) + '%';
@@ -895,19 +897,22 @@ function render() {
     ['Durasi Terlama', dur(durs.length ? Math.max(...durs) : null)],
     ['Menang Beruntun', cw],
     ['Kalah Beruntun', cl],
-    ['Rata-rata Stop Loss', f(sl, ' pip')],
-    ['Rata-rata Take Profit', f(tp, ' pip')],
-    ['Rasio Imbal Risiko', sl && tp ? '1 : ' + f(tp / sl) : '–']
+    ['Rata-rata Rugi', avgLossAbs == null ? '–' : '-' + money(avgLossAbs)],
+    ['Rata-rata Laba', avgWin == null ? '–' : money(avgWin)],
+    ['Rasio Imbal Hasil', avgLossAbs && avgWin ? '1 : ' + f(avgWin / avgLossAbs) : '–']
   ].map(([a, b]) => `<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="text-sm font-bold mt-1">${b}</p></div>`).join('');
 
+  // Otomatis fokus ke 100 hari yang berakhir di trade terakhir jika user belum memilih tanggal manual
   const lastTradeDt = trades.length ? parseDate(trades[trades.length - 1].closed_at) : null;
   const baseStart = dotsStart
     ? new Date(dotsStart + 'T00:00:00')
     : (() => {
-        const d = lastTradeDt ? new Date(lastTradeDt.getFullYear(), lastTradeDt.getMonth(), lastTradeDt.getDate()) : new Date();
-        d.setDate(d.getDate() - 99);
-        return d;
+        const anchor = lastTradeDt ? new Date(lastTradeDt) : new Date();
+        anchor.setHours(0, 0, 0, 0);
+        anchor.setDate(anchor.getDate() - 99);
+        return anchor;
       })();
+
   const last = [...Array(100)].map((_, i) => { const d = new Date(baseStart); d.setDate(baseStart.getDate() + i); return d; });
   const mx = Math.max(1, ...last.map(d => Math.abs(days[key(d)]?.v || 0)));
   $('dots').innerHTML = last.map(d => {
