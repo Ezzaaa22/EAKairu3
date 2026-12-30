@@ -149,10 +149,11 @@
     :root { --bg-canvas:#f4f6fa; --border-soft:#e8ebf1; --accent:#1677ff; }
     body { font-family:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif; }
     .ui-card { border-radius:14px; box-shadow:none; }
-    aside.ui-card { background:#1f2135; border:0; border-radius:0; color:#fff; }
-    aside .text-muted { color:#9a9db5; }
-    aside > div { border-color:#31344d !important; }
-    aside .nav-btn:hover { color:#fff; background:#2b2e47; }
+    aside.ui-card { border:0; border-radius:0; }
+    html.dark aside.ui-card { background:#1f2135; color:#fff; }
+    html.dark aside .text-muted { color:#9a9db5; }
+    html.dark aside > div { border-color:#31344d !important; }
+    html.dark aside .nav-btn:hover { color:#fff; background:#2b2e47; }
     aside .nav-btn.is-active, html.dark aside .nav-btn.is-active { background:var(--accent); color:#fff; }
     header.ui-card { border-radius:0; }
 
@@ -193,7 +194,7 @@
           <span class="hidden lg:inline">Ringkasan</span>
         </button>
         <button data-page="control" onclick="switchPage('control')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.8A2 2 0 007 20.8h10a2 2 0 001.8-3L14 8.5V3M7.5 15h9"/></svg>
           <span class="hidden lg:inline">Lab</span>
         </button>
         <button data-page="performance" onclick="switchPage('performance')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
@@ -338,9 +339,15 @@
           <!-- Baris 3: Jejak 100 Hari & Sebaran Transaksi -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-6 ui-card p-5 flex flex-col gap-3">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <h2 class="text-sm font-bold">Jejak 100 Hari Terakhir</h2>
-                <button onclick="switchPage('calendar')" class="text-blue-600" title="Kalender" style="width:20px;height:20px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
+                <div class="flex items-center gap-2">
+                  <label class="inline-flex items-center gap-1 text-[11px] text-muted ui-subtle px-2 py-1 rounded-lg cursor-pointer" title="Pilih tanggal mulai">
+                    <span>Mulai</span>
+                    <input id="dots-start" type="date" class="bg-transparent text-[11px] font-medium outline-none cursor-pointer" />
+                  </label>
+                  <button onclick="switchPage('calendar')" class="text-blue-600" title="Kalender" style="width:20px;height:20px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
+                </div>
               </div>
               <div id="dots" class="dots"></div>
               <div class="flex justify-between text-[11px] text-muted"><span id="from"></span><span id="to"></span></div>
@@ -413,7 +420,7 @@
   <!-- Mobile Nav -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 ui-card rounded-none border-x-0 border-b-0 grid grid-cols-4 px-2 py-1.5">
     <button data-page="overview" onclick="switchPage('overview')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Ringkasan" aria-label="Ringkasan"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></button>
-    <button data-page="control" onclick="switchPage('control')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Lab" aria-label="Lab"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg></button>
+    <button data-page="control" onclick="switchPage('control')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Lab" aria-label="Lab"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.8A2 2 0 007 20.8h10a2 2 0 001.8-3L14 8.5V3M7.5 15h9"/></svg></button>
     <button data-page="performance" onclick="switchPage('performance')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Kinerja" aria-label="Kinerja"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg></button>
     <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Kalender" aria-label="Kalender"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
   </nav>
@@ -450,7 +457,7 @@ function closeSettingsModal(){$('settings-modal').classList.add('hidden')}
 // Ganti ikon menu: taruh ringkasan.png, lab.png, kinerja.png, kalender.png di folder icons
 document.querySelectorAll('[data-page]').forEach(b=>{const i=new Image();i.alt='';i.onload=()=>b.querySelector('svg')?.replaceWith(i);i.src=`icons/${{overview:'ringkasan',control:'lab',performance:'kinerja',calendar:'kalender'}[b.dataset.page]}.png`});
 let pairChart;
-let rows=[],trades=[],days={},month=new Date(),chart,sig='';
+let rows=[],trades=[],days={},month=new Date(),dotsStart=null,chart,sig='';
 const get=async(path)=>{const r=await fetch(CFG.url+'/rest/v1/'+path,{headers:{apikey:CFG.key}});if(!r.ok)throw r.status;return r.json()};
 async function live(){
  const [c]=await get('ea_control?id=eq.ea_xau_sr&select=positions,last_heartbeat');
@@ -491,7 +498,8 @@ function render(){
  }
  $('recent-trades').innerHTML=trades.slice(-4).reverse().map(t=>{const v=pnl(t);return `<div class="flex items-center justify-between py-2 border-b last:border-0" style="border-color:var(--border-soft)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${esc(t.symbol)}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${String(t.side||'').toLowerCase()==='sell'?'bg-slate-500/15 text-slate-600 dark:text-slate-300':'bg-blue-500/15 text-blue-600'}">${esc(t.side||'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`}).join('')||'<p class="m">Belum ada transaksi tercatat.</p>';
  $('stats').innerHTML=[['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–']].map(([a,b])=>`<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="text-sm font-bold mt-1">${b}</p></div>`).join('');
- const last=[...Array(100)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-99+i);return d}),mx=Math.max(1,...last.map(d=>Math.abs(days[key(d)]?.v||0)));
+ const baseStart=dotsStart?new Date(dotsStart+'T00:00:00'):(()=>{const d=new Date();d.setDate(d.getDate()-99);return d})();
+ const last=[...Array(100)].map((_,i)=>{const d=new Date(baseStart);d.setDate(baseStart.getDate()+i);return d}),mx=Math.max(1,...last.map(d=>Math.abs(days[key(d)]?.v||0)));
  $('dots').innerHTML=last.map(d=>{const x=days[key(d)];return `<i style="${x?`background:var(--${x.v<0?'down':'up'});opacity:${.35+.65*Math.abs(x.v)/mx}`:''}"></i>`}).join('');
  $('from').textContent=tgl(last[0]);$('to').textContent=tgl(last[99]);
  const top5=Object.entries(pair).map(([s,p])=>[s,p,p.w-p.l]).sort((a,b)=>b[2]-a[2]).slice(0,5);
@@ -515,13 +523,21 @@ function drawChart(line){
   plugins:[{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
 }
 function pairs(names){
- const col=['#2563eb','#0f172a','#60a5fa','#475569','#1d4ed8','#94a3b8'],net=n=>trades.filter(t=>t.symbol===n).reduce((a,t)=>a+pnl(t),0),total=names.reduce((a,n)=>a+Math.abs(net(n)),0)||1;
+ const isDark=document.documentElement.classList.contains('dark');
+ const col=isDark
+  ?['#60a5fa','#f8fafc','#38bdf8','#cbd5e1','#93c5fd','#94a3b8']
+  :['#2563eb','#0f172a','#60a5fa','#475569','#1d4ed8','#94a3b8'];
+ const fillCol=isDark
+  ?['rgba(96,165,250,0.16)','rgba(248,250,252,0.14)','rgba(56,189,248,0.14)','rgba(203,213,225,0.12)','rgba(147,197,253,0.12)','rgba(148,163,184,0.12)']
+  :['rgba(37,99,235,0.14)','rgba(15,23,42,0.12)','rgba(96,165,250,0.12)','rgba(71,85,105,0.10)','rgba(29,78,216,0.12)','rgba(148,163,184,0.12)'];
+ const net=n=>trades.filter(t=>t.symbol===n).reduce((a,t)=>a+pnl(t),0),total=names.reduce((a,n)=>a+Math.abs(net(n)),0)||1;
  $('pair-chart-empty').classList.toggle('hidden',names.length>0);$('pair-chart-wrap').classList.toggle('hidden',!names.length);
  $('perf-mode-note').textContent=names.length?`${names.length} pasangan dari ${trades.length} transaksi tertutup.`:'Belum ada transaksi tercatat.';
  $('pair-legend').innerHTML=names.map((n,i)=>`<span style="color:${col[i%6]}">${esc(n)}</span>`).join('');
  $('pair-contribution-list').innerHTML=names.map(n=>`<div><div class="flex justify-between text-xs"><span>${esc(n)}</span><span>${span(net(n))}<span class="ml-3 text-muted">${(Math.abs(net(n))/total*100).toFixed(1)}%</span></span></div><div class="ui-subtle rounded-full h-2 mt-1"><div class="h-full rounded-full" style="width:${Math.abs(net(n))/total*100}%;background:${net(n)<0?'#f43f5e':'#2563eb'}"></div></div></div>`).join('');
  if(!window.Chart)return;pairChart?.destroy();
- pairChart=new Chart($('pairBalanceChart'),{type:'line',data:{labels:trades.map(t=>tgl(t.closed_at)),datasets:names.map((n,i)=>{let a=0;return{label:n,borderColor:col[i%6],pointRadius:0,data:trades.map(t=>t.symbol===n?a+=pnl(t):a)}})},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{display:false}}}});
+ const tickCol=isDark?'#94a3b8':'#64748b',gridCol=isDark?'rgba(148,163,184,0.14)':'rgba(15,23,42,0.08)';
+ pairChart=new Chart($('pairBalanceChart'),{type:'line',data:{labels:trades.map(t=>tgl(t.closed_at)),datasets:names.map((n,i)=>{let a=0;return{label:n,borderColor:col[i%6],backgroundColor:fillCol[i%6],fill:true,borderWidth:2,tension:0.25,pointRadius:0,data:trades.map(t=>t.symbol===n?a+=pnl(t):a)}})},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{display:false},y:{ticks:{color:tickCol},grid:{color:gridCol}}}}});
 }
 function calendar(){
  const y=month.getFullYear(),m=month.getMonth();$('cal-month-total').textContent='Total Bulan Ini: '+money(trades.filter(t=>{const d=new Date(t.closed_at);return d.getFullYear()===y&&d.getMonth()===m}).reduce((a,t)=>a+pnl(t),0));$('month').textContent=month.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
@@ -530,6 +546,7 @@ function calendar(){
 }
 $('pick').onclick=()=>{try{$('date').showPicker()}catch{$('date').click()}};
 $('date').onchange=e=>{if(!e.target.value)return;month=new Date(e.target.value+'T00:00');calendar();$('days').querySelectorAll('.day')[month.getDate()-1].focus()};
+$('dots-start').onchange=e=>{dotsStart=e.target.value||null;render()};
 let token=sessionStorage.getItem('t');
 const store=(path,o={})=>fetch(CFG.url+'/storage/v1/'+path,{...o,headers:{apikey:CFG.key,Authorization:'Bearer '+token,...o.headers}}).then(r=>{if(!r.ok){if(r.status<404){sessionStorage.clear()}throw r.status}return r});
 function showToast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');setTimeout(()=>e.classList.add('hidden'),2500)}
