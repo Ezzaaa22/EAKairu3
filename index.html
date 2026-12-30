@@ -637,16 +637,6 @@ const pnl = r => +r.profit + +r.commission + +r.swap + +(r.fee || 0);
 const key = d => new Date(d).toLocaleDateString('en-CA');
 const tgl = d => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 const getCssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const dur = mins => {
-  if (mins == null || !Number.isFinite(mins) || mins < 0) return '–';
-  const totalMins = Math.round(mins);
-  const days = Math.floor(totalMins / 1440);
-  const hours = Math.floor((totalMins % 1440) / 60);
-  const remMins = totalMins % 60;
-  if (days > 0) return `${days}h ${hours}j`;
-  if (hours > 0) return `${hours}j ${remMins}m`;
-  return `${remMins}m`;
-};
 
 function applyChartThemeColors() {
   const isDark = document.documentElement.classList.contains('dark');
@@ -1028,7 +1018,12 @@ function showToast(t) { const e = $('toast'); e.textContent = t; e.classList.rem
 async function loadHist() {
   $('hist-lock').hidden = Boolean(token);
   if (!token) { $('hist').innerHTML = ''; return; }
-  const res = await fetch(CFG.url + '/rest/v1/ea_trades?select=*&symbol=neq.DEPOSIT&order=closed_at.desc&limit=500', { headers: { apikey: CFG.key, Authorization: 'Bearer ' + token } });
+  const active = rows[0];
+  let q = 'ea_trades?select=*&symbol=neq.DEPOSIT&order=closed_at.desc&limit=500';
+  if (active?.broker_server && active?.account_login != null) {
+    q += `&broker_server=eq.${encodeURIComponent(active.broker_server)}&account_login=eq.${encodeURIComponent(active.account_login)}`;
+  }
+  const res = await fetch(`${CFG.url}/rest/v1/${q}`, { headers: { apikey: CFG.key, Authorization: 'Bearer ' + token } });
   if (res.status === 401) { sessionStorage.clear(); token = null; $('login-button').textContent = 'Masuk Admin'; return loadHist(); }
   if (!res.ok) return;
   const list = await res.json();
