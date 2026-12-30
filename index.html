@@ -66,28 +66,86 @@
     .text-muted { color: var(--text-muted); }
     input[type="range"] { accent-color: #2563eb; }
 
-    .kpi-metrics-bar > div { border-color: var(--border-soft); }
+    /* Fix pemisah KPI di Light & Dark Mode */
+    .kpi-metrics-bar > div {
+      border-color: var(--border-soft);
+    }
     @media (min-width: 640px) {
-      .kpi-metrics-bar > div { border-top: 0; border-left: 1px solid var(--border-soft); }
-      .kpi-metrics-bar > div:first-child { border-left: 0; }
+      .kpi-metrics-bar > div {
+        border-top: 0;
+        border-left: 1px solid var(--border-soft);
+      }
+      .kpi-metrics-bar > div:first-child {
+        border-left: 0;
+      }
     }
     @media (min-width: 1024px) {
-      .kpi-metrics-bar > div { border-top: 0; border-left: 1px solid var(--border-soft); }
-      .kpi-metrics-bar > div:first-child { border-left: 0; }
+      .kpi-metrics-bar > div {
+        border-top: 0;
+        border-left: 1px solid var(--border-soft);
+      }
+      .kpi-metrics-bar > div:first-child {
+        border-left: 0;
+      }
     }
 
-    .theme-switch { position: relative; display: inline-flex; align-items: center; width: 54px; height: 28px; cursor: pointer; }
+    /* Toggle Switch Night / Light Mode */
+    .theme-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 54px;
+      height: 28px;
+      cursor: pointer;
+    }
     .theme-switch input { opacity: 0; width: 0; height: 0; }
-    .theme-track { position: relative; width: 100%; height: 100%; border-radius: 9999px; background: #e2e8f0; border: 1px solid #cbd5e1; transition: background-color 0.2s ease, border-color 0.2s ease; }
-    .theme-thumb { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 9999px; background: #ffffff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); display: flex; align-items: center; justify-content: center; font-size: 11px; transition: transform 0.2s ease, background-color 0.2s ease; }
-    html.dark .theme-track { background: #1e293b; border-color: #334155; }
-    .theme-switch input:checked + .theme-track .theme-thumb { transform: translateX(26px); background: #2563eb; color: #ffffff; }
+    .theme-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .theme-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    html.dark .theme-track {
+      background: #1e293b;
+      border-color: #334155;
+    }
+    .theme-switch input:checked + .theme-track .theme-thumb {
+      transform: translateX(26px);
+      background: #2563eb;
+      color: #ffffff;
+    }
 
-    .nav-btn.is-active { background-color: rgba(37, 99, 235, 0.09); color: #2563eb; font-weight: 600; }
-    html.dark .nav-btn.is-active { background-color: rgba(37, 99, 235, 0.18); color: #60a5fa; }
+    .nav-btn.is-active {
+      background-color: rgba(37, 99, 235, 0.09);
+      color: #2563eb;
+      font-weight: 600;
+    }
+    html.dark .nav-btn.is-active {
+      background-color: rgba(37, 99, 235, 0.18);
+      color: #60a5fa;
+    }
 
     .kpi-split > div { border-color: var(--border-soft); }
 
+    /* Tampilan baru */
     :root { --bg-canvas:#f4f6fa; --border-soft:#e8ebf1; --accent:#1677ff; }
     body { font-family:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif; }
     .ui-card { border-radius:14px; box-shadow:none; }
@@ -115,10 +173,14 @@
     .day:nth-child(7n+1) .pop{left:0;transform:none}.day:nth-child(7n) .pop{left:auto;right:0;transform:none}.day:hover .pop,.day:focus .pop{display:block}
     nav button svg,nav button img{width:20px;height:20px;flex:none}
     @media (max-aspect-ratio:16/9){ aside.ui-card{width:5rem} aside .nav-btn span, aside div.min-w-0, #sidebar-theme-label{display:none!important} aside .nav-btn{justify-content:center} aside .theme-switch{margin:auto} }
+
+
   </style>
 </head>
 <body class="min-h-screen">
+
   <div class="flex min-h-screen">
+    <!-- Sidebar Kiri -->
     <aside class="hidden md:flex md:flex-col md:w-20 lg:w-60 shrink-0 ui-card rounded-none border-y-0 border-l-0 sticky top-0 h-screen z-30">
       <div class="px-5 py-5 flex items-center gap-3">
         <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 text-sm">🤖</div>
@@ -127,6 +189,7 @@
           <p class="text-[11px] text-muted truncate">Hasil dari MetaTrader 5</p>
         </div>
       </div>
+
       <nav class="flex-1 px-3 space-y-1 text-sm">
         <button data-page="overview" onclick="switchPage('overview')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
@@ -145,15 +208,20 @@
           <span class="hidden lg:inline">Kalender</span>
         </button>
       </nav>
+
+      <!-- Toggle Night / Light Mode -->
       <div class="p-4 border-t flex items-center justify-between gap-2" style="border-color: var(--border-soft);">
         <span id="sidebar-theme-label" class="hidden lg:inline text-xs font-medium text-muted">Mode Terang</span>
         <label class="theme-switch" title="Ganti mode terang atau gelap">
           <input id="theme-toggle" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
-          <span class="theme-track"><span id="theme-thumb" class="theme-thumb">☀️</span></span>
+          <span class="theme-track">
+            <span id="theme-thumb" class="theme-thumb">☀️</span>
+          </span>
         </label>
       </div>
     </aside>
 
+    <!-- Konten Utama -->
     <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
       <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3.5 flex items-center justify-between gap-3">
         <div class="min-w-0">
@@ -163,6 +231,7 @@
               <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
               <span id="heartbeat-text" class="truncate">Menunggu API</span>
             </span>
+            
             <span id="ea-server-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/15 text-muted">
               <span id="ea-server-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
               <span id="ea-server-text">Robot terputus</span>
@@ -172,14 +241,20 @@
         <div class="flex items-center gap-2 shrink-0">
           <label class="md:hidden theme-switch" title="Ganti mode terang atau gelap">
             <input id="theme-toggle-mobile" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
-            <span class="theme-track"><span class="theme-thumb">🌓</span></span>
+            <span class="theme-track">
+              <span class="theme-thumb">🌓</span>
+            </span>
           </label>
-          <button onclick="openSettingsModal()" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-lg text-xs font-medium transition"><span id="login-button">Masuk Admin</span></button>
+          <button onclick="openSettingsModal()" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-lg text-xs font-medium transition"><span id="login-button">Masuk Admin</span>
+          </button>
         </div>
       </header>
 
       <div class="w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 space-y-5">
+
+        <!-- OVERVIEW -->
         <section id="page-overview" class="space-y-5">
+          <!-- Baris 1: Total Balance, Kinerja Akun (Win Rate Donut), Transaksi Terakhir -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div class="lg:col-span-5 ui-card p-5 flex flex-col justify-between gap-4">
               <div>
@@ -191,9 +266,18 @@
                 <div id="floating" class="text-sm font-semibold mt-1"></div>
               </div>
               <div class="grid grid-cols-3 gap-2">
-                <div class="ui-subtle rounded-xl p-2.5 min-w-0"><p class="text-[10px] text-muted truncate">Laba Bersih</p><p id="net" class="text-xs sm:text-sm font-bold mt-0.5 truncate">$0.00</p></div>
-                <div class="ui-subtle rounded-xl p-2.5 min-w-0"><p class="text-[10px] text-muted truncate">Drawdown Maks</p><p id="dd" class="text-xs sm:text-sm font-bold text-blue-600 mt-0.5 truncate">-</p></div>
-                <div class="ui-subtle rounded-xl p-2.5 min-w-0"><p class="text-[10px] text-muted truncate">Transaksi</p><p id="count-num" class="text-xs sm:text-sm font-bold mt-0.5 truncate">0</p></div>
+                <div class="ui-subtle rounded-xl p-2.5 min-w-0">
+                  <p class="text-[10px] text-muted truncate">Laba Bersih</p>
+                  <p id="net" class="text-xs sm:text-sm font-bold mt-0.5 truncate">$0.00</p>
+                </div>
+                <div class="ui-subtle rounded-xl p-2.5 min-w-0">
+                  <p class="text-[10px] text-muted truncate">Drawdown Maks</p>
+                  <p id="dd" class="text-xs sm:text-sm font-bold text-blue-600 mt-0.5 truncate">-</p>
+                </div>
+                <div class="ui-subtle rounded-xl p-2.5 min-w-0">
+                  <p class="text-[10px] text-muted truncate">Transaksi</p>
+                  <p id="count-num" class="text-xs sm:text-sm font-bold mt-0.5 truncate">0</p>
+                </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button onclick="switchPage('control')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Analisis Lab</button>
@@ -203,6 +287,7 @@
               <p id="count" class="hidden"></p>
               <p id="cost" class="text-[10px] text-muted whitespace-pre-line hidden"></p>
             </div>
+
             <div class="lg:col-span-7 grid grid-cols-2 gap-4 items-stretch">
               <div class="ui-card p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
                 <p class="text-sm font-bold">Kinerja Akun</p>
@@ -214,19 +299,30 @@
                   </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center"><p class="text-[10px] text-muted truncate">Faktor Laba</p><p id="ov-pf" class="font-bold text-blue-600 text-xs sm:text-sm mt-0.5 truncate">–</p></div>
-                  <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center"><p class="text-[10px] text-muted truncate">Rasio Sharpe</p><p id="ov-sharpe" class="font-bold text-xs sm:text-sm mt-0.5 truncate">–</p></div>
+                  <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center">
+                    <p class="text-[10px] text-muted truncate">Faktor Laba</p>
+                    <p id="ov-pf" class="font-bold text-blue-600 text-xs sm:text-sm mt-0.5 truncate">–</p>
+                  </div>
+                  <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center">
+                    <p class="text-[10px] text-muted truncate">Rasio Sharpe</p>
+                    <p id="ov-sharpe" class="font-bold text-xs sm:text-sm mt-0.5 truncate">–</p>
+                  </div>
                 </div>
               </div>
+
               <div class="ui-card p-4 sm:p-5 flex flex-col gap-3 min-w-0">
                 <div class="flex items-center justify-between gap-1">
                   <h2 class="text-sm font-bold truncate">Transaksi Terakhir</h2>
                   <button onclick="switchPage('performance')" class="text-[11px] font-semibold text-blue-600 hover:underline shrink-0">Semua</button>
                 </div>
-                <div id="recent-trades" class="space-y-2 text-xs"><p class="m">Belum ada transaksi tercatat.</p></div>
+                <div id="recent-trades" class="space-y-2 text-xs">
+                  <p class="m">Belum ada transaksi tercatat.</p>
+                </div>
               </div>
             </div>
           </div>
+
+          <!-- Baris 2: Pertumbuhan Saldo & Statistik Kunci -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-7 ui-card p-5 flex flex-col">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -235,11 +331,14 @@
               </div>
               <div class="h-64 w-full"><canvas id="chart"></canvas></div>
             </div>
+
             <div class="lg:col-span-5 ui-card p-5">
               <h2 class="text-sm font-bold mb-3">Statistik Kunci</h2>
               <div id="stats" class="grid grid-cols-2 gap-2.5"></div>
             </div>
           </div>
+
+          <!-- Baris 3: Jejak 100 Hari & Sebaran Transaksi -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-6 ui-card p-5 flex flex-col gap-3">
               <div class="flex items-center justify-between gap-2">
@@ -255,6 +354,7 @@
               <div id="dots" class="dots"></div>
               <div class="flex justify-between text-[11px] text-muted"><span id="from"></span><span id="to"></span></div>
             </div>
+
             <div class="lg:col-span-6 ui-card p-5">
               <h2 class="text-sm font-bold">Performa Pair</h2>
               <div id="spread" class="mt-3"></div>
@@ -262,21 +362,19 @@
           </div>
         </section>
 
-        <section id="page-control" class="hidden space-y-4">
-          <div class="ui-card p-5">
-            <div class="flex items-start justify-between gap-3 mb-3">
-              <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
-              <div class="text-right min-w-0">
-                <div id="bt-pair" class="text-base sm:text-lg font-bold tracking-tight truncate"></div>
-                <div id="bt-name" class="text-xs font-semibold text-blue-600 truncate"></div>
-              </div>
+    <section id="page-control" class="hidden space-y-4">
+          <div class="ui-card p-5"><div class="flex items-start justify-between gap-3 mb-3">
+            <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
+            <div class="text-right min-w-0">
+              <div id="bt-pair" class="text-base sm:text-lg font-bold tracking-tight truncate"></div>
+              <div id="bt-name" class="text-xs font-semibold text-blue-600 truncate"></div>
             </div>
-            <div id="login"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
-            <div id="files" hidden><div id="list" class="hidden flex flex-wrap gap-2"></div><div id="bt"></div></div>
-            <p class="m" id="msg"></p>
           </div>
-        </section>
+        <div id="login"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
+        <div id="files" hidden><div id="list" class="hidden flex flex-wrap gap-2"></div><div id="bt"></div></div><p class="m" id="msg"></p></div>
+    </section>
 
+        <!-- PERFORMANCE -->
         <section id="page-performance" class="hidden space-y-4">
           <div class="ui-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -289,11 +387,13 @@
             <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--border-soft);">Belum ada riwayat transaksi per pasangan dari MetaTrader 5.</div>
             <div id="pair-chart-wrap" class="hidden h-72 w-full"><canvas id="pairBalanceChart"></canvas></div>
           </div>
+
           <div class="grid grid-cols-1 gap-4">
             <div class="ui-card p-5">
               <h2 class="text-sm font-bold mb-3">Riwayat Transaksi</h2>
-              <div id="hist-lock"><p class="m">Riwayat transaksi hanya untuk admin.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
-              <div class="overflow-auto max-h-96"><table id="hist"></table></div>
+<div id="hist-lock"><p class="m">Riwayat transaksi hanya untuk admin.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
+<div class="overflow-auto max-h-96"><table id="hist"></table></div>
+              
             </div>
             <div class="ui-card p-5">
               <h2 class="text-sm font-bold mb-3">Kontribusi Laba per Pasangan</h2>
@@ -302,14 +402,14 @@
           </div>
         </section>
 
+        <!-- CALENDAR -->
         <section id="page-calendar" class="hidden space-y-4">
           <div class="ui-card p-5">
             <div class="flex items-center justify-between mb-4">
               <div><h2 id="month" class="text-sm font-bold">Desember 2026</h2><p id="cal-month-total" class="text-xs text-muted mt-0.5">Total Bulan Ini: $0.00</p></div>
               <div class="flex items-center gap-1.5">
-                <button id="pick" title="Pilih tanggal" class="ui-subtle p-2 rounded-lg" style="width:36px;height:36px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
-                <input type="date" id="date" style="width:0;height:0;opacity:0">
-              </div>
+                <button id="pick" title="Pilih tanggal" class="ui-subtle p-2 rounded-lg" style="width:36px;height:36px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button><input type="date" id="date" style="width:0;height:0;opacity:0">
+</div>
             </div>
             <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-muted mb-2"><div>Minggu</div><div>Senin</div><div>Selasa</div><div>Rabu</div><div>Kamis</div><div>Jumat</div><div>Sabtu</div></div>
             <div id="days" class="grid grid-cols-7 gap-1.5"></div>
@@ -319,6 +419,7 @@
     </div>
   </div>
 
+  <!-- Mobile Nav -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 ui-card rounded-none border-x-0 border-b-0 grid grid-cols-4 px-2 py-1.5">
     <button data-page="overview" onclick="switchPage('overview')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Ringkasan" aria-label="Ringkasan"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></button>
     <button data-page="control" onclick="switchPage('control')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Lab" aria-label="Lab"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.8A2 2 0 007 20.8h10a2 2 0 001.8-3L14 8.5V3M7.5 15h9"/></svg></button>
@@ -326,6 +427,7 @@
     <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Kalender" aria-label="Kalender"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
   </nav>
 
+  <!-- Modals & Toast -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="ui-card p-5 w-full max-w-sm space-y-3">
       <h2 class="text-base font-bold">Masuk Admin</h2>
@@ -344,7 +446,7 @@ const CFG={url:'https://aciduvgqgabvnsxsmjqj.supabase.co',key:'sb_publishable_tX
 const lineRevealPlugin={
  id:'lineReveal',
  beforeDatasetsDraw(c,_,opts){
-  const p=opts?.progress??c.$revealProgress;
+  const p=opts?.progress;
   if(p==null||p>=1)return;
   const a=c.chartArea;if(!a)return;
   const ctx=c.ctx;ctx.save();
@@ -353,10 +455,11 @@ const lineRevealPlugin={
   ctx.clip();
  },
  afterDatasetsDraw(c,_,opts){
-  const p=opts?.progress??c.$revealProgress;
+  const p=opts?.progress;
   if(p==null||p>=1)return;
   const ctx=c.ctx,a=c.chartArea;
   ctx.restore();
+  // "Mobil" / tracer yang melaju di sepanjang jalur garis
   const datasets=c.data?.datasets||[];
   const targetX=a.left+a.width*p;
   for(let dIdx=0;dIdx<datasets.length;dIdx++){
@@ -371,9 +474,17 @@ const lineRevealPlugin={
    }
    const color=ds?.borderColor||'#1677ff';
    ctx.save();
-   ctx.beginPath();ctx.arc(head.x,head.y,8.5,0,Math.PI*2);ctx.fillStyle='rgba(22,119,255,0.20)';ctx.fill();
-   ctx.beginPath();ctx.arc(head.x,head.y,4.2,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
-   ctx.lineWidth=2;ctx.strokeStyle='#ffffff';ctx.stroke();
+   ctx.beginPath();
+   ctx.arc(head.x,head.y,8.5,0,Math.PI*2);
+   ctx.fillStyle='rgba(22,119,255,0.20)';
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(head.x,head.y,4.2,0,Math.PI*2);
+   ctx.fillStyle=color;
+   ctx.fill();
+   ctx.lineWidth=2;
+   ctx.strokeStyle='#ffffff';
+   ctx.stroke();
    ctx.restore();
   }
  }
@@ -381,27 +492,24 @@ const lineRevealPlugin={
 const animateLineChart=(chart,dur=1050,onDone)=>{
  if(!chart)return;
  const t0=performance.now();
- const setProg=v=>{
-  chart.options.plugins=chart.options.plugins||{};
-  chart.options.plugins.lineReveal={progress:v};
-  chart.$revealProgress=v;
-  chart.update('none');
- };
- setProg(0.01);
+ chart.options.plugins.lineReveal={progress:0.01};
+ chart.update('none');
  const step=now=>{
   const p=Math.min(1,(now-t0)/dur);
   const eased=1-Math.pow(1-p,2.2);
-  setProg(eased);
+  chart.options.plugins.lineReveal={progress:eased};
+  chart.update('none');
   if(p<1)requestAnimationFrame(step);
-  else{delete chart.options.plugins.lineReveal;delete chart.$revealProgress;chart.update('none');onDone?.()}
+  else{delete chart.options.plugins.lineReveal;chart.update('none');onDone?.()}
  };
- requestAnimationFrame(()=>{chart.resize();requestAnimationFrame(step)});
+ requestAnimationFrame(step);
 };
 const chartLoadAnim=(force=false)=>false;
 const chartAnimState={overview:false,pair:false,bt:false};
 const sweepFlag=(k,force)=>{if(force){chartAnimState[k]=true;return true}if(!chartAnimState[k]){chartAnimState[k]=true;return true}return false};
 const setChartLoading=()=>{};
 
+// Nama strategi per magic number
 const NAMA={1101:'Asia Range',1102:'Asia Range',1103:'SnR Beol'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -414,6 +522,7 @@ function setTheme(t){const d=t==='dark';document.documentElement.classList.toggl
 function switchPage(p){for(const x of['overview','control','performance','calendar'])$('page-'+x).classList.toggle('hidden',x!==p);document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('is-active',b.dataset.page===p));$('page-title').textContent={overview:'Ringkasan',control:'Lab',performance:'Kinerja',calendar:'Kalender'}[p];chart?.resize();pairChart?.resize();if(p==='overview'){setChartLoading($('chart'),true);if(rows.length){chartAnimState.overview=false;render()}}if(p==='performance'){setChartLoading($('pairBalanceChart'),true);if(trades.length){chartAnimState.pair=false;render()}}if(p==='control'&&btChart){chartAnimState.bt=false;setChartLoading($('btc'),true)}}
 function openSettingsModal(){if(token){sessionStorage.clear();location.reload();return}$('settings-modal').classList.remove('hidden')}
 function closeSettingsModal(){$('settings-modal').classList.add('hidden')}
+// Ganti ikon menu: taruh ringkasan.png, lab.png, kinerja.png, kalender.png di folder icons
 document.querySelectorAll('[data-page]').forEach(b=>{const i=new Image();i.alt='';i.onload=()=>b.querySelector('svg')?.replaceWith(i);i.src=`icons/${{overview:'ringkasan',control:'lab',performance:'kinerja',calendar:'kalender'}[b.dataset.page]}.png`});
 let pairChart;
 let rows=[],trades=[],days={},month=new Date(),dotsStart=null,chart,sig='';
@@ -567,7 +676,7 @@ async function backtest(btn){
  const ddDays=d.periodeDdHari??d.ddHari??d.maxDdDays??calcMaxDdDays(d.kurva);
  $('bt').innerHTML=`<p class="m mt-4">${day(d.mulai)} sampai ${day(d.akhir)}</p><div class="h-64 mt-3"><canvas id="btc"></canvas></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">`+
  [['Deposit Awal',money(+d.deposit)],['Laba Bersih',money(+d.laba)],['Imbal Hasil',f(d.imbal,'%')],['Penurunan Maksimum Saldo',f(d.dd,'%')],['Periode Drawdown Terpanjang',`${ddDays} hari`],['Faktor Laba',f(d.pf)],['Persentase Menang',f(d.menang,'%')],['Total Transaksi',+d.transaksi],['Rata-rata Menang',money(+d.rataMenang)],['Rata-rata Kalah',money(+d.rataKalah)],['Menang Beruntun',+d.menangBeruntun],['Kalah Beruntun',+d.kalahBeruntun]].map(([a,b])=>`<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="font-bold mt-1">${b}</p></div>`).join('')+'</div>';
- btChart?.destroy();btChart=null;
+ btChart?.destroy();
  if(window.Chart){
   const fmtMY=x=>{const dt=new Date(String(x).replaceAll('.','-')+'T00:00:00');return Number.isNaN(dt.getTime())?x:dt.toLocaleDateString('id-ID',{month:'short',year:'numeric'})};
   const labels=d.kurva.map(x=>String(x[0]).replaceAll('.','-'));
@@ -586,5 +695,4 @@ setTheme((()=>{try{return localStorage.getItem('theme')||'light'}catch{return'li
 const run=(f,ms)=>{const go=()=>f().catch(()=>$('floating').innerHTML='<span class="m">Koneksi gagal</span>').finally(()=>setTimeout(go,ms));go()};
 run(history,60000);run(live,5000);
 </script>
-</body>
-</html>
+</body></html>
