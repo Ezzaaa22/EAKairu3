@@ -281,7 +281,10 @@
     </section>
 
     <section id="page-control" class="hidden space-y-4">
-          <div class="ui-card p-5"><h2 class="text-sm font-bold mb-3">Lab Hasil Backtest</h2>
+          <div class="ui-card p-5"><div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
+            <span id="bt-name" class="text-xs font-semibold text-blue-600 truncate"></span>
+          </div>
         <div id="login"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
         <div id="files" hidden><div id="list" class="flex flex-wrap gap-2"></div><div id="bt"></div></div><p class="m" id="msg"></p></div>
     </section>
@@ -467,6 +470,7 @@ let btChart;
 async function backtest(btn){
  try{const d=await(await store('object/authenticated/lab/'+encodeURIComponent(btn.dataset.f))).json();
  $('list').querySelectorAll('button').forEach(b=>b.style.borderColor=b===btn?'#2563eb':'');
+ $('bt-name').textContent=d.nama||btn.dataset.f.replace(/\.json$/i,'');
  const f=(x,u='')=>x==null?'–':(+x).toFixed(2)+u, day=x=>tgl(String(x).replaceAll('.','-'));
  $('bt').innerHTML=`<p class="m mt-4">${esc(d.pasangan)}, ${day(d.mulai)} sampai ${day(d.akhir)}</p><div class="h-64 mt-3"><canvas id="btc"></canvas></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">`+
  [['Deposit Awal',money(+d.deposit)],['Laba Bersih',money(+d.laba)],['Imbal Hasil',f(d.imbal,'%')],['Penurunan Maksimum Saldo',f(d.dd,'%')],['Faktor Laba',f(d.pf)],['Persentase Menang',f(d.menang,'%')],['Total Transaksi',+d.transaksi],['Rata-rata Menang',money(+d.rataMenang)],['Rata-rata Kalah',money(+d.rataKalah)],['Menang Beruntun',+d.menangBeruntun],['Kalah Beruntun',+d.kalahBeruntun]].map(([a,b])=>`<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="font-bold mt-1">${b}</p></div>`).join('')+'</div>';
@@ -479,3 +483,4 @@ const run=(f,ms)=>{const go=()=>f().catch(()=>$('floating').innerHTML='<span cla
 run(history,60000);run(live,5000);
 </script>
 </body></html>
+Menampilkan index_updated.html.
