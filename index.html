@@ -1,67 +1,357 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portofolio Trading</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<style>
-:root{--bg:#f4f6fa;--card:#fff;--ink:#171a2b;--mute:#7b8095;--line:#e8ebf1;--up:#059669;--down:#e11d48;--blue:#1677ff}
-html.dark{--bg:#0b1120;--card:#111827;--ink:#f8fafc;--line:#1f2937;--mute:#94a3b8}
-*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;padding:0 12px 90px}
-nav{position:fixed;z-index:9;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#1f2135;padding:6px;border-radius:18px}
-button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
-nav button{width:46px;height:42px;border-radius:12px;color:#fff;font-size:20px}nav button.on{background:var(--blue)}img.ic{width:22px;height:22px;vertical-align:middle}
-main{max-width:1000px;margin:auto;padding-top:14px}section{display:none;gap:12px}section.on{display:grid}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}h2{font-size:13px;margin-bottom:8px}
-.m{color:var(--mute);font-size:12px}.up{color:var(--up)}.down{color:var(--down)}
-.big{font-size:clamp(38px,11vw,62px);font-weight:700;letter-spacing:-2px}.bal{display:inline-block;text-align:right}
-.pos{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;text-align:left;font-size:13px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.grid b{display:block;font-size:20px;margin-top:4px}
-.heat{aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:space-between;max-width:620px;width:100%}
-.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}.dots i{aspect-ratio:1;border-radius:3px;background:var(--line)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.bar{display:grid;grid-template-columns:70px 1fr 1fr 70px;align-items:center;margin:8px 0;font-size:12px}.bar div{height:14px;display:flex}.bar .l{justify-content:flex-end;border-right:1px solid var(--mute)}.bar i{display:block;height:100%}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}td,th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.day{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;padding:4px;font-size:11px;transition:transform .15s}
-.day.has:hover,.day.has:focus{transform:scale(1.18);z-index:3;background:var(--card);box-shadow:0 8px 24px #0004;outline:0}
-.pop{display:none;position:absolute;bottom:105%;left:50%;transform:translateX(-50%);background:#1f2135;color:#fff;padding:8px 10px;border-radius:10px;white-space:nowrap}
-.day:nth-child(7n+1) .pop{left:0;transform:none}.day:nth-child(7n) .pop{left:auto;right:0;transform:none}.day:hover .pop,.day:focus .pop{display:block}
-input,.btn{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}.btn{background:var(--blue);color:#fff}
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f4f6fb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Portofolio Trading</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: '#2563eb',
+            surface: '#ffffff',
+            canvas: '#f8fafc'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <style>
+    :root {
+      --bg-canvas: #f4f6fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-soft: #e5e7eb;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
 
-body{font-family:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif;padding:0 0 90px}
-header{position:sticky;top:0;z-index:8;background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;justify-content:space-between;align-items:center}header h1{font-size:18px}
-#theme{border:1px solid var(--line);border-radius:10px;padding:5px 10px}
-main{max-width:1150px;padding:20px 16px}section.on{gap:16px;grid-template-columns:minmax(0,1fr)}
-.card{border-radius:14px}h2{font-size:14px;font-weight:700}
-.grid>.card b{font-size:22px}#stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-.heat{max-width:none;margin:0}.dots{max-width:620px;width:100%;margin:auto}
-@media(min-width:768px){
- body{padding:0 0 24px 80px}
- nav{left:0;top:0;bottom:0;width:80px;transform:none;flex-direction:column;align-items:center;border-radius:0;padding-top:20px;gap:10px}
- #stats{grid-template-columns:repeat(4,minmax(0,1fr))}
-}
-@media(min-width:960px){
- #home.on{grid-template-columns:repeat(12,minmax(0,1fr))}
- #home>*{grid-column:1/-1}
- #home>:nth-child(1),#home>:nth-child(3){grid-column:span 7}
- #home>:nth-child(2),#home>:nth-child(6){grid-column:span 5}
- #home>:nth-child(6){order:3}#home>:nth-child(4){order:4}#home>:nth-child(5){order:5}
-}
-nav img.ic{filter:brightness(0) invert(1)}#home.on{align-content:start;align-items:start}
-</style></head><body>
-<nav id="nav"></nav>
-<header><h1 id="title">Ringkasan</h1><button id="theme" title="Ganti mode terang atau gelap"></button></header>
-<main>
-<section id="home">
- <div class="card"><div class="bal" id="bal"><div class="big" id="balance">–</div><div id="floating"></div></div><div id="positions"></div></div>
- <div class="grid"><div class="card"><span class="m">Laba Bersih</span><b id="net"></b></div><div class="card"><span class="m">Penurunan Maksimum</span><b id="dd"></b></div></div>
- <div class="card heat"><div class="row"><h2>Jejak 100 Hari</h2><button onclick="tab('cal')" id="calBtn" title="Kalender"></button></div><div class="dots" id="dots"></div><div class="row m"><span id="from"></span><span id="to"></span></div></div>
- <div class="grid" id="stats"></div>
- <div class="card"><h2>Pertumbuhan Saldo</h2><div style="height:260px"><canvas id="chart"></canvas></div><div class="row m"><span id="c1"></span><span id="c2"></span></div></div>
- <div class="card"><h2>Sebaran Transaksi</h2><div id="spread"></div></div>
-</section>
-<section id="lab"><div class="card"><h2>Lab Hasil Backtest</h2><div id="login"><input id="pw" type="password" placeholder="Kata sandi"> <button class="btn" onclick="login()">Masuk</button></div>
- <div id="files" hidden><input type="file" id="up" accept=".xlsx,.xls,.csv" onchange="upload()"><div id="list"></div></div><p class="m" id="msg"></p></div></section>
-<section id="perf"><div class="card"><h2>Riwayat Transaksi</h2><div class="scroll"><table id="hist"></table></div></div></section>
-<section id="cal"><div class="card"><div class="row"><h2 id="month"></h2><button id="pick" title="Pilih tanggal"></button><input type="date" id="date" style="width:0;height:0;opacity:0;padding:0;border:0"></div><div class="cal" id="days"></div></div></section>
-</main>
+    html.dark {
+      --bg-canvas: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #0f172a;
+      --border-soft: #1f2937;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .ui-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .ui-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+    }
+
+    .text-muted { color: var(--text-muted); }
+    input[type="range"] { accent-color: #2563eb; }
+
+    /* Fix pemisah KPI di Light & Dark Mode */
+    .kpi-metrics-bar > div {
+      border-color: var(--border-soft);
+    }
+    @media (min-width: 640px) {
+      .kpi-metrics-bar > div {
+        border-top: 0;
+        border-left: 1px solid var(--border-soft);
+      }
+      .kpi-metrics-bar > div:first-child {
+        border-left: 0;
+      }
+    }
+    @media (min-width: 1024px) {
+      .kpi-metrics-bar > div {
+        border-top: 0;
+        border-left: 1px solid var(--border-soft);
+      }
+      .kpi-metrics-bar > div:first-child {
+        border-left: 0;
+      }
+    }
+
+    /* Toggle Switch Night / Light Mode */
+    .theme-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 54px;
+      height: 28px;
+      cursor: pointer;
+    }
+    .theme-switch input { opacity: 0; width: 0; height: 0; }
+    .theme-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .theme-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    html.dark .theme-track {
+      background: #1e293b;
+      border-color: #334155;
+    }
+    .theme-switch input:checked + .theme-track .theme-thumb {
+      transform: translateX(26px);
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .nav-btn.is-active {
+      background-color: rgba(37, 99, 235, 0.09);
+      color: #2563eb;
+      font-weight: 600;
+    }
+    html.dark .nav-btn.is-active {
+      background-color: rgba(37, 99, 235, 0.18);
+      color: #60a5fa;
+    }
+
+    .kpi-split > div { border-color: var(--border-soft); }
+
+    /* Tampilan baru */
+    :root { --bg-canvas:#f4f6fa; --border-soft:#e8ebf1; --accent:#1677ff; }
+    body { font-family:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif; }
+    .ui-card { border-radius:14px; box-shadow:none; }
+    aside.ui-card { background:#1f2135; border:0; border-radius:0; color:#fff; }
+    aside .text-muted { color:#9a9db5; }
+    aside > div { border-color:#31344d !important; }
+    aside .nav-btn:hover { color:#fff; background:#2b2e47; }
+    aside .nav-btn.is-active, html.dark aside .nav-btn.is-active { background:var(--accent); color:#fff; }
+    header.ui-card { border-radius:0; }
+    #page-overview > div:first-child > * { grid-column:1 / -1; }
+    .kpi-split { background:transparent; border:0; padding:0; gap:12px; }
+    .kpi-split > div { background:var(--bg-surface); border:1px solid var(--border-soft) !important; border-radius:14px; padding:16px; }
+    @media (min-width:1024px) { .kpi-split { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+    .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; margin-top:8px; }
+    .badge.up { background:rgba(16,185,129,.14); color:#059669; }
+    .badge.down { background:rgba(244,63,94,.12); color:#e11d48; }
+
+    :root{--up:#059669;--down:#e11d48}
+    .pos{display:flex;justify-content:space-between;border-top:1px solid var(--border-soft);padding:6px 0;font-size:13px;text-align:left}
+    .up{color:#059669}.down{color:#e11d48}.m{color:var(--text-muted);font-size:12px}
+    .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}.dots i{aspect-ratio:1;border-radius:3px;background:var(--border-soft)}
+    .bar{display:grid;grid-template-columns:70px 1fr 1fr 70px;align-items:center;margin:8px 0;font-size:12px}.bar div{height:14px;display:flex}.bar .l{justify-content:flex-end;border-right:1px solid var(--text-muted)}.bar i{height:100%}
+    #hist{width:100%;white-space:nowrap;font-size:12px}#hist td,#hist th{padding:8px;text-align:left;border-bottom:1px solid var(--border-soft)}
+    .day{position:relative;aspect-ratio:1;border:1px solid var(--border-soft);border-radius:8px;padding:4px;font-size:11px;transition:transform .15s}
+    .day.has:hover,.day.has:focus{transform:scale(1.18);z-index:3;background:var(--bg-surface);box-shadow:0 8px 24px #0004;outline:0}
+    .pop{display:none;position:absolute;bottom:105%;left:50%;transform:translateX(-50%);background:#1f2135;color:#fff;padding:8px 10px;border-radius:10px;white-space:nowrap;text-align:left}
+    .day:nth-child(7n+1) .pop{left:0;transform:none}.day:nth-child(7n) .pop{left:auto;right:0;transform:none}.day:hover .pop,.day:focus .pop{display:block}
+    nav button svg,nav button img{width:20px;height:20px;flex:none}
+    @media (max-aspect-ratio:16/9){ aside.ui-card{width:5rem} aside .nav-btn span, aside div.min-w-0, #sidebar-theme-label{display:none!important} aside .nav-btn{justify-content:center} aside .theme-switch{margin:auto} }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <div class="flex min-h-screen">
+    <!-- Sidebar Kiri -->
+    <aside class="hidden md:flex md:flex-col md:w-20 lg:w-60 shrink-0 ui-card rounded-none border-y-0 border-l-0 sticky top-0 h-screen z-30">
+      <div class="px-5 py-5 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 text-sm">🤖</div>
+        <div class="hidden lg:block min-w-0">
+          <p class="text-[15px] font-bold tracking-tight leading-tight truncate">Portofolio Trading</p>
+          <p class="text-[11px] text-muted truncate">Hasil dari MetaTrader 5</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 space-y-1 text-sm">
+        <button data-page="overview" onclick="switchPage('overview')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span class="hidden lg:inline">Ringkasan</span>
+        </button>
+        <button data-page="control" onclick="switchPage('control')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span class="hidden lg:inline">Lab</span>
+        </button>
+        <button data-page="performance" onclick="switchPage('performance')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
+          <span class="hidden lg:inline">Kinerja</span>
+        </button>
+        <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span class="hidden lg:inline">Kalender</span>
+        </button>
+      </nav>
+
+      <!-- Toggle Night / Light Mode -->
+      <div class="p-4 border-t flex items-center justify-between gap-2" style="border-color: var(--border-soft);">
+        <span id="sidebar-theme-label" class="hidden lg:inline text-xs font-medium text-muted">Mode Terang</span>
+        <label class="theme-switch" title="Ganti mode terang atau gelap">
+          <input id="theme-toggle" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
+          <span class="theme-track">
+            <span id="theme-thumb" class="theme-thumb">☀️</span>
+          </span>
+        </label>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
+      <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3.5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 id="page-title" class="text-lg font-bold tracking-tight truncate">Ringkasan</h1>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
+            <span class="inline-flex items-center gap-1.5">
+              <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="heartbeat-text" class="truncate">Menunggu API</span>
+            </span>
+            
+            <span id="ea-server-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/15 text-muted">
+              <span id="ea-server-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span id="ea-server-text">Robot terputus</span>
+            </span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <label class="md:hidden theme-switch" title="Ganti mode terang atau gelap">
+            <input id="theme-toggle-mobile" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
+            <span class="theme-track">
+              <span class="theme-thumb">🌓</span>
+            </span>
+          </label>
+          <button onclick="openSettingsModal()" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-lg text-xs font-medium transition"><span id="login-button">Masuk Admin</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 space-y-5">
+
+        <!-- OVERVIEW -->
+        <section id="page-overview" class="space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 ui-card p-4 grid grid-cols-2 kpi-split">
+          <div class="p-3 border-b min-w-0 col-span-2"><div class="inline-block text-right max-w-full"><p id="balance" class="text-4xl sm:text-5xl font-bold tracking-tight">-</p><div id="floating" class="text-sm font-semibold"></div></div><div id="positions"></div></div>
+          <div class="p-3 border-r min-w-0"><p class="text-xs text-muted">Laba Bersih</p><p id="net" class="text-xl sm:text-2xl font-bold mt-1.5">$0.00</p><p id="count" class="text-[11px] text-muted mt-1"></p><span id="week" class="badge"></span><p id="cost" class="text-[10px] text-muted mt-0.5 whitespace-pre-line"></p></div>
+          <div class="p-3 min-w-0"><p class="text-xs text-muted">Penurunan Maksimum</p><p id="dd" class="text-xl sm:text-2xl font-bold text-blue-600 mt-1.5">-</p></div>
+        </div>
+        <div class="lg:col-span-7 ui-card p-5 flex flex-col gap-4 w-full">
+          <div class="flex items-center justify-between"><h2 class="text-sm font-bold">Jejak 100 Hari</h2><button onclick="switchPage('calendar')" class="text-blue-600" title="Kalender" style="width:20px;height:20px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button></div>
+          <div id="dots" class="dots"></div>
+          <div class="flex justify-between text-[11px] text-muted"><span id="from"></span><span id="to"></span></div>
+        </div>
+      </div>
+
+      <div id="stats" class="ui-card kpi-metrics-bar grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"></div>
+
+      <div class="ui-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-sm font-bold">Pertumbuhan Saldo</h2>
+                </div></div>
+        <div class="h-64 w-full"><canvas id="chart"></canvas></div>
+        <div class="flex justify-between text-[11px] text-muted mt-2"><span id="c1"></span><span id="c2"></span></div>
+      </div>
+      <div class="ui-card p-4"><h2 class="text-sm font-bold">Sebaran Transaksi</h2><div id="spread" class="mt-3"></div></div>
+    </section>
+
+    <section id="page-control" class="hidden space-y-4">
+          <div class="ui-card p-5"><h2 class="text-sm font-bold mb-3">Lab Hasil Backtest</h2>
+        <div id="login"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
+        <div id="files" hidden><input type="file" id="up" accept=".xlsx,.xls,.csv" onchange="upload()" class="text-xs"><div id="list" class="mt-3"></div></div><p class="m" id="msg"></p></div>
+    </section>
+
+        <!-- PERFORMANCE -->
+        <section id="page-performance" class="hidden space-y-4">
+          <div class="ui-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-sm font-bold">Laba Bersih per Pasangan</h2>
+                <p id="perf-mode-note" class="text-xs text-muted mt-0.5">Menunggu riwayat deposit dan transaksi dari MetaTrader 5.</p>
+              </div>
+              <div id="pair-legend" class="flex flex-wrap items-center gap-3.5 text-xs"></div>
+            </div>
+            <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--border-soft);">Belum ada riwayat transaksi per pasangan dari MetaTrader 5.</div>
+            <div id="pair-chart-wrap" class="hidden h-72 w-full"><canvas id="pairBalanceChart"></canvas></div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4">
+            <div class="ui-card p-5">
+              <h2 class="text-sm font-bold mb-3">Riwayat Transaksi</h2>
+<div class="overflow-auto max-h-96"><table id="hist"></table></div>
+              
+            </div>
+            <div class="ui-card p-5">
+              <h2 class="text-sm font-bold mb-3">Kontribusi Laba per Pasangan</h2>
+              <div id="pair-contribution-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CALENDAR -->
+        <section id="page-calendar" class="hidden space-y-4">
+          <div class="ui-card p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div><h2 id="month" class="text-sm font-bold">Desember 2026</h2><p id="cal-month-total" class="text-xs text-muted mt-0.5">Total Bulan Ini: $0.00</p></div>
+              <div class="flex items-center gap-1.5">
+                <button id="pick" title="Pilih tanggal" class="ui-subtle p-2 rounded-lg" style="width:36px;height:36px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button><input type="date" id="date" style="width:0;height:0;opacity:0">
+</div>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-muted mb-2"><div>Minggu</div><div>Senin</div><div>Selasa</div><div>Rabu</div><div>Kamis</div><div>Jumat</div><div>Sabtu</div></div>
+            <div id="days" class="grid grid-cols-7 gap-1.5"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Nav -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 ui-card rounded-none border-x-0 border-b-0 grid grid-cols-4 px-2 py-1.5">
+    <button data-page="overview" onclick="switchPage('overview')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Ringkasan" aria-label="Ringkasan"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></button>
+    <button data-page="control" onclick="switchPage('control')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Lab" aria-label="Lab"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg></button>
+    <button data-page="performance" onclick="switchPage('performance')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Kinerja" aria-label="Kinerja"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg></button>
+    <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Kalender" aria-label="Kalender"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
+  </nav>
+
+  <!-- Modals & Toast -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ui-card p-5 w-full max-w-sm space-y-3">
+      <h2 class="text-base font-bold">Masuk Admin</h2>
+      <input id="admin-password" type="password" autocomplete="current-password" placeholder="Kata sandi" onkeydown="if (event.key === 'Enter') login()" class="w-full ui-subtle px-3 py-2 rounded-lg text-sm" />
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeSettingsModal()" class="flex-1 ui-subtle py-2 rounded-xl text-xs font-medium">Tutup</button>
+        <button onclick="login()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-blue-600 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg">Tersimpan</div>
+
 <script>
 const CFG={url:'https://aciduvgqgabvnsxsmjqj.supabase.co',key:'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x',email:'afrianfajar45@gmail.com'};
 // Nama strategi per magic number
@@ -73,19 +363,20 @@ const cls=v=>v<0?'down':'up', span=v=>`<span class="${cls(v)}">${money(v)}</span
 const pnl=r=>+r.profit+ +r.commission+ +r.swap+ +(r.fee||0);
 const key=d=>new Date(d).toLocaleDateString('en-CA'), tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
 const dur=m=>m==null?'–':m<60?`${Math.round(m)} menit`:m<1440?`${(m/60).toFixed(1)} jam`:`${(m/1440).toFixed(1)} hari`;
-const icon=(n,f)=>`<img class="ic" src="icons/${n}.png" alt="${f}" onerror="this.replaceWith('${f}')">`;
-$('nav').innerHTML=[['home','ringkasan','🏠'],['lab','lab','🧪'],['perf','kinerja','📈'],['cal','kalender','📅']].map(([id,n,f])=>`<button data-t="${id}" title="${n}" onclick="tab('${id}')">${icon(n,f)}</button>`).join('');
-$('calBtn').innerHTML=$('pick').innerHTML=icon('kalender','📅');
-function setTheme(d){document.documentElement.classList.toggle('dark',d);$('theme').textContent=d?'🌙':'☀️';try{localStorage.setItem('theme',d?'dark':'light')}catch{}}
-$('theme').onclick=()=>setTheme(!document.documentElement.classList.contains('dark'));
-setTheme((()=>{try{return localStorage.getItem('theme')==='dark'}catch{return false}})());
-function tab(t){$('title').textContent={home:'Ringkasan',lab:'Lab',perf:'Kinerja',cal:'Kalender'}[t];document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(chart)chart.resize()}
+function setTheme(t){const d=t==='dark';document.documentElement.classList.toggle('dark',d);for(const id of['theme-toggle','theme-toggle-mobile'])$(id).checked=d;$('sidebar-theme-label').textContent=d?'Mode Gelap':'Mode Terang';$('theme-thumb').textContent=d?'🌙':'☀️';try{localStorage.setItem('theme',t)}catch{}if(typeof chart!=='undefined'&&rows.length)render()}
+function switchPage(p){for(const x of['overview','control','performance','calendar'])$('page-'+x).classList.toggle('hidden',x!==p);document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('is-active',b.dataset.page===p));$('page-title').textContent={overview:'Ringkasan',control:'Lab',performance:'Kinerja',calendar:'Kalender'}[p];chart?.resize();pairChart?.resize()}
+function openSettingsModal(){if(token){sessionStorage.clear();location.reload();return}$('settings-modal').classList.remove('hidden')}
+function closeSettingsModal(){$('settings-modal').classList.add('hidden')}
+// Ganti ikon menu: taruh ringkasan.png, lab.png, kinerja.png, kalender.png di folder icons
+document.querySelectorAll('[data-page]').forEach(b=>{const i=new Image();i.alt='';i.onload=()=>b.querySelector('svg')?.replaceWith(i);i.src=`icons/${{overview:'ringkasan',control:'lab',performance:'kinerja',calendar:'kalender'}[b.dataset.page]}.png`});
+let pairChart;
 let rows=[],trades=[],days={},month=new Date(),chart,sig='';
 const get=async(path)=>{const r=await fetch(CFG.url+'/rest/v1/'+path,{headers:{apikey:CFG.key}});if(!r.ok)throw r.status;return r.json()};
 async function live(){
  const [c]=await get('ea_control?id=eq.ea_xau_sr&select=positions,last_heartbeat');
  const fresh=c&&Date.now()-new Date(c.last_heartbeat)<60000, p=fresh&&c.positions||[];
  $('floating').innerHTML=p.length?span(p.reduce((a,x)=>a+ +x.pnl,0)):fresh?'':'<span class="m">Data langsung terputus</span>';
+ const on=Boolean(fresh);$('heartbeat-text').textContent=on?'Data langsung':'Data terakhir tersimpan';$('heartbeat-dot').style.background=on?'#10b981':'#fbbf24';$('ea-server-text').textContent=on?'MetaTrader terhubung':'MetaTrader terputus';$('ea-server-dot').style.background=on?'#10b981':'#94a3b8';
  $('positions').innerHTML=p.map(x=>`<div class="pos"><span>${esc(x.symbol)}</span>${span(+x.pnl)}</div>`).join('');
 }
 async function history(){
@@ -109,7 +400,7 @@ function render(){
  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null, col=k=>avg(trades.map(t=>+t[k]).filter(x=>x>0));
  const sl=col('sl_pips'),tp=col('tp_pips'),vs=trades.map(pnl),m=avg(vs),sd=vs.length>1?Math.sqrt(vs.reduce((a,v)=>a+(v-m)**2,0)/(vs.length-1)):0;
  const f=(x,s='')=>x==null?'–':x.toFixed(2)+s;
- $('stats').innerHTML=[['Persentase Menang',trades.length?f(vs.filter(v=>v>0).length/trades.length*100,'%'):'–'],['Faktor Laba',gl?f(gp/gl):'–'],['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–'],['Total Transaksi',trades.length],['Rasio Sharpe',sd?f(m/sd):'–']].map(([a,b])=>`<div class="card"><span class="m">${a}</span><b>${b}</b></div>`).join('');
+ $('stats').innerHTML=[['Persentase Menang',trades.length?f(vs.filter(v=>v>0).length/trades.length*100,'%'):'–'],['Faktor Laba',gl?f(gp/gl):'–'],['Rata-rata Durasi',dur(avg(durs))],['Durasi Terpendek',dur(durs.length?Math.min(...durs):null)],['Durasi Terlama',dur(durs.length?Math.max(...durs):null)],['Menang Beruntun',cw],['Kalah Beruntun',cl],['Rata-rata Stop Loss',f(sl,' pip')],['Rata-rata Take Profit',f(tp,' pip')],['Rasio Imbal Risiko',sl&&tp?'1 : '+f(tp/sl):'–'],['Total Transaksi',trades.length],['Rasio Sharpe',sd?f(m/sd):'–']].map(([a,b])=>`<div class="p-3.5"><p class="text-[11px] text-muted">${a}</p><p class="text-base font-bold mt-1">${b}</p></div>`).join('');
  const last=[...Array(100)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-99+i);return d}),mx=Math.max(1,...last.map(d=>Math.abs(days[key(d)]?.v||0)));
  $('dots').innerHTML=last.map(d=>{const x=days[key(d)];return `<i style="${x?`background:var(--${x.v<0?'down':'up'});opacity:${.35+.65*Math.abs(x.v)/mx}`:''}"></i>`}).join('');
  $('from').textContent=tgl(last[0]);$('to').textContent=tgl(last[99]);
@@ -117,7 +408,10 @@ function render(){
  $('spread').innerHTML=Object.entries(pair).map(([s,p])=>`<div class="bar"><span>${esc(s)}</span><div class="l" title="${money(-p.l)}"><i style="width:${p.l/top*100}%;background:var(--down)"></i></div><div title="${money(p.w)}"><i style="width:${p.w/top*100}%;background:var(--up)"></i></div><span style="text-align:right" class="${cls(p.w-p.l)}">${money(p.w-p.l)}</span></div>`).join('')||'<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
  const n=(x,d)=>x==null?'–':(+x).toFixed(d??5).replace(/\.?0+$/,''), dt=x=>x?new Date(x).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'–';
  $('hist').innerHTML='<tr><th>Strategi</th><th>Pasangan</th><th>Tanggal Masuk</th><th>Tanggal Keluar</th><th>Harga Masuk</th><th>Harga Keluar</th><th>Lot</th><th>Hasil</th></tr>'+[...trades].reverse().slice(0,500).map(t=>`<tr><td>${esc(NAMA[t.magic]||(+t.magic?'Magic '+t.magic:'Manual'))}</td><td>${esc(t.symbol)}</td><td>${dt(t.opened_at)}</td><td>${dt(t.closed_at)}</td><td>${n(t.open_price)}</td><td>${n(t.close_price)}</td><td>${n(t.volume,2)}</td><td>${span(pnl(t))}</td></tr>`).join('');
- drawChart(line);calendar();
+ const sum=k=>trades.reduce((a,t)=>a+ +(t[k]||0),0),week=trades.filter(t=>Date.now()-new Date(t.closed_at)<6048e5).reduce((a,t)=>a+pnl(t),0);
+ $('count').textContent=`${trades.length} transaksi tercatat`;$('week').className='badge '+cls(week);$('week').textContent=`${money(week)} dalam 7 hari`;
+ $('cost').textContent=`Komisi ${money(sum('commission'))}\nSwap ${money(sum('swap'))}\nBiaya ${money(sum('fee'))}`;
+ pairs(Object.keys(pair));drawChart(line);calendar();
 }
 function drawChart(line){
  $('c1').textContent=line.length?tgl(line[0].t):'';$('c2').textContent=line.length?tgl(line.at(-1).t):'';
@@ -127,30 +421,41 @@ function drawChart(line){
   options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{label:c=>money(c.parsed.y)}}},scales:{x:{display:false}}},
   plugins:[{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
 }
+function pairs(names){
+ const col=['#2563eb','#10b981','#f59e0b','#8b5cf6','#f43f5e','#06b6d4'],net=n=>trades.filter(t=>t.symbol===n).reduce((a,t)=>a+pnl(t),0),total=names.reduce((a,n)=>a+Math.abs(net(n)),0)||1;
+ $('pair-chart-empty').classList.toggle('hidden',names.length>0);$('pair-chart-wrap').classList.toggle('hidden',!names.length);
+ $('perf-mode-note').textContent=names.length?`${names.length} pasangan dari ${trades.length} transaksi tertutup.`:'Belum ada transaksi tercatat.';
+ $('pair-legend').innerHTML=names.map((n,i)=>`<span style="color:${col[i%6]}">${esc(n)}</span>`).join('');
+ $('pair-contribution-list').innerHTML=names.map(n=>`<div><div class="flex justify-between text-xs"><span>${esc(n)}</span><span>${span(net(n))}<span class="ml-3 text-muted">${(Math.abs(net(n))/total*100).toFixed(1)}%</span></span></div><div class="ui-subtle rounded-full h-2 mt-1"><div class="h-full rounded-full" style="width:${Math.abs(net(n))/total*100}%;background:${net(n)<0?'#f43f5e':'#2563eb'}"></div></div></div>`).join('');
+ if(!window.Chart)return;pairChart?.destroy();
+ pairChart=new Chart($('pairBalanceChart'),{type:'line',data:{labels:trades.map(t=>tgl(t.closed_at)),datasets:names.map((n,i)=>{let a=0;return{label:n,borderColor:col[i%6],pointRadius:0,data:trades.map(t=>t.symbol===n?a+=pnl(t):a)}})},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{display:false}}}});
+}
 function calendar(){
- const y=month.getFullYear(),m=month.getMonth();$('month').textContent=month.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
- $('days').innerHTML=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'].map(d=>`<div class="m" style="font-size:10px;text-align:center">${d}</div>`).join('')+'<div></div>'.repeat(new Date(y,m,1).getDay())+
+ const y=month.getFullYear(),m=month.getMonth();$('cal-month-total').textContent='Total Bulan Ini: '+money(trades.filter(t=>{const d=new Date(t.closed_at);return d.getFullYear()===y&&d.getMonth()===m}).reduce((a,t)=>a+pnl(t),0));$('month').textContent=month.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ $('days').innerHTML='<div></div>'.repeat(new Date(y,m,1).getDay())+
  [...Array(new Date(y,m+1,0).getDate())].map((_,i)=>{const x=days[key(new Date(y,m,i+1))];return x?`<div class="day has" tabindex="0">${i+1}<div class="${cls(x.v)}">${Math.round(x.v)}</div><div class="pop">Total transaksi ${x.n}<br>Pasangan ${esc([...x.p].join(', '))}<br>Penurunan ${money(x.dd)}<br>Hasil ${money(x.v)}</div></div>`:`<div class="day">${i+1}</div>`}).join('');
 }
 $('pick').onclick=()=>{try{$('date').showPicker()}catch{$('date').click()}};
 $('date').onchange=e=>{if(!e.target.value)return;month=new Date(e.target.value+'T00:00');calendar();$('days').querySelectorAll('.day')[month.getDate()-1].focus()};
 let token=sessionStorage.getItem('t');
 const store=(path,o={})=>fetch(CFG.url+'/storage/v1/'+path,{...o,headers:{apikey:CFG.key,Authorization:'Bearer '+token,...o.headers}}).then(r=>{if(!r.ok){if(r.status<404){sessionStorage.clear()}throw r.status}return r});
+function showToast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');setTimeout(()=>e.classList.add('hidden'),2500)}
 async function login(){
- const r=await fetch(CFG.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({email:CFG.email,password:$('pw').value})});
- if(!r.ok)return $('msg').textContent='Kata sandi salah.';
+ const r=await fetch(CFG.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({email:CFG.email,password:$('admin-password').value})});
+ if(!r.ok)return showToast('Kata sandi salah.');
  token=(await r.json()).access_token;sessionStorage.setItem('t',token);files();
 }
 async function files(){
  try{const l=await(await store('object/list/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"prefix":"","limit":1000}'})).json();
-  $('login').hidden=true;$('files').hidden=false;$('msg').textContent='';
+  closeSettingsModal();$('login-button').textContent='Keluar';$('login').hidden=true;$('files').hidden=false;$('msg').textContent='';
   $('list').innerHTML=l.map(f=>`<div class="pos"><span>${esc(f.name)}</span><button data-f="${esc(f.name)}">Unduh</button></div>`).join('')||'<p class="m">Belum ada file.</p>';
   $('list').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(await(await store('object/authenticated/lab/'+encodeURIComponent(b.dataset.f))).blob());a.download=b.dataset.f;a.click()});
  }catch(e){$('msg').textContent='Gagal membuka Lab. Masuk ulang atau periksa pengaturan.';$('login').hidden=false}
 }
 async function upload(){const f=$('up').files[0];if(!f)return;const name=f.name.replace(/[^\w.\- ]/g,'_');
  try{await store('object/lab/'+encodeURIComponent(name),{method:'POST',headers:{'x-upsert':'false'},body:f});files()}catch{$('msg').textContent='Unggah gagal. Nama file mungkin sudah ada.'}}
-tab('home');if(token)files();
+setTheme((()=>{try{return localStorage.getItem('theme')||'light'}catch{return'light'}})());switchPage('overview');if(token)files();
 const run=(f,ms)=>{const go=()=>f().catch(()=>$('floating').innerHTML='<span class="m">Koneksi gagal</span>').finally(()=>setTimeout(go,ms));go()};
 run(history,60000);run(live,5000);
-</script></body></html>
+</script>
+</body></html>
