@@ -363,15 +363,10 @@
         </section>
 
     <section id="page-control" class="hidden space-y-4">
-          <div class="ui-card p-5"><div class="flex items-start justify-between gap-3 mb-3">
-            <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
-            <div class="text-right min-w-0">
-              <div id="bt-pair" class="text-base sm:text-lg font-bold tracking-tight truncate"></div>
-              <div id="bt-name" class="text-xs font-semibold text-blue-600 truncate"></div>
-            </div>
-          </div>
+          <div class="ui-card p-5">
+            <h2 class="text-sm font-bold mb-3">Lab Hasil Backtest</h2>
         <div id="login"><p class="m">Masuk untuk melihat file.</p><button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button></div>
-        <div id="files" hidden><div id="list" class="hidden flex flex-wrap gap-2"></div><div id="bt"></div></div><p class="m" id="msg"></p></div>
+        <div id="files" hidden><div id="bt" class="space-y-8"></div></div><p class="m" id="msg"></p></div>
     </section>
 
         <!-- PERFORMANCE -->
@@ -519,7 +514,7 @@ const pnl=r=>+r.profit+ +r.commission+ +r.swap+ +(r.fee||0);
 const key=d=>new Date(d).toLocaleDateString('en-CA'), tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
 const dur=m=>m==null?'–':m<60?`${Math.round(m)} menit`:m<1440?`${(m/60).toFixed(1)} jam`:`${(m/1440).toFixed(1)} hari`;
 function setTheme(t){const d=t==='dark';document.documentElement.classList.toggle('dark',d);for(const id of['theme-toggle','theme-toggle-mobile'])$(id).checked=d;$('sidebar-theme-label').textContent=d?'Mode Gelap':'Mode Terang';const ic=d?'🌙':'☀️';if($('theme-thumb'))$('theme-thumb').textContent=ic;if($('theme-thumb-mobile'))$('theme-thumb-mobile').textContent=ic;try{localStorage.setItem('theme',t)}catch{}if(typeof chart!=='undefined'&&rows.length)render()}
-function switchPage(p){for(const x of['overview','control','performance','calendar'])$('page-'+x).classList.toggle('hidden',x!==p);document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('is-active',b.dataset.page===p));$('page-title').textContent={overview:'Ringkasan',control:'Lab',performance:'Kinerja',calendar:'Kalender'}[p];chart?.resize();pairChart?.resize();if(p==='overview'){setChartLoading($('chart'),true);if(rows.length){chartAnimState.overview=false;render()}}if(p==='performance'){setChartLoading($('pairBalanceChart'),true);if(trades.length){chartAnimState.pair=false;render()}}if(p==='control'&&btChart){chartAnimState.bt=false;setChartLoading($('btc'),true)}}
+function switchPage(p){for(const x of['overview','control','performance','calendar'])$('page-'+x).classList.toggle('hidden',x!==p);document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('is-active',b.dataset.page===p));$('page-title').textContent={overview:'Ringkasan',control:'Lab',performance:'Kinerja',calendar:'Kalender'}[p];chart?.resize();pairChart?.resize();if(p==='overview'){setChartLoading($('chart'),true);if(rows.length){chartAnimState.overview=false;render()}}if(p==='performance'){setChartLoading($('pairBalanceChart'),true);if(trades.length){chartAnimState.pair=false;render()}}}
 function openSettingsModal(){if(token){sessionStorage.clear();location.reload();return}$('settings-modal').classList.remove('hidden')}
 function closeSettingsModal(){$('settings-modal').classList.add('hidden')}
 // Ganti ikon menu: taruh ringkasan.png, lab.png, kinerja.png, kalender.png di folder icons
@@ -640,13 +635,14 @@ async function login(){
 async function files(){
  try{const l=await(await store('object/list/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"prefix":"","limit":1000}'})).json();
   closeSettingsModal();$('login-button').textContent='Keluar';$('login').hidden=true;$('files').hidden=false;$('msg').textContent='';
-  const names=l.map(f=>f.name).filter(n=>n.endsWith('.json'));
-  $('list').innerHTML=names.map(n=>`<button data-f="${esc(n)}" class="ui-subtle px-3 py-1.5 rounded-lg text-xs font-medium">${esc(n.slice(0,-5))}</button>`).join('')||'<p class="m">Belum ada hasil backtest.</p>';
-  $('list').querySelectorAll('button').forEach(b=>b.onclick=()=>backtest(b));
-  $('list').querySelector('button')?.click();
+  const names=l.map(f=>f.name).filter(n=>n.toLowerCase().endsWith('.json'));
+  btCharts.forEach(c=>c.destroy());btCharts=[];
+  $('bt').innerHTML=names.length?'':'<p class="m">Belum ada hasil backtest.</p>';
+  // Siapkan wadah dulu agar urutannya tetap sesuai nama file
+  await Promise.all(names.map(n=>{const box=document.createElement('div');box.className='border-t pt-4';box.style.borderColor='var(--border-soft)';box.innerHTML='<p class="m">Memuat…</p>';$('bt').appendChild(box);return backtest(n,box)}));
  }catch(e){$('msg').textContent='Gagal membuka Lab. Masuk ulang atau periksa pengaturan.';$('login').hidden=false}
 }
-let btChart;
+let btCharts=[];
 function cleanPair(s){return String(s||'').split(',').map(p=>p.trim().replace(/\.[A-Za-z0-9_-]+$/,'')).filter(Boolean).join(', ')}
 function calcMaxDdDays(curve){
  if(!Array.isArray(curve)||curve.length<2)return 0;
@@ -665,18 +661,14 @@ function calcMaxDdDays(curve){
  }
  return maxDays;
 }
-async function backtest(btn){
- try{const d=await(await store('object/authenticated/lab/'+encodeURIComponent(btn.dataset.f))).json();
- $('list').querySelectorAll('button').forEach(b=>b.style.borderColor=b===btn?'#2563eb':'');
+async function backtest(file,box){
+ try{const d=await(await store('object/authenticated/lab/'+encodeURIComponent(file))).json();
  const pairClean=cleanPair(d.pasangan);
- const stratName=d.nama||btn.dataset.f.replace(/\.json$/i,'');
- $('bt-pair').textContent=pairClean||'–';
- $('bt-name').textContent=stratName;
+ const stratName=d.nama||file.replace(/\.json$/i,'');
  const f=(x,u='')=>x==null?'–':(+x).toFixed(2)+u, day=x=>tgl(String(x).replaceAll('.','-'));
  const ddDays=d.periodeDdHari??d.ddHari??d.maxDdDays??calcMaxDdDays(d.kurva);
- $('bt').innerHTML=`<p class="m mt-4">${day(d.mulai)} sampai ${day(d.akhir)}</p><div class="h-64 mt-3"><canvas id="btc"></canvas></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">`+
+ box.innerHTML=`<div class="flex flex-wrap items-baseline justify-between gap-2"><p class="text-base sm:text-lg font-bold tracking-tight">${esc(pairClean||'–')}</p><p class="text-xs font-semibold text-blue-600">${esc(stratName)}</p></div><p class="m mt-1">${day(d.mulai)} sampai ${day(d.akhir)}</p><div class="h-64 mt-3"><canvas></canvas></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">`+
  [['Deposit Awal',money(+d.deposit)],['Laba Bersih',money(+d.laba)],['Imbal Hasil',f(d.imbal,'%')],['Penurunan Maksimum Saldo',f(d.dd,'%')],['Periode Drawdown Terpanjang',`${ddDays} hari`],['Faktor Laba',f(d.pf)],['Persentase Menang',f(d.menang,'%')],['Total Transaksi',+d.transaksi],['Rata-rata Menang',money(+d.rataMenang)],['Rata-rata Kalah',money(+d.rataKalah)],['Menang Beruntun',+d.menangBeruntun],['Kalah Beruntun',+d.kalahBeruntun]].map(([a,b])=>`<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="font-bold mt-1">${b}</p></div>`).join('')+'</div>';
- btChart?.destroy();
  if(window.Chart){
   const fmtMY=x=>{const dt=new Date(String(x).replaceAll('.','-')+'T00:00:00');return Number.isNaN(dt.getTime())?x:dt.toLocaleDateString('id-ID',{month:'short',year:'numeric'})};
   const labels=d.kurva.map(x=>String(x[0]).replaceAll('.','-'));
@@ -684,12 +676,10 @@ async function backtest(btn){
   const pickIdx=(arr)=>arr.filter((v,i,a)=>v>=0&&v<=lastIdx&&a.indexOf(v)===i).sort((a,b)=>a-b);
   const desktopIdx=pickIdx([0,Math.round(lastIdx*0.25),Math.round(lastIdx*0.5),Math.round(lastIdx*0.75),lastIdx]);
   const mobileIdx=pickIdx([0,Math.round(lastIdx*0.5),lastIdx]);
-  chartAnimState.bt=false;const useSweepBt=sweepFlag('bt',true);
-  setChartLoading($('btc'),true);
-  btChart=new Chart($('btc'),{type:'line',data:{labels,datasets:[{data:d.kurva.map(x=>x[1]),borderColor:'#1677ff',backgroundColor:'#1677ff22',fill:true,pointRadius:0,pointHoverRadius:6,pointHoverBorderWidth:3,pointHoverBackgroundColor:'#fff',tension:0.35,borderWidth:2}]},options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{title:items=>items[0]?tgl(items[0].label):'',label:c=>money(c.parsed.y)}}},scales:{x:{display:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:false,color:'#94a3b8',font:{size:11},callback:function(_,index){const idxs=window.innerWidth<640?mobileIdx:desktopIdx;return idxs.includes(index)?fmtMY(labels[index]):''}}}}},plugins:[lineRevealPlugin,{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
-  if(useSweepBt)animateLineChart(btChart,950);
+  const c=new Chart(box.querySelector('canvas'),{type:'line',data:{labels,datasets:[{data:d.kurva.map(x=>x[1]),borderColor:'#1677ff',backgroundColor:'#1677ff22',fill:true,pointRadius:0,pointHoverRadius:6,pointHoverBorderWidth:3,pointHoverBackgroundColor:'#fff',tension:0.35,borderWidth:2}]},options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{title:items=>items[0]?tgl(items[0].label):'',label:c=>money(c.parsed.y)}}},scales:{x:{display:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:false,color:'#94a3b8',font:{size:11},callback:function(_,index){const idxs=window.innerWidth<640?mobileIdx:desktopIdx;return idxs.includes(index)?fmtMY(labels[index]):''}}}}},plugins:[lineRevealPlugin,{id:'v',afterDraw:c=>{const e=c.tooltip?.getActiveElements()[0];if(!e)return;const x=c.ctx,a=c.chartArea;x.save();x.strokeStyle='#1677ff';x.setLineDash([4,4]);x.beginPath();x.moveTo(e.element.x,a.top);x.lineTo(e.element.x,a.bottom);x.stroke();x.restore()}}]});
+  btCharts.push(c);animateLineChart(c,950);
  }
- }catch{$('msg').textContent='File ini tidak bisa dibaca.'}
+ }catch{box.innerHTML=`<p class="m">File ${esc(file)} tidak bisa dibaca.</p>`}
 }
 setTheme((()=>{try{return localStorage.getItem('theme')||'light'}catch{return'light'}})());switchPage('overview');if(token)files();loadHist();
 const run=(f,ms)=>{const go=()=>f().catch(()=>$('floating').innerHTML='<span class="m">Koneksi gagal</span>').finally(()=>setTimeout(go,ms));go()};
