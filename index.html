@@ -913,10 +913,11 @@ function render() {
         return anchor;
       })();
 
+  const fmtLocalKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const last = [...Array(100)].map((_, i) => { const d = new Date(baseStart); d.setDate(baseStart.getDate() + i); return d; });
-  const mx = Math.max(1, ...last.map(d => Math.abs(days[key(d)]?.v || 0)));
+  const mx = Math.max(1, ...last.map(d => Math.abs(days[fmtLocalKey(d)]?.v || 0)));
   $('dots').innerHTML = last.map(d => {
-    const k = key(d);
+    const k = fmtLocalKey(d);
     const x = days[k];
     if (!x) return `<i title="${tgl(d)}: Tidak ada transaksi"></i>`;
     const tone = x.v < 0 ? 'var(--down)' : 'var(--up)';
