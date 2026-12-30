@@ -71,7 +71,6 @@
       --chart-peak-fill: rgba(248, 250, 252, 0.14);
     }
 
-    /* Gaya font seragam di seluruh elemen */
     *, *::before, *::after {
       font-family: var(--font-sans);
     }
@@ -107,7 +106,6 @@
     .bg-accent { background-color: var(--accent); color: #ffffff; }
     input[type="range"] { accent-color: var(--accent); }
 
-    /* Rasio 16:9 untuk wadah grafik line agar tidak pipih di mode landscape */
     .chart-aspect-16-9 {
       aspect-ratio: 16 / 9;
       width: 100%;
@@ -115,7 +113,6 @@
       max-height: 460px;
     }
 
-    /* Fix pemisah KPI di Light & Dark Mode */
     .kpi-metrics-bar > div {
       border-color: var(--border-soft);
     }
@@ -138,7 +135,6 @@
       }
     }
 
-    /* Toggle Switch Night / Light Mode */
     .theme-switch {
       position: relative;
       display: inline-flex;
@@ -535,15 +531,11 @@
 const CFG = { url: 'https://aciduvgqgabvnsxsmjqj.supabase.co', key: 'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x', email: 'afrianfajar45@gmail.com' };
 const FONT_FAMILY = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-// Konfigurasi default Chart.js agar font seragam di semua grafik
 if (window.Chart) {
   Chart.defaults.font.family = FONT_FAMILY;
   Chart.defaults.font.size = 11;
 }
 
-/**
- * Format angka axis menjadi ringkas (K, M, B) dengan tanda minus jika negatif.
- */
 function formatCompactAxis(val) {
   const num = Number(val);
   if (!Number.isFinite(num)) return '';
@@ -630,12 +622,19 @@ const setChartLoading = () => {};
 const NAMA = { 1101: 'Asia Range', 1102: 'Asia Range', 1103: 'SnR Beol' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const money = v => (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const cls = v => v < 0 ? 'down' : 'up';
+const num = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+const money = v => { const x = num(v); return (x < 0 ? '-' : '') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+const cls = v => num(v) < 0 ? 'down' : 'up';
 const span = v => `<span class="${cls(v)}">${money(v)}</span>`;
-const pnl = r => +r.profit + +r.commission + +r.swap + +(r.fee || 0);
-const key = d => new Date(d).toLocaleDateString('en-CA');
-const tgl = d => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+const pnl = r => num(r?.profit) + num(r?.commission) + num(r?.swap) + num(r?.fee);
+const parseDate = d => {
+  if (!d) return null;
+  const s = String(d).trim().replace(' ', 'T');
+  const dt = new Date(s);
+  return Number.isNaN(dt.getTime()) ? null : dt;
+};
+const key = d => { const dt = parseDate(d); return dt ? dt.toLocaleDateString('en-CA') : ''; };
+const tgl = d => { const dt = parseDate(d); return dt ? dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'; };
 const getCssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 function applyChartThemeColors() {
@@ -752,15 +751,16 @@ const get = async path => {
 
 async function live() {
   const acc = await fetchActiveAccount();
-  const fresh = Boolean(acc && acc.last_heartbeat && (Date.now() - new Date(acc.last_heartbeat) < 60000));
+  const hbDt = parseDate(acc?.last_heartbeat);
+  const fresh = Boolean(acc && hbDt && (Date.now() - hbDt.getTime() < 60000));
   const p = (fresh && Array.isArray(acc.positions)) ? acc.positions : [];
   const labelAcc = acc ? `${acc.broker_server} #${acc.account_login}` : 'Belum ada akun aktif';
-  $('floating').innerHTML = p.length ? span(p.reduce((a, x) => a + +x.pnl, 0)) : fresh ? '' : '<span class="m">Data langsung terputus</span>';
+  $('floating').innerHTML = p.length ? span(p.reduce((a, x) => a + num(x.pnl), 0)) : fresh ? '' : '<span class="m">Data langsung terputus</span>';
   $('heartbeat-text').textContent = fresh ? `Live · ${labelAcc}` : `Terakhir · ${labelAcc}`;
   $('heartbeat-dot').style.background = fresh ? '#2563eb' : '#94a3b8';
   $('ea-server-text').textContent = fresh ? 'MetaTrader terhubung' : 'MetaTrader terputus';
   $('ea-server-dot').style.background = fresh ? '#2563eb' : '#94a3b8';
-  $('positions').innerHTML = p.map(x => `<div class="pos"><span>${esc(x.symbol)}</span>${span(+x.pnl)}</div>`).join('');
+  $('positions').innerHTML = p.map(x => `<div class="pos"><span>${esc(x.symbol)}</span>${span(num(x.pnl))}</div>`).join('');
 }
 
 async function history() {
@@ -786,7 +786,7 @@ async function history() {
 }
 
 function render() {
-  trades = rows.filter(r => r.symbol !== 'DEPOSIT');
+  trades = rows.filter(r => String(r?.symbol || '').toUpperCase() !== 'DEPOSIT');
   if (!rows.length) {
     days = {};
     chart?.destroy(); chart = null;
@@ -819,39 +819,55 @@ function render() {
     calendar();
     return;
   }
+
   days = {};
   let bal = 0, peak = 0, maxDd = 0, w = 0, l = 0, cw = 0, cl = 0, gp = 0, gl = 0;
   const line = [], durs = [], pair = {};
+
   for (const r of rows) {
+    const dt = parseDate(r.closed_at);
+    if (!dt) continue;
+    const isDep = String(r?.symbol || '').toUpperCase() === 'DEPOSIT';
     const v = pnl(r), before = bal;
     bal += v;
-    if (r.symbol === 'DEPOSIT') peak = before > 0 && peak > 0 ? peak * Math.max(0, bal) / before : bal;
+    if (isDep) peak = before > 0 && peak > 0 ? peak * Math.max(0, bal) / before : bal;
     peak = Math.max(peak, bal);
     if (peak > 0) maxDd = Math.max(maxDd, (peak - bal) / peak * 100);
-    line.push({ t: r.closed_at, v: bal });
+    line.push({ t: dt.toISOString(), v: bal });
   }
+
   for (const t of trades) {
-    const v = pnl(t), d = days[key(t.closed_at)] ??= { n: 0, v: 0, hi: 0, dd: 0, p: new Set() };
+    const dt = parseDate(t.closed_at);
+    if (!dt) continue;
+    const dKey = dt.toLocaleDateString('en-CA');
+    const v = pnl(t), d = days[dKey] ??= { n: 0, v: 0, hi: 0, dd: 0, p: new Set() };
     d.n++; d.v += v; d.hi = Math.max(d.hi, d.v); d.dd = Math.max(d.dd, d.hi - d.v); d.p.add(t.symbol);
     const p = pair[t.symbol] ??= { w: 0, l: 0, wc: 0, lc: 0 };
     if (v > 0) { gp += v; p.w += v; p.wc++; w++; l = 0; cw = Math.max(cw, w); }
     else { gl -= v; p.l -= v; p.lc++; l++; w = 0; cl = Math.max(cl, l); }
-    if (t.opened_at) durs.push((new Date(t.closed_at) - new Date(t.opened_at)) / 6e4);
+    if (t.opened_at) {
+      const odt = parseDate(t.opened_at);
+      if (odt) durs.push((dt.getTime() - odt.getTime()) / 6e4);
+    }
   }
+
   $('balance').textContent = money(bal);
   $('net').innerHTML = span(gp - gl);
   $('dd').textContent = maxDd.toFixed(2) + '%';
+
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-  const col = k => avg(trades.map(t => +t[k]).filter(x => x > 0));
+  const col = k => avg(trades.map(t => num(t[k])).filter(x => x > 0));
   const sl = col('sl_pips'), tp = col('tp_pips');
   const vs = trades.map(pnl), m = avg(vs);
   const sd = vs.length > 1 ? Math.sqrt(vs.reduce((a, v) => a + (v - m) ** 2, 0) / (vs.length - 1)) : 0;
   const f = (x, s = '') => x == null ? '–' : x.toFixed(2) + s;
   const wrNum = trades.length ? vs.filter(v => v > 0).length / trades.length * 100 : null;
+
   $('count-num').textContent = trades.length;
   $('ov-winrate').textContent = wrNum == null ? '–' : wrNum.toFixed(1) + '%';
   $('ov-pf').textContent = gl ? f(gp / gl) : '–';
   $('ov-sharpe').textContent = sd ? f(m / sd) : '–';
+
   if (window.Chart && $('winChart')) {
     window._winChart?.destroy();
     window._winChart = new Chart($('winChart'), {
@@ -867,10 +883,12 @@ function render() {
       options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
     });
   }
+
   $('recent-trades').innerHTML = trades.slice(-4).reverse().map(t => {
     const v = pnl(t);
     return `<div class="flex items-center justify-between py-2 border-b last:border-0" style="border-color:var(--border-soft)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${esc(t.symbol)}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${String(t.side || '').toLowerCase() === 'sell' ? 'bg-slate-500/15 text-slate-600 dark:text-slate-300' : 'bg-blue-500/15 text-blue-600'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`;
   }).join('') || '<p class="m">Belum ada transaksi tercatat.</p>';
+
   $('stats').innerHTML = [
     ['Rata-rata Durasi', dur(avg(durs))],
     ['Durasi Terpendek', dur(durs.length ? Math.min(...durs) : null)],
@@ -881,6 +899,7 @@ function render() {
     ['Rata-rata Take Profit', f(tp, ' pip')],
     ['Rasio Imbal Risiko', sl && tp ? '1 : ' + f(tp / sl) : '–']
   ].map(([a, b]) => `<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="text-sm font-bold mt-1">${b}</p></div>`).join('');
+
   const baseStart = dotsStart ? new Date(dotsStart + 'T00:00:00') : (() => { const d = new Date(); d.setDate(d.getDate() - 99); return d; })();
   const last = [...Array(100)].map((_, i) => { const d = new Date(baseStart); d.setDate(baseStart.getDate() + i); return d; });
   const mx = Math.max(1, ...last.map(d => Math.abs(days[key(d)]?.v || 0)));
@@ -890,6 +909,7 @@ function render() {
   }).join('');
   $('from').textContent = tgl(last[0]);
   $('to').textContent = tgl(last[99]);
+
   const top5 = Object.entries(pair).map(([s, p]) => [s, p, p.w - p.l]).sort((a, b) => b[2] - a[2]).slice(0, 5);
   const maxAbs = Math.max(1, ...top5.map(([, , netP]) => Math.abs(netP)));
   $('spread').innerHTML = top5.length
@@ -900,9 +920,13 @@ function render() {
         return `<div class="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3 min-w-0"><span class="w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-blue-600 text-white' : 'ui-subtle text-muted'}">${idx + 1}</span><div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold truncate">${esc(s)}</span><span class="text-xs font-bold shrink-0 ${cls(netP)}">${money(netP)}</span></div><div class="flex items-center justify-between gap-2 text-[10px] text-muted mt-0.5"><span>${wc}W / ${lc}L · WR ${wr.toFixed(0)}%</span><span>PF ${pfPair}</span></div><div class="h-1.5 rounded-full overflow-hidden mt-1.5" style="background:rgba(148,163,184,0.18)"><div class="h-full rounded-full" style="width:${relW}%;background:${netP < 0 ? '#64748b' : '#2563eb'}"></div></div></div></div>`;
       }).join('')}</div>`
     : '<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
+
   loadHist();
-  const sum = k => trades.reduce((a, t) => a + +(t[k] || 0), 0);
-  const week = trades.filter(t => Date.now() - new Date(t.closed_at) < 6048e5).reduce((a, t) => a + pnl(t), 0);
+  const sum = k => trades.reduce((a, t) => a + num(t[k]), 0);
+  const week = trades.filter(t => {
+    const dt = parseDate(t.closed_at);
+    return dt && (Date.now() - dt.getTime() < 6048e5);
+  }).reduce((a, t) => a + pnl(t), 0);
   $('count').textContent = `${trades.length} transaksi tercatat`;
   $('week').className = 'badge ' + cls(week);
   $('week').textContent = `${money(week)} dalam 7 hari`;
@@ -912,9 +936,18 @@ function render() {
   calendar();
 }
 
+function dur(mins) {
+  if (mins == null || !Number.isFinite(mins)) return '–';
+  const m = Math.max(0, Math.round(mins));
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}j ${m % 60}m`;
+  return `${Math.floor(h / 24)}h ${h % 24}j`;
+}
+
 const fmtDmy = d => {
-  const dt = new Date(d);
-  if (Number.isNaN(dt.getTime())) return String(d ?? '');
+  const dt = parseDate(d);
+  if (!dt) return String(d ?? '');
   const m = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   return `${String(dt.getDate()).padStart(2, '0')} ${m[dt.getMonth()]} ${dt.getFullYear()}`;
 };
@@ -1048,7 +1081,7 @@ function pairs(names) {
 
 function calendar() {
   const y = month.getFullYear(), m = month.getMonth();
-  $('cal-month-total').textContent = 'Total Bulan Ini: ' + money(trades.filter(t => { const d = new Date(t.closed_at); return d.getFullYear() === y && d.getMonth() === m; }).reduce((a, t) => a + pnl(t), 0));
+  $('cal-month-total').textContent = 'Total Bulan Ini: ' + money(trades.filter(t => { const d = parseDate(t.closed_at); return d && d.getFullYear() === y && d.getMonth() === m; }).reduce((a, t) => a + pnl(t), 0));
   $('month').textContent = month.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
   $('days').innerHTML = '<div></div>'.repeat(new Date(y, m, 1).getDay()) +
     [...Array(new Date(y, m + 1, 0).getDate())].map((_, i) => {
@@ -1079,7 +1112,7 @@ async function loadHist() {
   if (!res.ok) return;
   const list = await res.json();
   const n = (x, d) => x == null ? '–' : (+x).toFixed(d ?? 5).replace(/\.?0+$/, '');
-  const dt = x => x ? new Date(x).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '–';
+  const dt = x => { const d = parseDate(x); return d ? d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '–'; };
   $('hist').innerHTML = '<tr><th>Strategi</th><th>Pasangan</th><th>Tanggal Masuk</th><th>Tanggal Keluar</th><th>Harga Masuk</th><th>Harga Keluar</th><th>Lot</th><th>Hasil</th></tr>' +
     list.map(t => `<tr><td>${esc(NAMA[t.magic] || (+t.magic ? 'Magic ' + t.magic : 'Manual'))}</td><td>${esc(t.symbol)}</td><td>${dt(t.opened_at)}</td><td>${dt(t.closed_at)}</td><td>${n(t.open_price)}</td><td>${n(t.close_price)}</td><td>${n(t.volume, 2)}</td><td>${span(pnl(t))}</td></tr>`).join('');
 }
@@ -1396,7 +1429,6 @@ function gambar(file) {
   const modeLabel = asli.mode === 'saldo' ? 'Compound' : 'Modal Tetap';
   const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-[11px]"><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">Laba: <span class="${(+d.laba || 0) < 0 ? 'text-slate-500' : 'text-blue-600'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">DD: ${fmtAngka(d.dd, '%')}</span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">PF: ${fmtAngka(d.pf)}</span></div>`;
 
-  // Checkbox pada tabel backtest individu dihilangkan karena pemilihan dilakukan lewat Gabungan Backtest
   box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--border-soft)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-base font-bold tracking-tight truncate">${esc(cleanPair(asli.pasangan) || '–')}</p><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/10 text-muted">${modeLabel}</span></div><p class="text-xs font-semibold text-blue-600 mt-0.5 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-blue-500 p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
   box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
   let prev = +asli.deposit || 0;
@@ -1419,7 +1451,7 @@ setTheme((() => { try { return localStorage.getItem('theme') || 'light'; } catch
 switchPage('overview');
 if (token) files();
 loadHist();
-const run = (f, ms) => { const go = () => f().catch(() => $('floating').innerHTML = '<span class="m">Koneksi gagal</span>').finally(() => setTimeout(go, ms)); go(); };
+const run = (f, ms) => { const go = () => f().catch(err => { console.error(f.name, err); $('floating').innerHTML = '<span class="m">Koneksi gagal</span>'; }).finally(() => setTimeout(go, ms)); go(); };
 run(history, 60000);
 run(live, 5000);
 </script>
