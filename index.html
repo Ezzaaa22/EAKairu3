@@ -250,7 +250,7 @@
         </div>
       </header>
 
-      <div class="w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 space-y-5">
+      <div class="w-full px-4 md:px-6 pt-5 space-y-5">
 
         <!-- OVERVIEW -->
         <section id="page-overview" class="space-y-5">
@@ -377,7 +377,7 @@
               <p class="m mt-1">Berlaku untuk semua backtest. Gabungan dihitung sebagai satu akun, risiko tiap backtest mengikuti cara hitungnya.</p>
               <div id="gab" class="mt-2"></div>
             </div>
-            <div id="bt" class="space-y-5"></div>
+            <div id="bt" class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start"></div>
           </div>
           <p class="m" id="msg"></p>
     </section>
@@ -652,7 +652,7 @@ async function files(){
   Object.values(btGraf).forEach(c=>c?.destroy());btGraf={};btData={};btBox={};
   $('bt').innerHTML=names.length?'':'<p class="m ui-card p-5">Belum ada hasil backtest.</p>';
   // Siapkan wadah dulu agar urutannya tetap sesuai nama file
-  await Promise.all(names.map(n=>{const box=document.createElement('div');box.className='ui-card p-5';box.innerHTML='<p class="m">Memuat…</p>';$('bt').appendChild(box);return backtest(n,box)}));
+  await Promise.all(names.map(n=>{const box=document.createElement('div');box.className='ui-card p-5 lg:col-span-2';box.innerHTML='<p class="m">Memuat…</p>';$('bt').appendChild(box);return backtest(n,box)}));
   renderGab();
  }catch(e){$('msg').textContent='Gagal membuka Lab. Masuk ulang atau periksa pengaturan.';$('login').hidden=false}
 }
@@ -733,14 +733,22 @@ function renderGab(){
  box.innerHTML=`<p class="text-xs font-semibold text-blue-600">${list.map((d,i)=>esc(d.nama||files[i])).join(' + ')}</p><p class="m mt-1">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p><div class="h-64 mt-3"><canvas></canvas></div>`+kotak(daftarStat(g,g.ddDays));
  gabChart=grafik(box.querySelector('canvas'),seri(g.deposit,g.trx));
 }
-let btBox={},btGraf={},tunda;
+let btBox={},btGraf={},btKecil={},tunda;
 function ubahModal(){clearTimeout(tunda);tunda=setTimeout(()=>{Object.keys(btData).forEach(gambar);renderGab()},400)}
+function toggleBt(file){
+ btKecil[file]=!btKecil[file];
+ gambar(file);
+}
 function gambar(file){
- const asli=btData[file],box=btBox[file],sim=bisaSim(asli);
+ const asli=btData[file],box=btBox[file],sim=bisaSim(asli),kecil=Boolean(btKecil[file]);
  const d=sim?hitung([asli],modalSim()||+asli.deposit):asli;
  const ddDays=sim?d.ddDays:asli.periodeDdHari??asli.ddHari??asli.maxDdDays??calcMaxDdDays(asli.kurva);
  btGraf[file]?.destroy();
- box.innerHTML=`<label class="text-xs flex items-center gap-2 mb-2"><input type="checkbox" class="gab-cek"> ${sim?'Gabungkan':'Konversi ulang Excel-nya agar bisa disimulasikan dan digabung'}</label><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="text-base sm:text-lg font-bold tracking-tight">${esc(cleanPair(asli.pasangan)||'–')}</p><p class="text-xs font-semibold text-blue-600">${esc(asli.nama||file.replace(/\.json$/i,''))}</p></div><p class="m mt-1">${hariBt(asli.mulai)} sampai ${hariBt(asli.akhir)}</p><p class="m">${asli.mode==='saldo'?'Risiko dari saldo (compound)':'Risiko dari modal awal (tetap)'}</p><div class="h-64 mt-3"><canvas></canvas></div>`+kotak(daftarStat(d,ddDays));
+ box.classList.toggle('lg:col-span-2',!kecil);
+ const iconSvg=kecil
+  ?`<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5h-4m4 0v-4m0 4l-5-5"/></svg>`
+  :`<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m5 5L3 3m12 6V4h5m-5 5l6-6M9 15v5H4m5-5l-6 6m12-6v5h5m-5-5l6 6"/></svg>`;
+ box.innerHTML=`<div class="flex items-center justify-between gap-2 mb-2"><label class="text-xs flex items-center gap-2"><input type="checkbox" class="gab-cek"> ${sim?'Gabungkan':'Konversi ulang Excel-nya agar bisa disimulasikan dan digabung'}</label><button type="button" onclick="toggleBt(${JSON.stringify(file)})" title="${kecil?'Perbesar tabel':'Perkecil tabel'}" aria-label="${kecil?'Perbesar tabel':'Perkecil tabel'}" class="ui-subtle hover:border-blue-500 p-1.5 rounded-lg text-muted hover:text-current transition shrink-0">${iconSvg}</button></div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="text-base sm:text-lg font-bold tracking-tight">${esc(cleanPair(asli.pasangan)||'–')}</p><p class="text-xs font-semibold text-blue-600">${esc(asli.nama||file.replace(/\.json$/i,''))}</p></div><p class="m mt-1">${hariBt(asli.mulai)} sampai ${hariBt(asli.akhir)}</p><p class="m">${asli.mode==='saldo'?'Risiko dari saldo (compound)':'Risiko dari modal awal (tetap)'}</p><div class="h-64 mt-3"><canvas></canvas></div>`+(kecil?'':kotak(daftarStat(d,ddDays)));
  const cek=box.querySelector('.gab-cek');cek.value=file;cek.disabled=!sim;cek.checked=pilihan.has(file);cek.onchange=()=>pilih(file,cek.checked);
  let prev=+asli.deposit||0;
  const trx=sim?d.trx:(asli.kurva||[]).map(([t,v])=>{const p=v-prev;prev=v;return[t,p]});
