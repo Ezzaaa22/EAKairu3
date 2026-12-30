@@ -288,23 +288,21 @@
             <div class="lg:col-span-7 grid grid-cols-2 gap-4 items-stretch">
               <div class="ui-card p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
                 <p class="text-sm font-bold">Kinerja Akun</p>
-                <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 my-auto">
-                  <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0">
-                    <canvas id="winChart"></canvas>
-                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span class="text-[9px] text-muted">Win Rate</span>
-                      <span id="ov-winrate" class="text-xs sm:text-sm font-bold">–</span>
-                    </div>
+                <div class="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto my-1 shrink-0">
+                  <canvas id="winChart"></canvas>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span class="text-[10px] text-muted">Win Rate</span>
+                    <span id="ov-winrate" class="text-sm sm:text-base font-bold">–</span>
                   </div>
-                  <div class="space-y-2 min-w-0 text-xs flex-1 w-full text-center sm:text-left">
-                    <div>
-                      <p class="text-[10px] text-muted">Faktor Laba</p>
-                      <p id="ov-pf" class="font-bold text-blue-600 text-sm">–</p>
-                    </div>
-                    <div>
-                      <p class="text-[10px] text-muted">Rasio Sharpe</p>
-                      <p id="ov-sharpe" class="font-bold text-sm">–</p>
-                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center">
+                    <p class="text-[10px] text-muted truncate">Faktor Laba</p>
+                    <p id="ov-pf" class="font-bold text-blue-600 text-xs sm:text-sm mt-0.5 truncate">–</p>
+                  </div>
+                  <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center">
+                    <p class="text-[10px] text-muted truncate">Rasio Sharpe</p>
+                    <p id="ov-sharpe" class="font-bold text-xs sm:text-sm mt-0.5 truncate">–</p>
                   </div>
                 </div>
               </div>
@@ -349,7 +347,7 @@
             </div>
 
             <div class="lg:col-span-6 ui-card p-5">
-              <h2 class="text-sm font-bold">Sebaran Transaksi per Pasangan</h2>
+              <h2 class="text-sm font-bold">Performa Pair</h2>
               <div id="spread" class="mt-3"></div>
             </div>
           </div>
@@ -474,8 +472,8 @@ function render(){
   peak=Math.max(peak,bal);if(peak>0)maxDd=Math.max(maxDd,(peak-bal)/peak*100);line.push({t:r.closed_at,v:bal})}
  for(const t of trades){const v=pnl(t),d=days[key(t.closed_at)]??={n:0,v:0,hi:0,dd:0,p:new Set()};
   d.n++;d.v+=v;d.hi=Math.max(d.hi,d.v);d.dd=Math.max(d.dd,d.hi-d.v);d.p.add(t.symbol);
-  const p=pair[t.symbol]??={w:0,l:0};
-  if(v>0){gp+=v;p.w+=v;w++;l=0;cw=Math.max(cw,w)}else{gl-=v;p.l-=v;l++;w=0;cl=Math.max(cl,l)}
+  const p=pair[t.symbol]??={w:0,l:0,wc:0,lc:0};
+  if(v>0){gp+=v;p.w+=v;p.wc++;w++;l=0;cw=Math.max(cw,w)}else{gl-=v;p.l-=v;p.lc++;l++;w=0;cl=Math.max(cl,l)}
   if(t.opened_at)durs.push((new Date(t.closed_at)-new Date(t.opened_at))/6e4)}
  $('balance').textContent=money(bal);
  $('net').innerHTML=span(gp-gl);$('dd').textContent=maxDd.toFixed(2)+'%';
@@ -496,16 +494,18 @@ function render(){
  const last=[...Array(100)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-99+i);return d}),mx=Math.max(1,...last.map(d=>Math.abs(days[key(d)]?.v||0)));
  $('dots').innerHTML=last.map(d=>{const x=days[key(d)];return `<i style="${x?`background:var(--${x.v<0?'down':'up'});opacity:${.35+.65*Math.abs(x.v)/mx}`:''}"></i>`}).join('');
  $('from').textContent=tgl(last[0]);$('to').textContent=tgl(last[99]);
- const top=Math.max(1,...Object.values(pair).flatMap(p=>[p.w,p.l]));
- $('spread').innerHTML=Object.entries(pair).map(([s,p])=>`<div class="bar"><span>${esc(s)}</span><div class="l" title="${money(-p.l)}"><i style="width:${p.l/top*100}%;background:var(--down)"></i></div><div title="${money(p.w)}"><i style="width:${p.w/top*100}%;background:var(--up)"></i></div><span style="text-align:right" class="${cls(p.w-p.l)}">${money(p.w-p.l)}</span></div>`).join('')||'<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
+ const pairEntries=Object.entries(pair);
+ const maxCnt=Math.max(1,...pairEntries.map(([,p])=>(p.wc||0)+(p.lc||0)));
+ $('spread').innerHTML=pairEntries.length?`<div class="flex items-end justify-around gap-3 h-44 pt-4 px-2">${pairEntries.map(([s,p])=>{const wc=p.wc||0,lc=p.lc||0,tot=wc+lc,wPct=wc/maxCnt*100,lPct=lc/maxCnt*100,netP=p.w-p.l;return `<div class="flex flex-col items-center flex-1 min-w-0 h-full justify-end gap-1.5" title="${esc(s)}: ${wc} Menang, ${lc} Kalah (${money(netP)})"><span class="text-[10px] font-semibold ${cls(netP)}">${tot}</span><div class="w-full max-w-[44px] flex-1 flex flex-col justify-end rounded-t-lg overflow-hidden ui-subtle"><div style="height:${wPct}%;background:#2563eb" title="Menang: ${wc}"></div><div style="height:${lPct}%;background:#0f172a" class="dark:bg-slate-400" title="Kalah: ${lc}"></div></div><span class="text-[11px] font-medium truncate w-full text-center">${esc(s)}</span></div>`}).join('')}</div><div class="flex items-center justify-center gap-4 text-[11px] text-muted mt-3"><span class="inline-flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm" style="background:#2563eb"></i>Menang</span><span class="inline-flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-[#0f172a] dark:bg-slate-400"></i>Kalah</span></div>`:'<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
  loadHist();
  const sum=k=>trades.reduce((a,t)=>a+ +(t[k]||0),0),week=trades.filter(t=>Date.now()-new Date(t.closed_at)<6048e5).reduce((a,t)=>a+pnl(t),0);
  $('count').textContent=`${trades.length} transaksi tercatat`;$('week').className='badge '+cls(week);$('week').textContent=`${money(week)} dalam 7 hari`;
  $('cost').textContent=`Komisi ${money(sum('commission'))}\nSwap ${money(sum('swap'))}\nBiaya ${money(sum('fee'))}`;
  pairs(Object.keys(pair));drawChart(line);calendar();
 }
+const fmtDmy=d=>{const dt=new Date(d);if(Number.isNaN(dt.getTime()))return String(d??'');const m=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];return `${String(dt.getDate()).padStart(2,'0')} ${m[dt.getMonth()]} ${dt.getFullYear()}`;};
 function drawChart(line){
- $('c1').textContent=line.length?tgl(line[0].t):'';$('c2').textContent=line.length?tgl(line.at(-1).t):'';
+ $('c1').textContent=line.length?fmtDmy(line[0].t):'';$('c2').textContent=line.length?fmtDmy(line.at(-1).t):'';
  if(!window.Chart)return;chart?.destroy();
  chart=new Chart($('chart'),{type:'line',data:{labels:line.map(x=>tgl(x.t)),datasets:[{data:line.map(x=>x.v),borderColor:'#1677ff',borderWidth:2,fill:true,pointRadius:0,pointHoverRadius:8,pointHoverBorderWidth:4,pointHoverBackgroundColor:'#fff',tension:.25,
   backgroundColor:c=>{const a=c.chart.chartArea;if(!a)return 'transparent';const g=c.chart.ctx.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,'#1677ff66');g.addColorStop(1,'#1677ff00');return g}}]},
