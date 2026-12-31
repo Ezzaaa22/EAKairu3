@@ -1067,7 +1067,7 @@ function drawChart(line) {
   const sampled = [];
   for (let i = 0; i < line.length; i += step) sampled.push(line[i]);
   if (sampled.at(-1) !== line.at(-1)) sampled.push(line.at(-1));
-  const useSweepOv = line.length <= 500 && sweepFlag('overview');
+  const useSweepOv = sweepFlag('overview');
   chart = new Chart($('chart'), {
     type: 'line',
     data: {
@@ -1107,7 +1107,7 @@ function drawChart(line) {
     },
     plugins: useSweepOv ? [lineRevealPlugin, crosshair] : [crosshair]
   });
-  if (useSweepOv) animateLineChart(chart, 900);
+  if (useSweepOv) animateLineChart(chart, 950);
 }
 
 function pairs(names) {
@@ -1139,7 +1139,7 @@ function pairs(names) {
   if (!window.Chart || !names.length) return;
   pairChart?.destroy();
 
-  const useSweepPair = trades.length <= 400 && sweepFlag('pair');
+  const useSweepPair = sweepFlag('pair');
   pairChart = new Chart($('pairBalanceChart'), {
     type: 'line',
     data: {
