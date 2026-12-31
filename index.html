@@ -488,7 +488,7 @@ function formatCompactAxis(val) {
 const lineRevealPlugin = {
   id: 'lineReveal',
   beforeDatasetsDraw(c, _, opts) {
-    const p = opts?.progress;
+    const p = c.$reveal;
     if (p == null || p >= 1) return;
     const a = c.chartArea;
     if (!a) return;
@@ -499,7 +499,7 @@ const lineRevealPlugin = {
     ctx.clip();
   },
   afterDatasetsDraw(c, _, opts) {
-    const p = opts?.progress;
+    const p = c.$reveal;
     if (p == null || p >= 1) return;
     const ctx = c.ctx, a = c.chartArea;
     ctx.restore();
@@ -533,20 +533,29 @@ const lineRevealPlugin = {
   }
 };
 
-const animateLineChart = (chartInst, dur = 1050, onDone) => {
-  if (!chartInst) return;
-  const t0 = performance.now();
-  chartInst.options.plugins.lineReveal = { progress: 0.01 };
-  chartInst.update('none');
-  const step = now => {
-    const p = Math.min(1, (now - t0) / dur);
-    const eased = 1 - Math.pow(1 - p, 2.2);
-    chartInst.options.plugins.lineReveal = { progress: eased };
-    chartInst.update('none');
-    if (p < 1) requestAnimationFrame(step);
-    else { delete chartInst.options.plugins.lineReveal; chartInst.update('none'); onDone?.(); }
+const animateLineChart = (c, dur = 1050) => {
+  if (!c) return;
+  c.$reveal = 0.01;
+  c.draw();
+
+  const mulai = () => {
+    const t0 = performance.now();
+    const step = now => {
+      if (!c.ctx) return; // grafik sudah dihancurkan
+      const p = Math.min(1, Math.max(0, (now - t0) / dur));
+      c.$reveal = Math.max(0.01, 1 - Math.pow(1 - p, 2.2));
+      c.draw();
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+
+  // animasi baru jalan saat grafik terlihat di layar
+  const io = new IntersectionObserver(([e]) => {
+    if (!c.ctx) return io.disconnect();
+    if (e.isIntersecting) { io.disconnect(); mulai(); }
+  }, { threshold: 0.2 });
+  io.observe(c.canvas);
 };
 
 const swept = new Set();
@@ -612,7 +621,7 @@ function koinGagal(img) {
   img.outerHTML = koinHuruf(img.dataset.k);
 }
 const koin = kode => !LOGO[kode] || logoHilang.has(kode) ? koinHuruf(kode)
-  : `<img class="koin" src="icons/${LOGO[kode]}" data-k="${kode}" alt="" onerror="koinGagal(this)">`;
+  : `<img class="koin" loading="lazy" src="icons/${LOGO[kode]}" data-k="${kode}" alt="" onerror="koinGagal(this)">`;
 const cariKode = teks => Object.keys(LOGO).filter(k => teks.startsWith(k)).sort((a, b) => b.length - a.length);
 const logoPair = simbol => {
   const s = String(simbol || '').trim().toUpperCase().replace(/^[^A-Z0-9]+/, '').replace(/[^A-Z0-9].*$/, '');
@@ -633,8 +642,10 @@ const parseDate = d => {
   const dt = new Date(s);
   return Number.isNaN(dt.getTime()) ? null : dt;
 };
-const key = d => { const dt = parseDate(d); return dt ? dt.toLocaleDateString('en-CA') : ''; };
-const tgl = d => { const dt = parseDate(d); return dt ? dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'; };
+const fmtKey = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+const fmtTgl = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+const key = d => { const dt = parseDate(d); return dt ? fmtKey.format(dt) : ''; };
+const tgl = d => { const dt = parseDate(d); return dt ? fmtTgl.format(dt) : '-'; };
 const warna = nama => getComputedStyle(document.documentElement).getPropertyValue('--' + nama).trim();
 const yAxis = () => ({ ticks: { color: warna('muted'), callback: formatCompactAxis }, grid: { color: warna('line') } });
 
@@ -684,12 +695,10 @@ function switchPage(p) {
   $('page-title').textContent = PAGES[p][0];
   chart?.resize();
   pairChart?.resize();
-  if (p === 'overview') {
-    if (rows.length) { swept.delete('overview'); render(); }
-  }
-  if (p === 'performance') {
-    if (trades.length) { swept.delete('pair'); render(); }
-  }
+  halaman = p;
+  if (p === 'overview') swept.delete('overview');
+  if (p === 'performance') swept.delete('pair');
+  if (rows.length) render(); // hanya halaman yang dibuka yang digambar
 }
 
 function openSettingsModal() {
@@ -748,6 +757,8 @@ for (const [p, [label, , d]] of Object.entries(PAGES)) {
 }
 
 let pairChart;
+let halaman = 'overview';
+let mem = { key: '', list: [] };
 let rows = [], trades = [], days = {}, month = new Date(), dotsStart = null, chart, sig = '', activeAccount = null;
 
 async function fetchActiveAccount() {
@@ -802,7 +813,7 @@ async function history() {
   let all = [];
   if (acc?.broker_server && acc?.account_login != null) {
     const accKey = `${acc.broker_server}:${acc.account_login}`;
-    const cached = readCache(accKey);
+    const cached = mem.key === accKey ? mem.list : readCache(accKey);
     const maxId = cached.reduce((m, r) => (r.id != null && Number(r.id) > m ? Number(r.id) : m), 0);
     const baseFilter = `broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}`;
 
@@ -835,6 +846,7 @@ async function history() {
       all = all.filter(r => r.broker_server === acc.broker_server && String(r.account_login) === String(acc.account_login));
       writeCache(accKey, all);
     }
+    mem = { key: accKey, list: all };
   }
   const lastRow = all.at(-1);
   const s = `${acc ? `${acc.broker_server}:${acc.account_login}` : 'none'}|${all.length}|${lastRow?.id ?? ''}|${lastRow?.closed_at ?? ''}`;
@@ -845,6 +857,27 @@ async function history() {
     loadHist();
   }
 }
+
+let recentN = 30;
+
+function barisTrade(t) {
+  const v = pnl(t);
+  const sell = String(t.side || '').toLowerCase() === 'sell';
+  return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${namaPair(t.symbol, true)}</span><span class="px-1.5 py-0.5 rounded text-caption font-medium ${sell ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}">${moneyCompact(v)}</span></div>`;
+}
+
+function renderRecent() {
+  $('recent-trades').innerHTML = trades.slice(-recentN).reverse().map(barisTrade).join('')
+    || '<p class="m">Belum ada transaksi tercatat.</p>';
+}
+
+$('recent-trades').addEventListener('scroll', e => {
+  const el = e.target;
+  if (recentN < trades.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
+    recentN += 30;
+    renderRecent();
+  }
+});
 
 function render() {
   trades = rows.filter(r => String(r?.symbol || '').toUpperCase() !== 'DEPOSIT');
@@ -898,7 +931,7 @@ function render() {
   for (const t of trades) {
     const dt = parseDate(t.closed_at);
     if (!dt) continue;
-    const dKey = dt.toLocaleDateString('en-CA');
+    const dKey = fmtKey.format(dt);
     const v = pnl(t), d = days[dKey] ??= { n: 0, v: 0, hi: 0, dd: 0, p: new Set() };
     d.n++; d.v += v; d.hi = Math.max(d.hi, d.v); d.dd = Math.max(d.dd, d.hi - d.v); d.p.add(t.symbol);
     const p = pair[t.symbol] ??= { w: 0, l: 0, wc: 0, lc: 0 };
@@ -929,7 +962,7 @@ function render() {
   $('ov-pf').textContent = gl ? f(gp / gl) : '–';
   $('ov-sharpe').textContent = sd ? f(m / sd) : '–';
 
-  if (window.Chart && $('winChart')) {
+  if (window.Chart && $('winChart') && halaman === 'overview') {
     window._winChart?.destroy();
     window._winChart = new Chart($('winChart'), {
       type: 'doughnut',
@@ -945,10 +978,7 @@ function render() {
     });
   }
 
-  $('recent-trades').innerHTML = trades.slice().reverse().map(t => {
-    const v = pnl(t);
-    return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${namaPair(t.symbol, true)}</span><span class="px-1.5 py-0.5 rounded text-caption font-medium ${String(t.side || '').toLowerCase() === 'sell' ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}">${moneyCompact(v)}</span></div>`;
-  }).join('') || '<p class="m">Belum ada transaksi tercatat.</p>';
+  renderRecent();
 
   $('stats').innerHTML = [
     ['Average Holding Time', dur(avg(durs))],
@@ -1006,9 +1036,9 @@ function render() {
   }).reduce((a, t) => a + pnl(t), 0) * 100) / 100;
   $('week').className = week ? 'badge mt-0 ' + cls(week) : 'hidden';
   $('week').textContent = week ? `${money(week)} dalam 7 hari` : '';
-  pairs(Object.keys(pair));
-  drawChart(line);
-  calendar();
+  if (halaman === 'performance') pairs(Object.keys(pair));
+  if (halaman === 'overview') drawChart(line);
+  if (halaman === 'calendar') calendar();
 }
 
 function dur(mins) {
@@ -1083,19 +1113,17 @@ function drawChart(line) {
 function pairs(names) {
   const col = ['primary', 'ink', 'muted', 'primary-2', 'primary-hover', 'line'].map(warna);
   const netMap = Object.fromEntries(names.map(n => [n, 0]));
-  const cumMap = Object.fromEntries(names.map(n => [n, 0]));
   const seriesMap = Object.fromEntries(names.map(n => [n, []]));
   const labels = [];
+  const step = Math.max(1, Math.ceil(trades.length / 250));
 
-  for (const t of trades) {
-    const v = pnl(t);
-    if (t.symbol in netMap) {
-      netMap[t.symbol] += v;
-      cumMap[t.symbol] += v;
+  trades.forEach((t, i) => {
+    if (t.symbol in netMap) netMap[t.symbol] += pnl(t);
+    if (i % step === 0 || i === trades.length - 1) {
+      labels.push(tgl(t.closed_at));
+      for (const n of names) seriesMap[n].push(netMap[n]);
     }
-    labels.push(tgl(t.closed_at));
-    for (const n of names) seriesMap[n].push(cumMap[n]);
-  }
+  });
 
   const total = names.reduce((a, n) => a + Math.abs(netMap[n] || 0), 0) || 1;
   $('pair-chart-empty').classList.toggle('hidden', names.length > 0);
@@ -1111,17 +1139,11 @@ function pairs(names) {
   if (!window.Chart || !names.length) return;
   pairChart?.destroy();
 
-  const maxPts = 250;
-  const step = Math.max(1, Math.ceil(labels.length / maxPts));
-  const idx = [];
-  for (let i = 0; i < labels.length; i += step) idx.push(i);
-  if (idx.at(-1) !== labels.length - 1) idx.push(labels.length - 1);
-
   const useSweepPair = trades.length <= 400 && sweepFlag('pair');
   pairChart = new Chart($('pairBalanceChart'), {
     type: 'line',
     data: {
-      labels: idx.map(i => labels[i]),
+      labels,
       datasets: names.map((n, i) => ({
         label: n,
         borderColor: col[i % 6],
@@ -1130,7 +1152,7 @@ function pairs(names) {
         borderWidth: 2,
         tension: 0.25,
         pointRadius: 0,
-        data: idx.map(k => seriesMap[n][k])
+        data: seriesMap[n]
       }))
     },
     options: {
