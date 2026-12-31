@@ -1346,6 +1346,7 @@ function drawChart(line) {
     options: {
       maintainAspectRatio: false,
       animation: false,
+      layout: { padding: { bottom: 16 } },
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
@@ -1363,10 +1364,11 @@ function drawChart(line) {
         y: isDd
           ? {
               beginAtZero: true,
+              grace: '5%',
               grid: { color: warna('line') },
               ticks: { color: dangerCol, callback: v => Number(v).toFixed(0) + '%' }
             }
-          : yAxis()
+          : { ...yAxis(), grace: '5%' }
       }
     },
     plugins: [lineRevealPlugin, crosshair]
