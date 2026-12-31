@@ -132,8 +132,9 @@
     nav button svg, nav button img { width: 20px; height: 20px; flex: none; }
     @media (max-aspect-ratio:16/9) {
       aside.ui-card { width: 5rem; }
-      aside .nav-btn span, aside div.min-w-0, #sidebar-theme-label { display: none !important; }
-      aside .nav-btn { justify-content: center; }
+      aside .nav-btn span:not(.beta-tag), aside div.min-w-0, #sidebar-theme-label { display: none !important; }
+      aside .nav-btn { justify-content: center; position: relative; }
+      aside .nav-btn .beta-tag { position: absolute; top: 2px; right: 4px; font-size: 8px; }
       aside .theme-switch { margin: auto; width: 54px; flex: none; }
     }
     @media (orientation: portrait) {
@@ -175,19 +176,6 @@
       border-radius: 9999px;
       flex: none;
     }
-    .page-beta-wrap {
-      display: inline-flex;
-      align-items: center;
-      font-size: var(--fs-caption);
-      font-weight: 700;
-      line-height: 1;
-      color: var(--primary);
-      background: transparent;
-      flex: none;
-    }
-    html.dark .page-beta-wrap {
-      color: #ffffff;
-    }
     .live-dot.is-live {
       background: var(--primary);
       animation: livePulse 2.4s ease-in-out infinite;
@@ -195,6 +183,16 @@
     .live-dot.is-offline {
       background: var(--muted);
       opacity: 0.45;
+    }
+    .beta-tag {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 700;
+      color: var(--primary);
+      background: transparent;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.1;
     }
     .trade-tri {
       display: inline-flex;
@@ -271,9 +269,9 @@
     <!-- Konten Utama -->
     <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
       <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3 flex items-center justify-between gap-3">
-        <div class="min-w-0 relative inline-flex items-start gap-1.5 pr-3">
+        <div class="min-w-0 relative inline-flex items-center gap-2 pr-3">
           <h1 id="page-title" class="text-[24px] sm:text-[28px] font-bold tracking-tight leading-[1.35] py-0.5 overflow-visible">Ringkasan</h1>
-          <span id="page-beta" class="page-beta-wrap hidden mt-1">Beta</span>
+          <span id="page-beta" class="beta-tag hidden text-[10px] sm:text-[11px] uppercase tracking-wide">Beta</span>
           <span id="heartbeat-text" class="live-dot is-offline absolute right-0 top-[16%]" title="Menunggu API" aria-label="Menunggu API"></span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -914,7 +912,8 @@ for (const [p, [label, , d]] of Object.entries(PAGES)) {
     b.onclick = () => switchPage(p);
     $(nav).appendChild(b);
   };
-  add('nav-side', 'w-full flex items-center gap-3 px-3.5 py-2.5 transition', svg + `<span class="hidden lg:inline">${label}</span>`);
+  const betaSide = p === 'control' ? `<span class="beta-tag text-[9px] uppercase tracking-wide">Beta</span>` : '';
+  add('nav-side', 'w-full flex items-center gap-3 px-3.5 py-2.5 transition', svg + `<span class="hidden lg:inline-flex items-center gap-1.5 min-w-0">${label}${betaSide}</span>`);
   add('nav-mobile', 'py-2 flex justify-center transition', svg);
 }
 
