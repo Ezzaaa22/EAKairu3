@@ -145,6 +145,11 @@
         border-radius: 4px;
         background: var(--surface);
       }
+      aside .nav-btn[data-page="control"].is-active .beta-badge {
+        color: #ffffff;
+        border-color: #ffffff;
+        background: var(--primary);
+      }
       aside .theme-switch { margin: auto; width: 54px; flex: none; }
     }
     @media (orientation: portrait) {
@@ -289,12 +294,12 @@
     <!-- Konten Utama -->
     <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
       <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3 flex items-center justify-between gap-3">
-        <div class="min-w-0 relative inline-flex items-center gap-2 pr-3">
+        <div class="min-w-0 relative inline-flex items-end gap-2.5 pr-3">
           <span class="relative inline-flex items-start">
             <h1 id="page-title" class="text-[24px] sm:text-[28px] font-bold tracking-tight leading-[1.35] py-0.5 overflow-visible">Ringkasan</h1>
             <span id="heartbeat-text" class="live-dot is-offline absolute -right-2.5 top-[16%]" title="Menunggu API" aria-label="Menunggu API"></span>
           </span>
-          <span id="header-beta-badge" class="beta-badge hidden">Beta</span>
+          <span id="header-beta-badge" class="beta-badge hidden ml-0.5 mb-[5px]">Beta</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <label class="md:hidden theme-switch">
@@ -935,9 +940,8 @@ for (const [p, [label, , d]] of Object.entries(PAGES)) {
     $(nav).appendChild(b);
   };
   const betaSide = p === 'control' ? '<span class="beta-badge ml-auto hidden lg:inline-flex">Beta</span>' : '';
-  const betaMob = p === 'control' ? '<span class="beta-badge ml-1">Beta</span>' : '';
   add('nav-side', 'w-full flex items-center gap-3 px-3.5 py-2.5 transition', svg + `<span class="hidden lg:inline">${label}</span>` + betaSide);
-  add('nav-mobile', 'py-2 flex items-center justify-center transition', svg + betaMob);
+  add('nav-mobile', 'py-2 flex items-center justify-center transition', svg);
 }
 
 let pairChart;
