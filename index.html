@@ -782,18 +782,62 @@ async function live() {
   $('ea-server-dot').style.background = warna(fresh ? 'primary' : 'muted');
 }
 
+function readCache(accKey) {
+  try {
+    const raw = sessionStorage.getItem('trades_cache:' + accKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+
+function writeCache(accKey, list) {
+  try {
+    if (list.length <= 5000) sessionStorage.setItem('trades_cache:' + accKey, JSON.stringify(list));
+  } catch {}
+}
+
 async function history() {
   const acc = activeAccount || await fetchActiveAccount();
-  let all = [], part;
+  let all = [];
   if (acc?.broker_server && acc?.account_login != null) {
-    do {
-      const q = `ea_trades_publik?select=*&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`;
-      part = await get(q);
-      all = all.concat(part);
-    } while (part.length);
-    all = all.filter(r => r.broker_server === acc.broker_server && String(r.account_login) === String(acc.account_login));
+    const accKey = `${acc.broker_server}:${acc.account_login}`;
+    const cached = readCache(accKey);
+    const maxId = cached.reduce((m, r) => (r.id != null && Number(r.id) > m ? Number(r.id) : m), 0);
+    const baseFilter = `broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}`;
+
+    if (cached.length && maxId > 0) {
+      let delta = [], part;
+      do {
+        const q = `ea_trades_publik?select=*&${baseFilter}&id=gt.${maxId}&order=id.asc&limit=1000&offset=${delta.length}`;
+        part = await get(q);
+        delta = delta.concat(part);
+      } while (part.length === 1000);
+      if (delta.length) {
+        const map = new Map(cached.map(r => [r.id ?? `${r.closed_at}|${r.symbol}|${r.profit}`, r]));
+        for (const r of delta) map.set(r.id ?? `${r.closed_at}|${r.symbol}|${r.profit}`, r);
+        all = [...map.values()].sort((a, b) => {
+          const da = parseDate(a.closed_at)?.getTime() ?? 0;
+          const db = parseDate(b.closed_at)?.getTime() ?? 0;
+          return da - db || Number(a.id || 0) - Number(b.id || 0);
+        });
+        writeCache(accKey, all);
+      } else {
+        all = cached;
+      }
+    } else {
+      let part;
+      do {
+        const q = `ea_trades_publik?select=*&${baseFilter}&order=closed_at.asc,id.asc&limit=1000&offset=${all.length}`;
+        part = await get(q);
+        all = all.concat(part);
+      } while (part.length === 1000);
+      all = all.filter(r => r.broker_server === acc.broker_server && String(r.account_login) === String(acc.account_login));
+      writeCache(accKey, all);
+    }
   }
-  const s = JSON.stringify({ acc: acc ? `${acc.broker_server}:${acc.account_login}` : null, all });
+  const lastRow = all.at(-1);
+  const s = `${acc ? `${acc.broker_server}:${acc.account_login}` : 'none'}|${all.length}|${lastRow?.id ?? ''}|${lastRow?.closed_at ?? ''}`;
   if (s !== sig) {
     sig = s;
     rows = all;
@@ -988,13 +1032,18 @@ function drawChart(line) {
   $('c2').textContent = line.length ? fmtDmy(line.at(-1).t) : '';
   if (!window.Chart || !line.length) return;
   chart?.destroy();
-  const useSweepOv = sweepFlag('overview');
+  const maxPts = 300;
+  const step = Math.max(1, Math.ceil(line.length / maxPts));
+  const sampled = [];
+  for (let i = 0; i < line.length; i += step) sampled.push(line[i]);
+  if (sampled.at(-1) !== line.at(-1)) sampled.push(line.at(-1));
+  const useSweepOv = line.length <= 500 && sweepFlag('overview');
   chart = new Chart($('chart'), {
     type: 'line',
     data: {
-      labels: line.map(x => tgl(x.t)),
+      labels: sampled.map(x => tgl(x.t)),
       datasets: [{
-        data: line.map(x => x.v),
+        data: sampled.map(x => x.v),
         borderColor: warna('primary'),
         borderWidth: 2,
         fill: true,
@@ -1026,40 +1075,63 @@ function drawChart(line) {
         y: yAxis()
       }
     },
-    plugins: [lineRevealPlugin, crosshair]
+    plugins: useSweepOv ? [lineRevealPlugin, crosshair] : [crosshair]
   });
   if (useSweepOv) animateLineChart(chart, 900);
 }
 
 function pairs(names) {
   const col = ['primary', 'ink', 'muted', 'primary-2', 'primary-hover', 'line'].map(warna);
-  const net = n => trades.filter(t => t.symbol === n).reduce((a, t) => a + pnl(t), 0);
-  const total = names.reduce((a, n) => a + Math.abs(net(n)), 0) || 1;
+  const netMap = Object.fromEntries(names.map(n => [n, 0]));
+  const cumMap = Object.fromEntries(names.map(n => [n, 0]));
+  const seriesMap = Object.fromEntries(names.map(n => [n, []]));
+  const labels = [];
+
+  for (const t of trades) {
+    const v = pnl(t);
+    if (t.symbol in netMap) {
+      netMap[t.symbol] += v;
+      cumMap[t.symbol] += v;
+    }
+    labels.push(tgl(t.closed_at));
+    for (const n of names) seriesMap[n].push(cumMap[n]);
+  }
+
+  const total = names.reduce((a, n) => a + Math.abs(netMap[n] || 0), 0) || 1;
   $('pair-chart-empty').classList.toggle('hidden', names.length > 0);
   $('pair-chart-wrap').classList.toggle('hidden', !names.length);
   $('perf-mode-note').textContent = names.length ? `${names.length} pair dari ${trades.length} transaksi tertutup.` : 'Belum ada transaksi tercatat.';
   $('pair-legend').innerHTML = names.map((n, i) => `<span style="color:${col[i % 6]}">${namaPair(n)}</span>`).join('');
-  $('pair-contribution-list').innerHTML = names.map(n => `<div><div class="flex justify-between text-body"><span>${namaPair(n)}</span><span>${span(net(n))}<span class="ml-3 text-muted">${(Math.abs(net(n)) / total * 100).toFixed(1)}%</span></span></div><div class="ui-subtle rounded-full h-2 mt-1"><div class="h-full rounded-full" style="width:${Math.abs(net(n)) / total * 100}%;background:var(${net(n) < 0 ? '--danger' : '--primary'})"></div></div></div>`).join('');
-  if (!window.Chart) return;
+  $('pair-contribution-list').innerHTML = names.map(n => {
+    const val = netMap[n] || 0;
+    const pct = (Math.abs(val) / total * 100).toFixed(1);
+    return `<div><div class="flex justify-between text-body"><span>${namaPair(n)}</span><span>${span(val)}<span class="ml-3 text-muted">${pct}%</span></span></div><div class="ui-subtle rounded-full h-2 mt-1"><div class="h-full rounded-full" style="width:${pct}%;background:var(${val < 0 ? '--danger' : '--primary'})"></div></div></div>`;
+  }).join('');
+
+  if (!window.Chart || !names.length) return;
   pairChart?.destroy();
-  const useSweepPair = sweepFlag('pair');
+
+  const maxPts = 250;
+  const step = Math.max(1, Math.ceil(labels.length / maxPts));
+  const idx = [];
+  for (let i = 0; i < labels.length; i += step) idx.push(i);
+  if (idx.at(-1) !== labels.length - 1) idx.push(labels.length - 1);
+
+  const useSweepPair = trades.length <= 400 && sweepFlag('pair');
   pairChart = new Chart($('pairBalanceChart'), {
     type: 'line',
     data: {
-      labels: trades.map(t => tgl(t.closed_at)),
-      datasets: names.map((n, i) => {
-        let a = 0;
-        return {
-          label: n,
-          borderColor: col[i % 6],
-          backgroundColor: col[i % 6] + '14',
-          fill: true,
-          borderWidth: 2,
-          tension: 0.25,
-          pointRadius: 0,
-          data: trades.map(t => t.symbol === n ? a += pnl(t) : a)
-        };
-      })
+      labels: idx.map(i => labels[i]),
+      datasets: names.map((n, i) => ({
+        label: n,
+        borderColor: col[i % 6],
+        backgroundColor: col[i % 6] + '14',
+        fill: true,
+        borderWidth: 2,
+        tension: 0.25,
+        pointRadius: 0,
+        data: idx.map(k => seriesMap[n][k])
+      }))
     },
     options: {
       maintainAspectRatio: false,
@@ -1071,7 +1143,7 @@ function pairs(names) {
         y: yAxis()
       }
     },
-    plugins: [lineRevealPlugin]
+    plugins: useSweepPair ? [lineRevealPlugin] : []
   });
   if (useSweepPair) animateLineChart(pairChart, 850);
 }
