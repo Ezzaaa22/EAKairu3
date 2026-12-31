@@ -130,13 +130,21 @@
       aside .nav-btn { justify-content: center; }
       aside .theme-switch { margin: auto; }
     }
-    .scroll-hover { overflow-y: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+    /* Global scrollbar style mengikuti Transaksi Terakhir */
+    .scroll-hover { overflow: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
     .scroll-hover:hover, .scroll-hover:focus { scrollbar-color: var(--muted) transparent; }
+    .scroll-hover::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-hover::-webkit-scrollbar-track { background: transparent; }
+    .scroll-hover::-webkit-scrollbar-thumb { background-color: transparent; border-radius: 9999px; }
+    .scroll-hover:hover::-webkit-scrollbar-thumb,
+    .scroll-hover:focus::-webkit-scrollbar-thumb { background-color: var(--muted); }
+    /* Latar grafik backtest mengikuti warna Peak (--ink) versi lembut agar kontras tetap terjaga */
+    .bt-chart-bg { background: color-mix(in srgb, var(--ink) 8%, var(--surface)); border: 1px solid var(--line); }
     /* gabungan dua logo selalu persegi (1:1); ubah --logo untuk memperbesar/memperkecil */
     .pair-logo { --logo: 24px; position: relative; display: inline-block; flex: none; width: var(--logo); aspect-ratio: 1; }
     .koin { position: absolute; width: 68%; height: 68%; border-radius: 9999px; object-fit: cover; background: var(--surface); box-shadow: 0 0 0 1.5px var(--surface); }
-    .koin:first-child { bottom: 0; left: 0; z-index: 1; }     /* nama depan: kiri atas, di depan */
-    .koin:last-child { right: 0; top: 0; }              /* nama belakang: kanan bawah */
+    .koin:first-child { bottom: 0; left: 0; z-index: 1; }  /* pair utama di bawah */
+    .koin:last-child { top: 0; right: 0; }                 /* pasangan di atas */
     .koin:only-child { width: 100%; height: 100%; }          /* simbol tanpa pasangan */
     span.koin { display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); font-size: var(--fs-caption); font-weight: 700; }
   </style>
@@ -239,7 +247,6 @@
                 <button onclick="switchPage('control')" class="btn-primary px-3.5 py-2">Analisis Lab</button>
                 <button onclick="switchPage('performance')" class="ui-subtle btn-ghost px-3.5 py-2">Lihat Kinerja</button>
               </div>
-              <div id="positions"></div>
             </div>
 
             <div class="lg:col-span-7 grid grid-cols-2 gap-4 items-stretch">
@@ -264,12 +271,12 @@
                 </div>
               </div>
 
-              <div class="ui-card p-4 sm:p-5 flex flex-col gap-3 min-w-0">
+              <div class="ui-card p-4 sm:p-5 pb-3 sm:pb-4 flex flex-col gap-2 min-w-0">
                 <div class="flex items-center justify-between gap-1">
                   <h2 class="text-title font-bold truncate">Transaksi Terakhir</h2>
                   <button onclick="switchPage('performance')" class="text-small font-semibold text-primary hover:underline shrink-0">Semua</button>
                 </div>
-                <div id="recent-trades" tabindex="0" class="scroll-hover max-h-[180px] pr-2 text-body">
+                <div id="recent-trades" tabindex="0" class="scroll-hover flex-1 max-h-[216px] pr-2 text-body">
                   <p class="m">Belum ada transaksi tercatat.</p>
                 </div>
               </div>
@@ -375,7 +382,7 @@
                 <p class="m">Riwayat transaksi hanya untuk admin.</p>
                 <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
               </div>
-              <div class="overflow-auto max-h-96"><table id="hist"></table></div>
+              <div class="scroll-hover max-h-96" tabindex="0"><table id="hist"></table></div>
             </div>
             <div class="ui-card p-5">
               <h2 class="text-title font-bold mb-3">Kontribusi Laba per Pasangan</h2>
@@ -715,7 +722,6 @@ async function live() {
   $('heartbeat-dot').style.background = warna(fresh ? 'primary' : 'muted');
   $('ea-server-text').textContent = fresh ? 'MetaTrader terhubung' : 'MetaTrader terputus';
   $('ea-server-dot').style.background = warna(fresh ? 'primary' : 'muted');
-  $('positions').innerHTML = p.map(x => `<div class="pos"><span>${namaPair(x.symbol)}</span>${span(num(x.pnl))}</div>`).join('');
 }
 
 async function history() {
@@ -761,7 +767,6 @@ function render() {
     $('week').className = 'hidden';
     $('c1').textContent = '';
     $('c2').textContent = '';
-    $('positions').innerHTML = '';
     $('floating').innerHTML = '';
     $('pair-chart-empty').classList.remove('hidden');
     $('pair-chart-wrap').classList.add('hidden');
@@ -882,12 +887,12 @@ function render() {
   const topPair = Object.entries(pair).map(([s, p]) => [s, p, p.w - p.l]).sort((a, b) => b[2] - a[2]).slice(0, 4);
   const maxAbs = Math.max(1, ...topPair.map(([, , netP]) => Math.abs(netP)));
   $('spread').innerHTML = topPair.length
-    ? `<div class="grid h-full auto-rows-fr gap-3 ${topPair.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}">${topPair.map(([s, p, netP], idx) => {
+    ? `<div class="grid h-full auto-rows-fr gap-3 ${topPair.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}">${topPair.map(([s, p, netP]) => {
         const wc = p.wc || 0, lc = p.lc || 0, tot = wc + lc, wr = tot ? (wc / tot * 100) : 0;
         const pfPair = p.l > 0 ? (p.w / p.l).toFixed(2) : (p.w > 0 ? '∞' : '0.00');
         const relW = Math.max(6, Math.round(Math.abs(netP) / maxAbs * 100));
         return `<div class="ui-subtle rounded-xl p-3 flex flex-col justify-center gap-1.5 min-w-0">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="w-5 h-5 rounded-md text-small font-bold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-primary text-on-primary' : 'bg-surface border border-line text-muted'}">${idx + 1}</span><span class="text-body font-bold truncate">${namaPair(s, true)}</span><span class="${topPair.length > 2 ? 'w-full sm:w-auto sm:ml-auto' : 'ml-auto'} text-title font-bold ${cls(netP)}">${money(netP)}</span></div>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-body font-bold truncate">${namaPair(s, true)}</span><span class="${topPair.length > 2 ? 'w-full sm:w-auto sm:ml-auto' : 'ml-auto'} text-title font-bold ${cls(netP)}">${money(netP)}</span></div>
           <div class="flex flex-wrap justify-between gap-x-2 text-caption text-muted"><span>${wc}W / ${lc}L · WR ${wr.toFixed(0)}%</span><span>PF ${pfPair}</span></div>
           <div class="h-1.5 rounded-full overflow-hidden bg-line"><div class="h-full rounded-full" style="width:${relW}%;background:var(${netP < 0 ? '--danger' : '--primary'})"></div></div>
         </div>`;
@@ -1167,19 +1172,7 @@ function grafik(canvas, points) {
       animation: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: {
-          display: true,
-          align: 'end',
-          labels: {
-            usePointStyle: true,
-            pointStyle: 'circle',
-            boxWidth: 5,
-            boxHeight: 5,
-            padding: 12,
-            color: tickCol,
-            font: { family: FONT_FAMILY, size: ukuran('small'), weight: '500' }
-          }
-        },
+        legend: { display: false },
         tooltip: {
           displayColors: false,
           titleFont: { family: FONT_FAMILY, size: ukuran('small') },
@@ -1315,11 +1308,11 @@ function renderGab() {
 
   if (list.length < 2) {
     const kosong = { deposit: null, laba: null, imbal: null, dd: null, pf: null, menang: null, transaksi: 0, rataMenang: null, rataKalah: null, menangBeruntun: '–', kalahBeruntun: '–' };
-    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="chart-aspect-16-9 mt-3 flex items-center justify-center border border-dashed rounded-xl text-body text-muted bg-subtle" style="border-color:var(--line)">Pilih minimal 2 chip backtest di atas untuk mulai menggabungkan.</div>` + gabHero(kosong, 0);
+    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="chart-aspect-16-9 mt-3 flex items-center justify-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 chip backtest di atas untuk mulai menggabungkan.</div>` + gabHero(kosong, 0);
     return;
   }
   const g = hitung(list, modalSim() || Math.max(...list.map(d => +d.deposit)));
-  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + gabHero(g, g.ddDays);
+  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="chart-aspect-16-9 mt-3 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div>` + gabHero(g, g.ddDays);
   gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx));
 }
 
@@ -1339,7 +1332,7 @@ function gambar(file) {
   const modeLabel = asli.mode === 'saldo' ? 'Compound' : 'Modal Tetap';
   const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-small"><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">Laba: <span class="${(+d.laba || 0) < 0 ? 'text-danger' : 'text-primary'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">DD: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">PF: ${fmtAngka(d.pf)}</span></div>`;
 
-  box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--line)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-heading font-bold tracking-tight truncate">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted">${modeLabel}</span></div><p class="text-body font-semibold text-primary mt-0.5 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
+  box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--line)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-heading font-bold tracking-tight truncate">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted">${modeLabel}</span></div><p class="text-body font-semibold text-primary mt-2 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 mt-3 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
   box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
   let prev = +asli.deposit || 0;
   const trx = sim ? d.trx : (asli.kurva || []).map(([t, v]) => { const p = v - prev; prev = v; return [t, p]; });
