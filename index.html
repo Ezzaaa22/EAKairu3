@@ -823,45 +823,41 @@ let halaman = 'overview';
 let mem = { key: '', list: [] };
 let rows = [], trades = [], days = {}, month = new Date(), dotsStart = null, chart, sig = '', activeAccount = null;
 
-let accountSwitchTimer = null;
-let lastAccountKey = '';
-
 async function fetchActiveAccount() {
   try {
     const list = await get('ea_active_account_view?select=id,broker_server,account_login,positions,last_heartbeat,is_online&limit=1');
     const cur = list?.[0] || null;
     activeAccount = cur && cur.broker_server && cur.account_login != null
-      ? { id: cur.id ?? null, broker_server: cur.broker_server, account_login: cur.account_login, is_online: Boolean(cur.is_online), positions: cur.positions || [], last_heartbeat: cur.last_heartbeat }
+      ? { broker_server: cur.broker_server, account_login: cur.account_login, is_online: Boolean(cur.is_online), positions: cur.positions || [], last_heartbeat: cur.last_heartbeat }
       : null;
   } catch {
     activeAccount = null;
   }
   return activeAccount;
 }
+const get = async path => {
+  const r = await fetch(CFG.url + '/rest/v1/' + path, { headers: { apikey: CFG.key } });
+  if (!r.ok) throw r.status;
+  return r.json();
+};
 
-function accountKeyOf(acc) {
-  if (!acc?.broker_server || acc?.account_login == null) return '';
-  return `${acc.id ?? ''}|${acc.broker_server}|${acc.account_login}`;
+let prevAccKey = null;
+let liveRealtimeSub = null;
+
+function accountKey(acc) {
+  return acc?.broker_server && acc?.account_login != null
+    ? `${acc.broker_server}:${acc.account_login}`
+    : '';
 }
 
-function applyAccountHeader(acc, fresh) {
-  const p = (fresh && Array.isArray(acc?.positions)) ? acc.positions : [];
-  const labelAcc = acc
-    ? `${acc.broker_server} #${acc.account_login}${acc.id != null ? ` · ID ${acc.id}` : ''}`
-    : 'Belum ada akun aktif';
-  $('floating').innerHTML = p.length ? span(p.reduce((a, x) => a + num(x.pnl), 0)) : fresh ? '' : '<span class="m">Floating terputus</span>';
-  $('account').textContent = labelAcc;
-  $('heartbeat-text').textContent = fresh ? 'Live' : 'Offline';
-  $('heartbeat-dot').style.background = warna(fresh ? 'primary' : 'muted');
-  $('ea-server-text').textContent = fresh ? 'MetaTrader terhubung' : 'MetaTrader terputus';
-  $('ea-server-dot').style.background = warna(fresh ? 'primary' : 'muted');
-}
-
-async function handleAccountSwitch(acc) {
-  const nextKey = accountKeyOf(acc);
-  if (nextKey === lastAccountKey) return false;
-  const hadPrev = Boolean(lastAccountKey);
-  lastAccountKey = nextKey;
+async function onAccountChanged(acc) {
+  const k = accountKey(acc);
+  if (prevAccKey === null) {
+    prevAccKey = k;
+    return;
+  }
+  if (k === prevAccKey) return;
+  prevAccKey = k;
   sig = '';
   rows = [];
   trades = [];
@@ -870,29 +866,78 @@ async function handleAccountSwitch(acc) {
   histList = [];
   histN = 50;
   recentN = 30;
-  if (hadPrev) {
-    showToast(acc ? `Akun beralih ke ${acc.broker_server} #${acc.account_login}` : 'Akun aktif terputus');
-  }
   render();
-  await history().catch(() => {});
-  return true;
+  await history();
+  if (token) await loadHist();
+  showToast(k ? `Akun berganti ke ${acc.broker_server} #${acc.account_login}` : 'Akun aktif terputus');
 }
-const get = async path => {
-  const r = await fetch(CFG.url + '/rest/v1/' + path, { headers: { apikey: CFG.key } });
-  if (!r.ok) throw r.status;
-  return r.json();
-};
 
 async function live() {
   const acc = await fetchActiveAccount();
+  await onAccountChanged(acc);
   const hbDt = parseDate(acc?.last_heartbeat);
   const fresh = Boolean(acc && hbDt && (Date.now() - hbDt.getTime() < 60000));
-  applyAccountHeader(acc, fresh);
-  const nextKey = accountKeyOf(acc);
-  if (nextKey !== lastAccountKey) {
-    clearTimeout(accountSwitchTimer);
-    accountSwitchTimer = setTimeout(() => { handleAccountSwitch(acc); }, 150);
-  }
+  const p = (fresh && Array.isArray(acc.positions)) ? acc.positions : [];
+  const labelAcc = acc ? `${acc.broker_server} #${acc.account_login}` : 'Belum ada akun aktif';
+  $('floating').innerHTML = p.length ? span(p.reduce((a, x) => a + num(x.pnl), 0)) : fresh ? '' : '<span class="m">Floating terputus</span>';
+  $('account').textContent = labelAcc;
+  $('heartbeat-text').textContent = fresh ? 'Live' : 'Offline';
+  $('heartbeat-dot').style.background = warna(fresh ? 'primary' : 'muted');
+  $('ea-server-text').textContent = fresh ? 'MetaTrader terhubung' : 'MetaTrader terputus';
+  $('ea-server-dot').style.background = warna(fresh ? 'primary' : 'muted');
+}
+
+function initAccountRealtime() {
+  if (liveRealtimeSub || typeof WebSocket === 'undefined') return;
+  const wsUrl = CFG.url.replace(/^http/i, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CFG.key) + '&vsn=1.0.0';
+  let ws;
+  let hbTimer = null;
+  let reconnectTimer = null;
+  let closedByUser = false;
+
+  const connect = () => {
+    if (closedByUser) return;
+    ws = new WebSocket(wsUrl);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({
+        topic: 'realtime:public:ea_accounts',
+        event: 'phx_join',
+        payload: { config: { broadcast: { self: false }, presence: { key: '' } } },
+        ref: '1'
+      }));
+      hbTimer = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'hb' }));
+        }
+      }, 25000);
+    };
+    ws.onmessage = async ev => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.event === 'postgres_changes' || msg.event === 'INSERT' || msg.event === 'UPDATE') {
+          await live();
+        }
+      } catch {}
+    };
+    ws.onclose = () => {
+      clearInterval(hbTimer);
+      if (!closedByUser) reconnectTimer = setTimeout(connect, 5000);
+    };
+    ws.onerror = () => {
+      try { ws.close(); } catch {}
+    };
+  };
+
+  connect();
+  liveRealtimeSub = {
+    close() {
+      closedByUser = true;
+      clearInterval(hbTimer);
+      clearTimeout(reconnectTimer);
+      try { ws?.close(); } catch {}
+      liveRealtimeSub = null;
+    }
+  };
 }
 
 function readCache(accKey) {
@@ -1760,47 +1805,10 @@ switchPage('overview');
 renderAuthButton();
 if (token) files();
 loadHist();
-let rtSocket = null, rtReconnectTimer = null, rtRef = 1;
-function connectRealtimeAccount() {
-  if (!window.WebSocket) return;
-  try {
-    const wsUrl = CFG.url.replace(/^http/i, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CFG.key) + '&vsn=1.0.0';
-    const ws = new WebSocket(wsUrl);
-    rtSocket = ws;
-    const ping = setInterval(() => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(rtRef++) }));
-    }, 25000);
-    ws.onopen = () => {
-      ws.send(JSON.stringify({
-        topic: 'realtime:public:ea_active_account',
-        event: 'phx_join',
-        payload: { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, postgres_changes: [{ event: '*', schema: 'public', table: 'ea_active_account' }] } },
-        ref: String(rtRef++)
-      }));
-    };
-    ws.onmessage = ev => {
-      try {
-        const msg = JSON.parse(ev.data);
-        if (msg?.event === 'postgres_changes') {
-          clearTimeout(accountSwitchTimer);
-          accountSwitchTimer = setTimeout(() => { live().catch(() => {}); }, 200);
-        }
-      } catch {}
-    };
-    ws.onclose = () => {
-      clearInterval(ping);
-      if (rtSocket === ws) rtSocket = null;
-      clearTimeout(rtReconnectTimer);
-      rtReconnectTimer = setTimeout(connectRealtimeAccount, 5000);
-    };
-    ws.onerror = () => { try { ws.close(); } catch {} };
-  } catch {}
-}
-
 const run = (f, ms) => { const go = () => f().catch(err => { console.error(f.name, err); $('floating').innerHTML = '<span class="m">Koneksi gagal</span>'; }).finally(() => setTimeout(go, ms)); go(); };
 run(history, 60000);
+initAccountRealtime();
 run(live, 5000);
-connectRealtimeAccount();
 </script>
 </body>
 </html>
