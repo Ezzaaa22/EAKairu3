@@ -135,8 +135,8 @@
     /* gabungan dua logo selalu persegi (1:1); ubah --logo untuk memperbesar/memperkecil */
     .pair-logo { --logo: 24px; position: relative; display: inline-block; flex: none; width: var(--logo); aspect-ratio: 1; }
     .koin { position: absolute; width: 68%; height: 68%; border-radius: 9999px; object-fit: cover; background: var(--surface); box-shadow: 0 0 0 1.5px var(--surface); }
-    .koin:first-child { top: 0; left: 0; z-index: 1; }     /* nama depan: kiri atas, di depan */
-    .koin:last-child { right: 0; bottom: 0; }              /* nama belakang: kanan bawah */
+    .koin:first-child { bottom: 0; left: 0; z-index: 1; }     /* nama depan: kiri atas, di depan */
+    .koin:last-child { right: 0; top: 0; }              /* nama belakang: kanan bawah */
     .koin:only-child { width: 100%; height: 100%; }          /* simbol tanpa pasangan */
     span.koin { display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); font-size: var(--fs-caption); font-weight: 700; }
   </style>
