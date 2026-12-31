@@ -28,168 +28,26 @@
   </script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <style>
-    :root {
-      --bg-canvas: #f4f6fa;
-      --bg-surface: #ffffff;
-      --bg-subtle: #f8fafc;
-      --bg-hero: linear-gradient(135deg, #eff6ff 0%, #ffffff 55%, #f8fafc 100%);
-      --border-soft: #e2e8f0;
-      --border-accent: rgba(37, 99, 235, 0.28);
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --accent: #2563eb;
-      --accent-soft: rgba(37, 99, 235, 0.12);
-      --up: #2563eb;
-      --down: #64748b;
-      --danger: #e11d48;
-      --danger-soft: rgba(225, 29, 72, 0.12);
-      --chart-grid: rgba(15, 23, 42, 0.08);
-      --chart-tick: #475569;
-      --chart-peak: #0f172a;
-      --chart-peak-fill: rgba(15, 23, 42, 0.10);
-      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    html.dark {
-      --bg-canvas: #0b1120;
-      --bg-surface: #111827;
-      --bg-subtle: #162033;
-      --bg-hero: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, #111827 55%, #0f172a 100%);
-      --border-soft: #243044;
-      --border-accent: rgba(96, 165, 250, 0.30);
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.18);
-      --up: #60a5fa;
-      --down: #94a3b8;
-      --danger: #fb7185;
-      --danger-soft: rgba(251, 113, 133, 0.16);
-      --chart-grid: rgba(148, 163, 184, 0.16);
-      --chart-tick: #cbd5e1;
-      --chart-peak: #f8fafc;
-      --chart-peak-fill: rgba(248, 250, 252, 0.14);
-    }
-
-    *, *::before, *::after {
-      font-family: var(--font-sans);
-    }
-
-    body {
-      background-color: var(--bg-canvas);
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      -webkit-tap-highlight-color: transparent;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .ui-card {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-soft);
-      border-radius: 14px;
-      box-shadow: none;
-    }
-
-    .ui-subtle {
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-soft);
-    }
-
-    .ui-hero-card {
-      background: var(--bg-hero);
-      border: 1px solid var(--border-accent);
-      border-radius: 14px;
-    }
-
+    :root { --bg-canvas: #f4f6fa; --bg-surface: #ffffff; --bg-subtle: #f8fafc; --bg-hero: linear-gradient(135deg, #eff6ff 0%, #ffffff 55%, #f8fafc 100%); --border-soft: #e2e8f0; --border-accent: rgba(37, 99, 235, 0.28); --text-main: #0f172a; --text-muted: #64748b; --accent: #2563eb; --accent-soft: rgba(37, 99, 235, 0.12); --up: #2563eb; --down: #64748b; --danger: #e11d48; --danger-soft: rgba(225, 29, 72, 0.12); --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html.dark { --bg-canvas: #0b1120; --bg-surface: #111827; --bg-subtle: #162033; --bg-hero: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, #111827 55%, #0f172a 100%); --border-soft: #243044; --border-accent: rgba(96, 165, 250, 0.30); --text-main: #f1f5f9; --text-muted: #94a3b8; --accent: #3b82f6; --accent-soft: rgba(59, 130, 246, 0.18); --up: #60a5fa; --down: #94a3b8; --danger: #fb7185; --danger-soft: rgba(251, 113, 133, 0.16); }
+    *, *::before, *::after { font-family: var(--font-sans); }
+    body { background-color: var(--bg-canvas); color: var(--text-main); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease, color 0.2s ease; }
+    .ui-card { background-color: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: 14px; box-shadow: none; }
+    .ui-subtle { background-color: var(--bg-subtle); border: 1px solid var(--border-soft); }
+    .ui-hero-card { background: var(--bg-hero); border: 1px solid var(--border-accent); border-radius: 14px; }
     .text-muted { color: var(--text-muted); }
     .text-accent { color: var(--accent); }
     .bg-accent { background-color: var(--accent); color: #ffffff; }
     input[type="range"] { accent-color: var(--accent); }
-
-    .chart-aspect-16-9 {
-      aspect-ratio: 16 / 9;
-      width: 100%;
-      min-height: 240px;
-      max-height: 460px;
-    }
-
-    .kpi-metrics-bar > div {
-      border-color: var(--border-soft);
-    }
-    @media (min-width: 640px) {
-      .kpi-metrics-bar > div {
-        border-top: 0;
-        border-left: 1px solid var(--border-soft);
-      }
-      .kpi-metrics-bar > div:first-child {
-        border-left: 0;
-      }
-    }
-    @media (min-width: 1024px) {
-      .kpi-metrics-bar > div {
-        border-top: 0;
-        border-left: 1px solid var(--border-soft);
-      }
-      .kpi-metrics-bar > div:first-child {
-        border-left: 0;
-      }
-    }
-
-    .theme-switch {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      width: 54px;
-      height: 28px;
-      cursor: pointer;
-    }
+    .chart-aspect-16-9 { aspect-ratio: 16 / 9; width: 100%; min-height: 240px; max-height: 460px; }
+    .theme-switch { position: relative; display: inline-flex; align-items: center; width: 54px; height: 28px; cursor: pointer; }
     .theme-switch input { opacity: 0; width: 0; height: 0; }
-    .theme-track {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 9999px;
-      background: #e2e8f0;
-      border: 1px solid #cbd5e1;
-      transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-    .theme-thumb {
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 22px;
-      height: 22px;
-      border-radius: 9999px;
-      background: #ffffff;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      transition: transform 0.2s ease, background-color 0.2s ease;
-    }
-    html.dark .theme-track {
-      background: #1e293b;
-      border-color: #334155;
-    }
-    .theme-switch input:checked + .theme-track .theme-thumb {
-      transform: translateX(26px);
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    .nav-btn.is-active {
-      background-color: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 600;
-    }
-    html.dark .nav-btn.is-active {
-      background-color: var(--accent-soft);
-      color: #93c5fd;
-    }
-
-    .kpi-split > div { border-color: var(--border-soft); }
-
+    .theme-track { position: relative; width: 100%; height: 100%; border-radius: 9999px; background: #e2e8f0; border: 1px solid #cbd5e1; transition: background-color 0.2s ease, border-color 0.2s ease; }
+    .theme-thumb { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 9999px; background: #ffffff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); display: flex; align-items: center; justify-content: center; font-size: 11px; transition: transform 0.2s ease, background-color 0.2s ease; }
+    html.dark .theme-track { background: #1e293b; border-color: #334155; }
+    .theme-switch input:checked + .theme-track .theme-thumb { transform: translateX(26px); background: #2563eb; color: #ffffff; }
+    .nav-btn.is-active { background-color: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    html.dark .nav-btn.is-active { background-color: var(--accent-soft); color: #93c5fd; }
     aside.ui-card { border: 0; border-radius: 0; }
     html.dark aside.ui-card { background: var(--bg-surface); color: var(--text-main); border-right: 1px solid var(--border-soft); }
     html.dark aside .text-muted { color: var(--text-muted); }
@@ -197,21 +55,15 @@
     html.dark aside .nav-btn:hover { color: var(--text-main); background: var(--bg-subtle); }
     aside .nav-btn.is-active, html.dark aside .nav-btn.is-active { background: var(--accent); color: #fff; }
     header.ui-card { border-radius: 0; }
-
     .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 8px; }
     .badge.up { background: var(--accent-soft); color: var(--up); }
     .badge.down { background: var(--danger-soft); color: var(--danger); }
-
     .pos { display: flex; justify-content: space-between; border-top: 1px solid var(--border-soft); padding: 6px 0; font-size: 13px; text-align: left; }
     .up { color: var(--up); }
     .down { color: var(--down); }
     .m { color: var(--text-muted); font-size: 12px; }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--border-soft); }
-    .bar { display: grid; grid-template-columns: 70px 1fr 1fr 70px; align-items: center; margin: 8px 0; font-size: 12px; }
-    .bar div { height: 14px; display: flex; }
-    .bar .l { justify-content: flex-end; border-right: 1px solid var(--text-muted); }
-    .bar i { height: 100%; }
     #hist { width: 100%; white-space: nowrap; font-size: 12px; }
     #hist td, #hist th { padding: 8px; text-align: left; border-bottom: 1px solid var(--border-soft); }
     .day { position: relative; aspect-ratio: 1; border: 1px solid var(--border-soft); border-radius: 8px; padding: 4px; font-size: 11px; transition: transform .15s; }
@@ -228,8 +80,15 @@
       aside .theme-switch { margin: auto; }
     }
   </style>
+  <style type="text/tailwindcss">
+    @layer components {
+      .btn-primary { @apply rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition; }
+      .btn-ghost { @apply hover:border-blue-500 rounded-xl text-xs font-medium transition; }
+    }
+  </style>
 </head>
 <body class="min-h-screen">
+  <svg class="hidden"><symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></symbol></svg>
 
   <div class="flex min-h-screen">
     <!-- Sidebar Kiri -->
@@ -242,24 +101,7 @@
         </div>
       </div>
 
-      <nav class="flex-1 px-3 space-y-1 text-sm">
-        <button data-page="overview" onclick="switchPage('overview')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-          <span class="hidden lg:inline">Ringkasan</span>
-        </button>
-        <button data-page="control" onclick="switchPage('control')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.8A2 2 0 007 20.8h10a2 2 0 001.8-3L14 8.5V3M7.5 15h9"/></svg>
-          <span class="hidden lg:inline">Lab</span>
-        </button>
-        <button data-page="performance" onclick="switchPage('performance')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
-          <span class="hidden lg:inline">Kinerja</span>
-        </button>
-        <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-muted hover:text-current transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-          <span class="hidden lg:inline">Kalender</span>
-        </button>
-      </nav>
+      <nav id="nav-side" class="flex-1 px-3 space-y-1 text-sm"></nav>
 
       <!-- Toggle Night / Light Mode -->
       <div class="p-4 border-t flex items-center justify-between gap-2" style="border-color: var(--border-soft);">
@@ -331,12 +173,10 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button onclick="switchPage('control')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Analisis Lab</button>
-                <button onclick="switchPage('performance')" class="ui-subtle hover:border-blue-500 px-3.5 py-2 rounded-xl text-xs font-medium transition">Lihat Kinerja</button>
+                <button onclick="switchPage('control')" class="btn-primary px-3.5 py-2">Analisis Lab</button>
+                <button onclick="switchPage('performance')" class="ui-subtle btn-ghost px-3.5 py-2">Lihat Kinerja</button>
               </div>
               <div id="positions"></div>
-              <p id="count" class="hidden"></p>
-              <p id="cost" class="text-[10px] text-muted whitespace-pre-line hidden"></p>
             </div>
 
             <div class="lg:col-span-7 grid grid-cols-2 gap-4 items-stretch">
@@ -394,7 +234,7 @@
                 <h2 class="text-sm font-bold">Jejak 100 Hari Terakhir</h2>
                 <div class="relative inline-flex items-center">
                   <button id="dots-pick" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:underline cursor-pointer" title="Pilih tanggal mulai">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <svg class="w-4 h-4 shrink-0"><use href="#cal"/></svg>
                     <span>Pilih Tanggal</span>
                   </button>
                   <input id="dots-start" type="date" style="position:absolute;width:0;height:0;opacity:0;pointer-events:none" />
@@ -416,7 +256,7 @@
           <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
           <div id="login" class="ui-card p-5">
             <p class="m">Masuk untuk melihat file.</p>
-            <button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button>
+            <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
           </div>
           <div id="files" hidden class="space-y-5">
             <div class="ui-card ui-hero-card p-5 md:p-6">
@@ -434,9 +274,8 @@
                     <span>Modal ($)</span>
                     <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" oninput="ubahModal()" class="bg-transparent font-bold text-current outline-none w-24 text-right">
                   </label>
-                  <button type="button" onclick="pilihSemua(true)" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Pilih Semua</button>
-                  <button type="button" onclick="pilihSemua(false)" class="ui-subtle hover:border-blue-500 px-3 py-1.5 rounded-xl text-xs font-medium transition">Reset</button>
-                  <input type="checkbox" id="gab-all" class="hidden" onchange="pilihSemua(this.checked)">
+                  <button type="button" onclick="pilihSemua(true)" class="btn-primary px-3 py-1.5">Pilih Semua</button>
+                  <button type="button" onclick="pilihSemua(false)" class="ui-subtle btn-ghost px-3 py-1.5">Reset</button>
                 </div>
               </div>
               <div class="mt-4">
@@ -471,7 +310,7 @@
               <h2 class="text-sm font-bold mb-3">Riwayat Transaksi</h2>
               <div id="hist-lock">
                 <p class="m">Riwayat transaksi hanya untuk admin.</p>
-                <button onclick="openSettingsModal()" class="mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">Masuk Admin</button>
+                <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
               </div>
               <div class="overflow-auto max-h-96"><table id="hist"></table></div>
             </div>
@@ -491,7 +330,7 @@
                 <p id="cal-month-total" class="text-xs text-muted mt-0.5">Total Bulan Ini: $0.00</p>
               </div>
               <div class="flex items-center gap-1.5">
-                <button id="pick" title="Pilih tanggal" class="ui-subtle p-2 rounded-lg" style="width:36px;height:36px"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
+                <button id="pick" title="Pilih tanggal" class="ui-subtle p-2 rounded-lg" style="width:36px;height:36px"><svg class="w-4 h-4 shrink-0"><use href="#cal"/></svg></button>
                 <input type="date" id="date" style="width:0;height:0;opacity:0">
               </div>
             </div>
@@ -506,12 +345,7 @@
   </div>
 
   <!-- Mobile Nav -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 ui-card rounded-none border-x-0 border-b-0 grid grid-cols-4 px-2 py-1.5">
-    <button data-page="overview" onclick="switchPage('overview')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Ringkasan" aria-label="Ringkasan"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></button>
-    <button data-page="control" onclick="switchPage('control')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Lab" aria-label="Lab"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.8A2 2 0 007 20.8h10a2 2 0 001.8-3L14 8.5V3M7.5 15h9"/></svg></button>
-    <button data-page="performance" onclick="switchPage('performance')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Kinerja" aria-label="Kinerja"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg></button>
-    <button data-page="calendar" onclick="switchPage('calendar')" class="nav-btn py-2 rounded-xl text-muted flex justify-center" title="Kalender" aria-label="Kalender"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></button>
-  </nav>
+  <nav id="nav-mobile" class="md:hidden fixed bottom-0 inset-x-0 z-30 ui-card rounded-none border-x-0 border-b-0 grid grid-cols-4 px-2 py-1.5"></nav>
 
   <!-- Modals & Toast -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -611,13 +445,16 @@ const animateLineChart = (chartInst, dur = 1050, onDone) => {
   requestAnimationFrame(step);
 };
 
-const chartAnimState = { overview: false, pair: false, bt: false };
-const sweepFlag = (k, force) => {
-  if (force) { chartAnimState[k] = true; return true; }
-  if (!chartAnimState[k]) { chartAnimState[k] = true; return true; }
-  return false;
+const swept = new Set();
+const sweepFlag = k => !swept.has(k) && Boolean(swept.add(k));
+
+// [judul, nama file ikon, path SVG]
+const PAGES = {
+  overview: ['Ringkasan', 'ringkasan', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
+  control: ['Lab', 'lab', 'M9 3h6m-5 0v5.5L5.2 17.8A2 2 0 007 20.8h10a2 2 0 001.8-3L14 8.5V3M7.5 15h9'],
+  performance: ['Kinerja', 'kinerja', 'M3 17l6-6 4 4 8-8M14 7h7v7'],
+  calendar: ['Kalender', 'kalender', 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
 };
-const setChartLoading = () => {};
 
 const NAMA = { 1101: 'Asia Range', 1102: 'Asia Range', 1103: 'SnR Beol' };
 const $ = id => document.getElementById(id);
@@ -635,45 +472,29 @@ const parseDate = d => {
 };
 const key = d => { const dt = parseDate(d); return dt ? dt.toLocaleDateString('en-CA') : ''; };
 const tgl = d => { const dt = parseDate(d); return dt ? dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'; };
-const getCssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const theme = () => {
+  const dark = document.documentElement.classList.contains('dark');
+  return { dark, tick: dark ? '#cbd5e1' : '#64748b', grid: dark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)' };
+};
+const yAxis = () => ({ ticks: { color: theme().tick, callback: formatCompactAxis }, grid: { color: theme().grid } });
 
-function applyChartThemeColors() {
-  const isDark = document.documentElement.classList.contains('dark');
-  const tickCol = getCssVar('--chart-tick') || (isDark ? '#cbd5e1' : '#475569');
-  const gridCol = getCssVar('--chart-grid') || (isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)');
-  const peakCol = getCssVar('--chart-peak') || (isDark ? '#f8fafc' : '#0f172a');
-  const peakFill = getCssVar('--chart-peak-fill') || (isDark ? 'rgba(248,250,252,0.14)' : 'rgba(15,23,42,0.10)');
-
-  if (window.Chart) {
-    Chart.defaults.color = tickCol;
+// garis putus-putus vertikal saat kursor di atas grafik
+const crosshair = {
+  id: 'v',
+  afterDraw: c => {
+    const e = c.tooltip?.getActiveElements()[0];
+    if (!e) return;
+    const x = c.ctx, a = c.chartArea;
+    x.save();
+    x.strokeStyle = '#1677ff';
+    x.setLineDash([4, 4]);
+    x.beginPath();
+    x.moveTo(e.element.x, a.top);
+    x.lineTo(e.element.x, a.bottom);
+    x.stroke();
+    x.restore();
   }
-
-  const updateAxes = c => {
-    if (!c || !c.options || !c.options.scales) return;
-    if (c.options.scales.x?.ticks) c.options.scales.x.ticks.color = tickCol;
-    if (c.options.scales.y?.ticks) c.options.scales.y.ticks.color = tickCol;
-    if (c.options.scales.y?.grid) c.options.scales.y.grid.color = gridCol;
-    if (c.options.plugins?.legend?.labels) c.options.plugins.legend.labels.color = tickCol;
-    c.update('none');
-  };
-
-  updateAxes(chart);
-  updateAxes(pairChart);
-  updateAxes(gabChart);
-
-  if (typeof btGraf !== 'undefined') {
-    Object.values(btGraf).forEach(c => {
-      if (!c) return;
-      const peakDs = c.data?.datasets?.find(ds => ds.label === 'Peak');
-      if (peakDs) {
-        peakDs.borderColor = peakCol;
-        peakDs.backgroundColor = peakCol;
-        peakDs.fill = { target: 0, above: peakFill, below: 'transparent' };
-      }
-      updateAxes(c);
-    });
-  }
-}
+};
 
 function setTheme(t) {
   const d = t === 'dark';
@@ -687,7 +508,6 @@ function setTheme(t) {
   if ($('theme-thumb-mobile')) $('theme-thumb-mobile').textContent = ic;
   try { localStorage.setItem('theme', t); } catch {}
 
-  applyChartThemeColors();
   if (typeof chart !== 'undefined' && rows.length) render();
   if (typeof btData !== 'undefined' && Object.keys(btData).length) {
     Object.keys(btData).forEach(gambar);
@@ -696,20 +516,18 @@ function setTheme(t) {
 }
 
 function switchPage(p) {
-  for (const x of ['overview', 'control', 'performance', 'calendar']) {
+  for (const x in PAGES) {
     $('page-' + x).classList.toggle('hidden', x !== p);
   }
   document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('is-active', b.dataset.page === p));
-  $('page-title').textContent = { overview: 'Ringkasan', control: 'Lab', performance: 'Kinerja', calendar: 'Kalender' }[p];
+  $('page-title').textContent = PAGES[p][0];
   chart?.resize();
   pairChart?.resize();
   if (p === 'overview') {
-    setChartLoading($('chart'), true);
-    if (rows.length) { chartAnimState.overview = false; render(); }
+    if (rows.length) { swept.delete('overview'); render(); }
   }
   if (p === 'performance') {
-    setChartLoading($('pairBalanceChart'), true);
-    if (trades.length) { chartAnimState.pair = false; render(); }
+    if (trades.length) { swept.delete('pair'); render(); }
   }
 }
 
@@ -719,15 +537,27 @@ function openSettingsModal() {
 }
 function closeSettingsModal() { $('settings-modal').classList.add('hidden'); }
 
-document.querySelectorAll('[data-page]').forEach(b => {
-  const i = new Image();
-  i.alt = '';
-  i.onload = () => b.querySelector('svg')?.replaceWith(i);
-  i.src = `icons/${{ overview: 'ringkasan', control: 'lab', performance: 'kinerja', calendar: 'kalender' }[b.dataset.page]}.png`;
-});
+for (const [p, [label, file, d]] of Object.entries(PAGES)) {
+  const svg = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+  const add = (nav, cls, html) => {
+    const b = document.createElement('button');
+    b.dataset.page = p;
+    b.title = label;
+    b.className = 'nav-btn rounded-xl text-muted ' + cls;
+    b.innerHTML = html;
+    b.onclick = () => switchPage(p);
+    $(nav).appendChild(b);
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => b.querySelector('svg')?.replaceWith(img);
+    img.src = `icons/${file}.png`;
+  };
+  add('nav-side', 'w-full flex items-center gap-3 px-3.5 py-2.5 hover:text-current transition', svg + `<span class="hidden lg:inline">${label}</span>`);
+  add('nav-mobile', 'py-2 flex justify-center', svg);
+}
 
 let pairChart;
-let rows = [], trades = [], days = {}, month = new Date(), dotsStart = null, chart, sig = '', activeAccount = null, activeOnline = false;
+let rows = [], trades = [], days = {}, month = new Date(), dotsStart = null, chart, sig = '', activeAccount = null;
 
 async function fetchActiveAccount() {
   try {
@@ -736,10 +566,8 @@ async function fetchActiveAccount() {
     activeAccount = cur && cur.broker_server && cur.account_login != null
       ? { broker_server: cur.broker_server, account_login: cur.account_login, is_online: Boolean(cur.is_online), positions: cur.positions || [], last_heartbeat: cur.last_heartbeat }
       : null;
-    activeOnline = Boolean(activeAccount?.is_online);
   } catch {
     activeAccount = null;
-    activeOnline = false;
   }
   return activeAccount;
 }
@@ -776,8 +604,6 @@ async function history() {
   }
   const s = JSON.stringify({ acc: acc ? `${acc.broker_server}:${acc.account_login}` : null, all });
   if (s !== sig) {
-    setChartLoading($('chart'), true);
-    setChartLoading($('pairBalanceChart'), true);
     sig = s;
     rows = all;
     render();
@@ -938,16 +764,12 @@ function render() {
       }).join('')}</div>`
     : '<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
 
-  loadHist();
-  const sum = k => trades.reduce((a, t) => a + num(t[k]), 0);
   const week = trades.filter(t => {
     const dt = parseDate(t.closed_at);
     return dt && (Date.now() - dt.getTime() < 6048e5);
   }).reduce((a, t) => a + pnl(t), 0);
-  $('count').textContent = `${trades.length} transaksi tercatat`;
   $('week').className = 'badge ' + cls(week);
   $('week').textContent = `${money(week)} dalam 7 hari`;
-  $('cost').textContent = `Komisi ${money(sum('commission'))}\nSwap ${money(sum('swap'))}\nBiaya ${money(sum('fee'))}`;
   pairs(Object.keys(pair));
   drawChart(line);
   calendar();
@@ -974,11 +796,7 @@ function drawChart(line) {
   $('c2').textContent = line.length ? fmtDmy(line.at(-1).t) : '';
   if (!window.Chart || !line.length) return;
   chart?.destroy();
-  const isDark = document.documentElement.classList.contains('dark');
-  const tickCol = isDark ? '#cbd5e1' : '#64748b';
-  const gridCol = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)';
-  const useSweepOv = sweepFlag('overview', false);
-  setChartLoading($('chart'), useSweepOv);
+  const useSweepOv = sweepFlag('overview');
   chart = new Chart($('chart'), {
     type: 'line',
     data: {
@@ -1013,34 +831,16 @@ function drawChart(line) {
       },
       scales: {
         x: { display: false },
-        y: {
-          ticks: { color: tickCol, font: { family: FONT_FAMILY, size: 11 }, callback: v => formatCompactAxis(v) },
-          grid: { color: gridCol }
-        }
+        y: yAxis()
       }
     },
-    plugins: [lineRevealPlugin, {
-      id: 'v',
-      afterDraw: c => {
-        const e = c.tooltip?.getActiveElements()[0];
-        if (!e) return;
-        const x = c.ctx, a = c.chartArea;
-        x.save();
-        x.strokeStyle = '#1677ff';
-        x.setLineDash([4, 4]);
-        x.beginPath();
-        x.moveTo(e.element.x, a.top);
-        x.lineTo(e.element.x, a.bottom);
-        x.stroke();
-        x.restore();
-      }
-    }]
+    plugins: [lineRevealPlugin, crosshair]
   });
   if (useSweepOv) animateLineChart(chart, 900);
 }
 
 function pairs(names) {
-  const isDark = document.documentElement.classList.contains('dark');
+  const isDark = theme().dark;
   const col = isDark
     ? ['#60a5fa', '#f8fafc', '#38bdf8', '#cbd5e1', '#93c5fd', '#94a3b8']
     : ['#2563eb', '#0f172a', '#60a5fa', '#475569', '#1d4ed8', '#94a3b8'];
@@ -1056,10 +856,7 @@ function pairs(names) {
   $('pair-contribution-list').innerHTML = names.map(n => `<div><div class="flex justify-between text-xs"><span>${esc(n)}</span><span>${span(net(n))}<span class="ml-3 text-muted">${(Math.abs(net(n)) / total * 100).toFixed(1)}%</span></span></div><div class="ui-subtle rounded-full h-2 mt-1"><div class="h-full rounded-full" style="width:${Math.abs(net(n)) / total * 100}%;background:${net(n) < 0 ? '#f43f5e' : '#2563eb'}"></div></div></div>`).join('');
   if (!window.Chart) return;
   pairChart?.destroy();
-  const tickCol = isDark ? '#cbd5e1' : '#64748b';
-  const gridCol = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)';
-  const useSweepPair = sweepFlag('pair', false);
-  setChartLoading($('pairBalanceChart'), useSweepPair);
+  const useSweepPair = sweepFlag('pair');
   pairChart = new Chart($('pairBalanceChart'), {
     type: 'line',
     data: {
@@ -1085,10 +882,7 @@ function pairs(names) {
       plugins: { legend: { display: false } },
       scales: {
         x: { display: false },
-        y: {
-          ticks: { color: tickCol, font: { family: FONT_FAMILY, size: 11 }, callback: v => formatCompactAxis(v) },
-          grid: { color: gridCol }
-        }
+        y: yAxis()
       }
     },
     plugins: [lineRevealPlugin]
@@ -1202,6 +996,7 @@ function kotak(list) {
     '</div>';
 }
 
+const uang = x => x == null ? '–' : money(+x);
 const fmtAngka = (x, u = '') => x == null ? '–' : (+x).toFixed(2) + u;
 const hariBt = x => tgl(String(x).slice(0, 10).replaceAll('.', '-'));
 
@@ -1224,11 +1019,9 @@ function daftarStat(d, ddDays) {
 
 function grafik(canvas, points) {
   if (!window.Chart || !points.length) return;
-  const isDark = document.documentElement.classList.contains('dark');
-  const peakCol = isDark ? '#f8fafc' : '#0f172a';
-  const peakFill = isDark ? 'rgba(248,250,252,0.14)' : 'rgba(15,23,42,0.10)';
-  const tickCol = isDark ? '#cbd5e1' : '#64748b';
-  const gridCol = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)';
+  const { dark, tick: tickCol } = theme();
+  const peakCol = dark ? '#f8fafc' : '#0f172a';
+  const peakFill = dark ? 'rgba(248,250,252,0.14)' : 'rgba(15,23,42,0.10)';
   const fmtMY = x => {
     const dt = new Date(x + 'T00:00:00');
     return Number.isNaN(dt.getTime()) ? x : dt.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
@@ -1285,32 +1078,10 @@ function grafik(canvas, points) {
             callback: (_, i) => pick(window.innerWidth < 640 ? [0, .5, 1] : [0, .25, .5, .75, 1]).includes(i) ? fmtMY(labels[i]) : ''
           }
         },
-        y: {
-          grid: { color: gridCol },
-          ticks: {
-            color: tickCol,
-            font: { family: FONT_FAMILY, size: 11 },
-            callback: v => formatCompactAxis(v)
-          }
-        }
+        y: yAxis()
       }
     },
-    plugins: [lineRevealPlugin, {
-      id: 'v',
-      afterDraw: c => {
-        const e = c.tooltip?.getActiveElements()[0];
-        if (!e) return;
-        const x = c.ctx, a = c.chartArea;
-        x.save();
-        x.strokeStyle = '#1677ff';
-        x.setLineDash([4, 4]);
-        x.beginPath();
-        x.moveTo(e.element.x, a.top);
-        x.lineTo(e.element.x, a.bottom);
-        x.stroke();
-        x.restore();
-      }
-    }]
+    plugins: [lineRevealPlugin, crosshair]
   });
   animateLineChart(c, 950);
   return c;
@@ -1385,7 +1156,6 @@ const bisaSim = d => Array.isArray(d.trx) && d.trx.length > 0 && +d.deposit > 0;
 function renderGab() {
   gabChart?.destroy(); gabChart = null;
   const files = [...pilihan].filter(f => btData[f]), list = files.map(f => btData[f]), box = $('gab');
-  $('gab-all').checked = files.length > 0 && files.length === Object.values(btData).filter(bisaSim).length;
   const badge = $('gab-count-badge');
   if (badge) badge.textContent = `${files.length} / ${Object.values(btData).filter(bisaSim).length} dipilih`;
   renderGabChips();
@@ -1394,7 +1164,7 @@ function renderGab() {
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
       <div class="rounded-xl p-3.5 bg-accent text-white">
         <p class="text-[11px] text-white/80">Laba Bersih Gabungan</p>
-        <p class="text-lg font-bold mt-1">${d.laba == null ? '–' : money(+d.laba)}</p>
+        <p class="text-lg font-bold mt-1">${uang(d.laba)}</p>
       </div>
       <div class="rounded-xl p-3.5 ui-subtle">
         <p class="text-[11px] text-muted">Imbal Hasil</p>
@@ -1409,16 +1179,16 @@ function renderGab() {
         <p class="text-lg font-bold mt-1 text-accent">${fmtAngka(d.pf)}</p>
       </div>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">
-      <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Deposit Awal</span><span class="font-bold mt-0.5">${d.deposit == null ? '–' : money(+d.deposit)}</span></div>
-      <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Periode DD Terpanjang</span><span class="font-bold mt-0.5">${ddDays} hari</span></div>
-      <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Persentase Menang</span><span class="font-bold mt-0.5">${fmtAngka(d.menang, '%')}</span></div>
-      <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Total Transaksi</span><span class="font-bold mt-0.5">${+d.transaksi || 0}</span></div>
-      <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Rata-rata Menang</span><span class="font-bold mt-0.5 text-blue-600">${d.rataMenang == null ? '–' : money(+d.rataMenang)}</span></div>
-      <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Rata-rata Kalah</span><span class="font-bold mt-0.5 text-slate-500">${d.rataKalah == null ? '–' : money(+d.rataKalah)}</span></div>
-      <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Menang Beruntun</span><span class="font-bold mt-0.5">${d.menangBeruntun ?? '–'}</span></div>
-      <div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">Kalah Beruntun</span><span class="font-bold mt-0.5">${d.kalahBeruntun ?? '–'}</span></div>
-    </div>`;
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">${[
+      ['Deposit Awal', uang(d.deposit)],
+      ['Periode DD Terpanjang', ddDays + ' hari'],
+      ['Persentase Menang', fmtAngka(d.menang, '%')],
+      ['Total Transaksi', +d.transaksi || 0],
+      ['Rata-rata Menang', uang(d.rataMenang), 'text-blue-600'],
+      ['Rata-rata Kalah', uang(d.rataKalah), 'text-slate-500'],
+      ['Menang Beruntun', d.menangBeruntun ?? '–'],
+      ['Kalah Beruntun', d.kalahBeruntun ?? '–']
+    ].map(([a, b, c = '']) => `<div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">${a}</span><span class="font-bold mt-0.5 ${c}">${b}</span></div>`).join('')}</div>`;
 
   if (list.length < 2) {
     const kosong = { deposit: null, laba: null, imbal: null, dd: null, pf: null, menang: null, transaksi: 0, rataMenang: null, rataKalah: null, menangBeruntun: '–', kalahBeruntun: '–' };
