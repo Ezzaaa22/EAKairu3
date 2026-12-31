@@ -1192,21 +1192,35 @@ let token = sessionStorage.getItem('t');
 const store = (path, o = {}) => fetch(CFG.url + '/storage/v1/' + path, { ...o, headers: { apikey: CFG.key, Authorization: 'Bearer ' + token, ...o.headers } }).then(r => { if (!r.ok) { if (r.status < 404) { sessionStorage.clear(); } throw r.status; } return r; });
 function showToast(t) { const e = $('toast'); e.textContent = t; e.classList.remove('hidden'); setTimeout(() => e.classList.add('hidden'), 2500); }
 
+let histList = [], histN = 50;
+
 async function loadHist() {
   $('hist-lock').hidden = Boolean(token);
-  if (!token) { $('hist').innerHTML = ''; return; }
+  if (!token) { histList = []; $('hist').innerHTML = ''; return; }
   const acc = activeAccount || await fetchActiveAccount();
   if (!acc?.broker_server || acc?.account_login == null) { $('hist').innerHTML = ''; return; }
   const q = `ea_trades?select=*&symbol=neq.DEPOSIT&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}&order=closed_at.desc&limit=500`;
   const res = await fetch(`${CFG.url}/rest/v1/${q}`, { headers: { apikey: CFG.key, Authorization: 'Bearer ' + token } });
   if (res.status === 401) { sessionStorage.clear(); token = null; $('login-button').textContent = 'Masuk Admin'; return loadHist(); }
   if (!res.ok) return;
-  const list = await res.json();
+  histList = await res.json();
+  renderHist();
+}
+
+function renderHist() {
   const n = (x, d) => x == null ? '–' : (+x).toFixed(d ?? 5).replace(/\.?0+$/, '');
   const dt = x => { const d = parseDate(x); return d ? d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '–'; };
   $('hist').innerHTML = '<tr><th>Strategy</th><th>Pair</th><th>Open Time</th><th>Close Time</th><th>Open Price</th><th>Close Price</th><th>Lot</th><th>Profit</th></tr>' +
-    list.map(t => `<tr><td>${esc(NAMA[t.magic] || (+t.magic ? 'Magic ' + t.magic : 'Manual'))}</td><td>${namaPair(t.symbol)}</td><td>${dt(t.opened_at)}</td><td>${dt(t.closed_at)}</td><td>${n(t.open_price)}</td><td>${n(t.close_price)}</td><td>${n(t.volume, 2)}</td><td>${span(pnl(t))}</td></tr>`).join('');
+    histList.slice(0, histN).map(t => `<tr><td>${esc(NAMA[t.magic] || (+t.magic ? 'Magic ' + t.magic : 'Manual'))}</td><td>${namaPair(t.symbol)}</td><td>${dt(t.opened_at)}</td><td>${dt(t.closed_at)}</td><td>${n(t.open_price)}</td><td>${n(t.close_price)}</td><td>${n(t.volume, 2)}</td><td>${span(pnl(t))}</td></tr>`).join('');
 }
+
+$('hist').parentElement.addEventListener('scroll', e => {
+  const el = e.target;
+  if (histN < histList.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
+    histN += 50;
+    renderHist();
+  }
+});
 
 async function login() {
   const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: CFG.email, password: $('admin-password').value }) });
