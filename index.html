@@ -148,7 +148,8 @@
     @layer components {
       .btn-primary { @apply rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-body font-semibold transition; }
       .btn-ghost { @apply hover:border-primary rounded-xl text-body font-medium transition; }
-      .bg-tab-btn { @apply inline-flex items-center px-3 py-1 rounded-lg border text-title font-bold cursor-pointer; transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease; }
+      .bg-tab-btn { @apply inline-flex items-center px-3 py-1 rounded-lg border text-title font-bold cursor-pointer; border-color: transparent; transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease; }
+      .bg-tab-btn:hover { border-color: var(--primary) !important; }
     }
   </style>
 </head>
@@ -287,10 +288,10 @@
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div class="flex flex-wrap items-center gap-2">
                   <button id="bg-btn-balance" type="button" onclick="setBalanceGrowthMode('balance')"
-                    class="bg-tab-btn hover:border-primary"
+                    class="bg-tab-btn"
                     style="background:transparent;border-color:var(--primary);color:var(--ink)">Balance</button>
                   <button id="bg-btn-drawdown" type="button" onclick="setBalanceGrowthMode('drawdown')"
-                    class="bg-tab-btn hover:border-primary"
+                    class="bg-tab-btn"
                     style="background:transparent;border-color:transparent;color:var(--muted)">Drawdown</button>
                 </div>
                 <div class="flex gap-2 text-small text-muted"><span id="c1"></span><span>–</span><span id="c2"></span></div>
@@ -409,19 +410,18 @@
             <div id="pair-chart-wrap" class="hidden h-72 w-full"><canvas id="pairBalanceChart"></canvas></div>
           </div>
 
-          <div class="grid grid-cols-1 gap-4">
-            <div class="ui-card p-5">
-              <h2 class="text-title font-bold mb-3">Trade History</h2>
-              <div id="hist-lock">
-                <p class="m">Trade history hanya untuk admin.</p>
-                <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
-              </div>
-              <div class="scroll-hover max-h-96" tabindex="0"><table id="hist"></table></div>
+          <div class="ui-card p-5">
+            <h2 class="text-title font-bold mb-3">Trade History</h2>
+            <div id="hist-lock">
+              <p class="m">Trade history hanya untuk admin.</p>
+              <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
             </div>
-            <div class="ui-card p-5">
-              <h2 class="text-title font-bold mb-3">Profit Contribution per Pair</h2>
-              <div id="pair-contribution-list" class="space-y-3"></div>
-            </div>
+            <div class="scroll-hover max-h-96" tabindex="0"><table id="hist"></table></div>
+          </div>
+
+          <div class="ui-card p-5">
+            <h2 class="text-title font-bold mb-3">Profit Contribution per Pair</h2>
+            <div id="pair-contribution-list" class="space-y-3"></div>
           </div>
         </section>
 
@@ -677,8 +677,9 @@ const crosshair = {
     const e = c.tooltip?.getActiveElements()[0];
     if (!e) return;
     const x = c.ctx, a = c.chartArea;
+    const lineCol = c.data?.datasets?.[e.datasetIndex]?.borderColor || warna('primary');
     x.save();
-    x.strokeStyle = warna('primary');
+    x.strokeStyle = lineCol;
     x.setLineDash([4, 4]);
     x.beginPath();
     x.moveTo(e.element.x, a.top);
