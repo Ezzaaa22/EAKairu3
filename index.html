@@ -132,24 +132,8 @@
     nav button svg, nav button img { width: 20px; height: 20px; flex: none; }
     @media (max-aspect-ratio:16/9) {
       aside.ui-card { width: 5rem; }
-      aside .nav-btn > span:not(.beta-badge), aside div.min-w-0, #sidebar-theme-label { display: none !important; }
+      aside .nav-btn > span, aside div.min-w-0, #sidebar-theme-label { display: none !important; }
       aside .nav-btn { justify-content: center; position: relative; }
-      aside .nav-btn[data-page="control"] .beta-badge {
-        display: inline-flex !important;
-        position: absolute;
-        top: 2px;
-        right: 4px;
-        padding: 0 3px;
-        font-size: 7px;
-        line-height: 1.1;
-        border-radius: 4px;
-        background: var(--surface);
-      }
-      aside .nav-btn[data-page="control"].is-active .beta-badge {
-        color: #ffffff;
-        border-color: #ffffff;
-        background: var(--primary);
-      }
       aside .theme-switch { margin: auto; width: 54px; flex: none; }
     }
     @media (orientation: portrait) {
@@ -190,29 +174,6 @@
       height: 6px;
       border-radius: 9999px;
       flex: none;
-    }
-    .beta-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      height: 1.35em;
-      padding: 0 7px;
-      border-radius: 6px;
-      border: 1px solid var(--primary);
-      background: transparent;
-      color: var(--primary);
-      font-size: 9px;
-      font-weight: 700;
-      line-height: 1;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-      flex: none;
-      box-sizing: border-box;
-    }
-    html.dark .beta-badge {
-      color: #ffffff;
-      border-color: var(--primary);
     }
     .live-dot.is-live {
       background: var(--primary);
@@ -302,7 +263,7 @@
             <h1 id="page-title" class="text-[24px] sm:text-[28px] font-bold tracking-tight leading-[1.35] py-0.5 overflow-visible">Ringkasan</h1>
             <span id="heartbeat-text" class="live-dot is-offline absolute -right-2.5 top-[16%]" title="Menunggu API" aria-label="Menunggu API"></span>
           </span>
-          <span id="header-beta-badge" class="beta-badge hidden ml-0.5" style="font-size:11px;padding:0 8px;border-radius:7px;">Beta</span>
+
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <label class="md:hidden theme-switch">
@@ -853,7 +814,6 @@ function switchPage(p) {
   }
   document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('is-active', b.dataset.page === p));
   $('page-title').textContent = PAGES[p][0];
-  $('header-beta-badge')?.classList.toggle('hidden', p !== 'control');
   chart?.resize();
   pairChart?.resize();
   halaman = p;
@@ -942,8 +902,7 @@ for (const [p, [label, , d]] of Object.entries(PAGES)) {
     b.onclick = () => switchPage(p);
     $(nav).appendChild(b);
   };
-  const betaSide = p === 'control' ? '<span class="beta-badge ml-auto hidden lg:inline-flex">Beta</span>' : '';
-  add('nav-side', 'w-full flex items-center gap-3 px-3.5 py-2.5 transition', svg + `<span class="hidden lg:inline">${label}</span>` + betaSide);
+  add('nav-side', 'w-full flex items-center gap-3 px-3.5 py-2.5 transition', svg + `<span class="hidden lg:inline">${label}</span>`);
   add('nav-mobile', 'py-2 flex items-center justify-center transition', svg);
 }
 
