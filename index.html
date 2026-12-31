@@ -164,6 +164,33 @@
       border-color: var(--danger) !important;
       color: var(--danger);
     }
+    .trade-tri {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 18px;
+      height: 16px;
+      white-space: nowrap;
+    }
+    .trade-tri svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+      flex: none;
+    }
+    .trade-tri.is-buy svg {
+      fill: var(--primary-soft);
+      stroke: var(--primary);
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+    }
+    .trade-tri.is-sell svg {
+      fill: var(--danger-soft);
+      stroke: var(--danger);
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+    }
     .pair-logo { --logo: 24px; position: relative; display: inline-block; flex: none; width: var(--logo); aspect-ratio: 1; }
     .koin { position: absolute; width: 68%; height: 68%; border-radius: 9999px; object-fit: cover; background: var(--surface); box-shadow: 0 0 0 1.5px var(--surface); }
     .koin:first-child { bottom: 0; left: 0; z-index: 1; }
@@ -1052,8 +1079,12 @@ let recentN = 30;
 
 function barisTrade(t) {
   const v = pnl(t);
-  const sell = String(t.side || '').toLowerCase() === 'sell';
-  return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${namaPair(t.symbol, true)}</span><span class="px-1.5 py-0.5 rounded text-caption font-medium ${sell ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold tabular-nums ${cls(v)}">${moneyCompact(v)}</span></div>`;
+  const side = String(t.side || '').toLowerCase();
+  const sell = side === 'sell' || (!side && v < 0);
+  const triSvg = sell
+    ? `<span class="trade-tri is-sell" title="Sell" aria-label="Sell"><svg viewBox="0 0 16 14" aria-hidden="true"><polygon points="8,12.5 1.8,2 14.2,2"/></svg></span>`
+    : `<span class="trade-tri is-buy" title="Buy" aria-label="Buy"><svg viewBox="0 0 16 14" aria-hidden="true"><polygon points="8,1.5 14.2,12 1.8,12"/></svg></span>`;
+  return `<div class="flex items-center justify-between gap-2 h-9 whitespace-nowrap"><div class="flex items-center gap-2 min-w-0 whitespace-nowrap"><span class="font-semibold truncate whitespace-nowrap">${namaPair(t.symbol, true)}</span>${triSvg}</div><span class="font-bold tabular-nums shrink-0 whitespace-nowrap ${cls(v)}">${moneyCompact(v)}</span></div>`;
 }
 
 function renderRecent() {
