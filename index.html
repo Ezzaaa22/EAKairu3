@@ -92,8 +92,8 @@
     @media (min-width: 640px) { :root { --fs-display: 36px; } }
 
     *, *::before, *::after { font-family: var(--font-sans); }
-    html { overflow-x: clip; overscroll-behavior-y: none; }
-    body { background-color: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease, color 0.2s ease; overflow-x: clip; overscroll-behavior-y: none; }
+    html { overflow-x: clip; }
+    body { background-color: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease, color 0.2s ease; overflow-x: clip; }
     .ui-card { background-color: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: none; }
     .ui-subtle { background-color: var(--subtle); border: 1px solid var(--line); }
     input[type="range"] { accent-color: var(--primary); }
@@ -1863,9 +1863,8 @@ function syncPageScrollLock() {
   const navH = document.querySelector('#nav-mobile')?.offsetHeight || 0;
   const available = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   const needed = active.scrollHeight + headerH + navH + 28;
-  const fits = needed <= available;
-  document.documentElement.style.overflowY = fits ? 'hidden' : '';
-  document.body.style.overflowY = fits ? 'hidden' : '';
+  document.documentElement.style.overflowY = '';
+  document.body.style.overflowY = '';
 }
 window.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
 window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
