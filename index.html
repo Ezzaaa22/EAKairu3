@@ -716,6 +716,13 @@ function switchPage(p) {
     [gabChart, ...Object.values(btGraf)].forEach(c => {
       if (c?.ctx) { c.resize(); animateLineChart(c, 950); }
     });
+  } else if (p === 'overview') {
+    [window._winChart, chart].forEach(c => {
+      if (c?.ctx) { c.resize(); }
+    });
+    if (chart?.ctx) animateLineChart(chart, 950);
+  } else if (p === 'performance') {
+    if (pairChart?.ctx) { pairChart.resize(); animateLineChart(pairChart, 850); }
   }
 }
 
@@ -1123,9 +1130,9 @@ function drawChart(line) {
         y: yAxis()
       }
     },
-    plugins: useSweepOv ? [lineRevealPlugin, crosshair] : [crosshair]
+    plugins: [lineRevealPlugin, crosshair]
   });
-  if (useSweepOv) animateLineChart(chart, 950);
+  animateLineChart(chart, 950);
 }
 
 function pairs(names) {
@@ -1183,9 +1190,9 @@ function pairs(names) {
         y: yAxis()
       }
     },
-    plugins: useSweepPair ? [lineRevealPlugin] : []
+    plugins: [lineRevealPlugin]
   });
-  if (useSweepPair) animateLineChart(pairChart, 850);
+  animateLineChart(pairChart, 850);
 }
 
 function calendar() {
