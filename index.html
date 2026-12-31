@@ -446,9 +446,18 @@ function formatCompactAxis(val) {
   if (!Number.isFinite(numVal)) return '';
   const sign = numVal < 0 ? '-' : '';
   const abs = Math.abs(numVal);
-  if (abs >= 1e9) return sign + (abs / 1e9).toFixed(abs % 1e9 === 0 ? 0 : 1).replace(/\.0$/, '') + 'B';
-  if (abs >= 1e6) return sign + (abs / 1e6).toFixed(abs % 1e6 === 0 ? 0 : 1).replace(/\.0$/, '') + 'M';
-  if (abs >= 1e3) return sign + (abs / 1e3).toFixed(abs % 1e3 === 0 ? 0 : 1).replace(/\.0$/, '') + 'K';
+  const units = [
+    [1e15, 'Q'],
+    [1e12, 'T'],
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K'],
+  ];
+  for (const [div, suf] of units) {
+    if (abs >= div) {
+      return sign + (abs / div).toFixed(abs % div === 0 ? 0 : 1).replace(/\.0$/, '') + suf;
+    }
+  }
   return sign + abs.toFixed(abs % 1 === 0 ? 0 : 1).replace(/\.0$/, '');
 }
 
@@ -532,6 +541,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const num = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const money = v => { const x = num(v); return (x < 0 ? '-' : '') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+const moneyCompact = v => {
+  const x = num(v);
+  if (Math.abs(x) < 1000) return money(x);
+  const sign = x < 0 ? '-' : '';
+  return sign + '$' + formatCompactAxis(Math.abs(x));
+};
 const cls = v => num(v) < 0 ? 'down' : 'up';
 const span = v => `<span class="${cls(v)}">${money(v)}</span>`;
 // ===== DAFTAR LOGO: tambah pair baru cukup di sini =====
@@ -845,7 +860,7 @@ function render() {
 
   $('recent-trades').innerHTML = trades.slice().reverse().map(t => {
     const v = pnl(t);
-    return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${namaPair(t.symbol, true)}</span><span class="px-1.5 py-0.5 rounded text-caption font-medium ${String(t.side || '').toLowerCase() === 'sell' ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`;
+    return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${namaPair(t.symbol, true)}</span><span class="px-1.5 py-0.5 rounded text-caption font-medium ${String(t.side || '').toLowerCase() === 'sell' ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}" title="${esc(money(v))}">${moneyCompact(v)}</span></div>`;
   }).join('') || '<p class="m">Belum ada transaksi tercatat.</p>';
 
   $('stats').innerHTML = [
