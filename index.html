@@ -69,7 +69,7 @@
       --fs-title: 14px;          /* judul kartu, menu, angka statistik */
       --fs-heading: 16px;        /* judul bagian di Lab dan modal */
       --fs-page: 18px;           /* judul halaman, angka besar */
-      --fs-display: 30px;        /* Total Balance */
+      --fs-display: 30px;        /* Balance */
       --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     html.dark {                  /* MODE MALAM */
@@ -216,7 +216,7 @@
             <div class="lg:col-span-5 ui-card p-5 flex flex-col justify-between gap-4">
               <div>
                 <div class="flex items-start justify-between gap-3">
-                  <p class="text-body font-medium text-muted shrink-0">Total Balance</p>
+                  <p class="text-body font-medium text-muted shrink-0">Balance</p>
                   <p id="account" class="text-small text-muted text-right truncate min-w-0"></p>
                 </div>
                 <div class="flex flex-wrap items-baseline gap-2.5 mt-1">
@@ -289,7 +289,7 @@
             </div>
 
             <div class="lg:col-span-5 ui-card p-5">
-              <h2 class="text-title font-bold mb-3">Key Statistics</h2>
+              <h2 class="text-title font-bold mb-3">Statistic</h2>
               <div id="stats" class="grid grid-cols-2 gap-2.5"></div>
             </div>
           </div>
@@ -319,7 +319,6 @@
 
         <!-- LAB / BACKTEST -->
         <section id="page-control" class="hidden space-y-4">
-          <h2 class="text-title font-bold">Lab Hasil Backtest</h2>
           <div id="login" class="ui-card p-5">
             <p class="m">Masuk untuk melihat file.</p>
             <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
@@ -356,7 +355,7 @@
 
                     <div class="flex items-center justify-between gap-2">
                       <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2 flex-1">
-                        <span>Initial Deposit ($)</span>
+                        <span>Start Balance ($)</span>
                         <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" class="bg-transparent font-bold text-current outline-none w-24 text-right">
                       </label>
                       <button type="button" onclick="pilihSemua(true)" class="btn-primary px-3 py-2 shrink-0 cursor-pointer">Semua</button>
@@ -906,11 +905,11 @@ function render() {
   }).join('') || '<p class="m">Belum ada transaksi tercatat.</p>';
 
   $('stats').innerHTML = [
-    ['Average Duration', dur(avg(durs))],
-    ['Shortest Duration', dur(durs.length ? Math.min(...durs) : null)],
-    ['Longest Duration', dur(durs.length ? Math.max(...durs) : null)],
-    ['Win Streak', cw],
-    ['Loss Streak', cl],
+    ['Average Holding Time', dur(avg(durs))],
+    ['Minimum Holding Time', dur(durs.length ? Math.min(...durs) : null)],
+    ['Maximal Holding Time', dur(durs.length ? Math.max(...durs) : null)],
+    ['Consecutive Win', cw],
+    ['Consecutive Loss', cl],
     ['Average Loss', avgLossAbs == null ? '–' : span(-avgLossAbs)],
     ['Average Win', avgWin == null ? '–' : money(avgWin)],
     ['Risk Reward Ratio', avgLossAbs && avgWin ? '1 : ' + f(avgWin / avgLossAbs) : '–']
@@ -949,7 +948,7 @@ function render() {
         const relW = Math.max(6, Math.round(Math.abs(netP) / maxAbs * 100));
         return `<div class="ui-subtle rounded-xl p-3 flex flex-col justify-center gap-1.5 min-w-0">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-body font-bold truncate">${namaPair(s, true)}</span><span class="${topPair.length > 2 ? 'w-full sm:w-auto sm:ml-auto' : 'ml-auto'} text-title font-bold ${cls(netP)}">${money(netP)}</span></div>
-          <div class="flex flex-wrap justify-between gap-x-2 text-caption text-muted"><span>${wc}W / ${lc}L · Win Rate ${wr.toFixed(0)}%</span><span>Profit Factor ${pfPair}</span></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-caption text-muted"><div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-surface border border-line font-medium text-ink">${wc}W / ${lc}L</span><span class="px-1.5 py-0.5 rounded bg-surface border border-line font-medium text-ink">Win Rate ${wr.toFixed(0)}%</span></div><span>Profit Factor ${pfPair}</span></div>
           <div class="h-1.5 rounded-full overflow-hidden bg-line"><div class="h-full rounded-full" style="width:${relW}%;background:var(${netP < 0 ? '--danger' : '--primary'})"></div></div>
         </div>`;
       }).join('')}</div>`
@@ -1187,7 +1186,7 @@ const hariBt = x => tgl(String(x).slice(0, 10).replaceAll('.', '-'));
 
 function daftarStat(d, ddDays) {
   return [
-    ['Initial Deposit', money(+d.deposit)],
+    ['Start Balance', money(+d.deposit)],
     ['Net Profit', +d.laba < 0 ? span(d.laba) : money(+d.laba)],
     ['Return', fmtAngka(d.imbal, '%')],
     ['Max Drawdown', `<span class="text-danger">${fmtAngka(d.dd, '%')}</span>`],
@@ -1197,8 +1196,8 @@ function daftarStat(d, ddDays) {
     ['Total Trades', +d.transaksi],
     ['Average Win', money(+d.rataMenang)],
     ['Average Loss', money(+d.rataKalah)],
-    ['Win Streak', d.menangBeruntun ?? '–'],
-    ['Loss Streak', d.kalahBeruntun ?? '–']
+    ['Consecutive Win', d.menangBeruntun ?? '–'],
+    ['Consecutive Loss', d.kalahBeruntun ?? '–']
   ];
 }
 
@@ -1367,14 +1366,14 @@ function renderGab() {
       </div>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-body">${[
-      ['Initial Deposit', uang(d.deposit)],
+      ['Start Balance', uang(d.deposit)],
       ['Drawdown Duration', ddDays + ' hari'],
       ['Win Rate', fmtAngka(d.menang, '%')],
       ['Total Trades', +d.transaksi || 0],
       ['Average Win', uang(d.rataMenang), 'text-primary'],
       ['Average Loss', uang(d.rataKalah), 'text-muted'],
-      ['Win Streak', d.menangBeruntun ?? '–'],
-      ['Loss Streak', d.kalahBeruntun ?? '–']
+      ['Consecutive Win', d.menangBeruntun ?? '–'],
+      ['Consecutive Loss', d.kalahBeruntun ?? '–']
     ].map(([a, b, c = '']) => `<div class="bg-surface border border-line rounded-xl p-2.5 flex flex-col"><span class="text-caption text-muted">${a}</span><span class="font-bold mt-0.5 ${c}">${b}</span></div>`).join('')}</div>`;
 
   if (list.length < 2) {
