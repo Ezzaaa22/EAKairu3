@@ -260,7 +260,7 @@
       <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3 flex items-center justify-between gap-3">
         <div class="min-w-0 relative inline-flex items-start pr-3">
           <h1 id="page-title" class="text-[24px] sm:text-[28px] font-bold tracking-tight leading-[1.35] py-0.5 overflow-visible">Ringkasan</h1>
-          <span id="heartbeat-text" class="live-dot is-offline absolute right-0 top-[14%]" title="Menunggu API" aria-label="Menunggu API"></span>
+          <span id="heartbeat-text" class="live-dot is-offline absolute right-0 top-[16%]" title="Menunggu API" aria-label="Menunggu API"></span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <label class="md:hidden theme-switch">
@@ -970,7 +970,7 @@ async function live() {
   const statusLabel = fresh ? 'Live' : 'Offline';
   hbEl.title = statusLabel;
   hbEl.setAttribute('aria-label', statusLabel);
-  hbEl.className = fresh ? 'live-dot is-live absolute right-0 top-[14%]' : 'live-dot is-offline absolute right-0 top-[14%]';
+  hbEl.className = fresh ? 'live-dot is-live absolute right-0 top-[16%]' : 'live-dot is-offline absolute right-0 top-[16%]';
 
 }
 
