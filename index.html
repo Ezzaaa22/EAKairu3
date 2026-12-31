@@ -221,7 +221,7 @@
           </label>
           <button id="auth-btn" type="button" onclick="openSettingsModal()"
             class="ui-subtle hover:border-primary p-1.5 rounded-full transition inline-flex items-center justify-center cursor-pointer"
-            title="Masuk Admin" aria-label="Masuk Admin">
+            aria-label="Admin">
             <span id="login-button" class="inline-flex items-center justify-center"></span>
           </button>
         </div>
@@ -1318,7 +1318,7 @@ const AUTH_ICONS = {
     <circle cx="12" cy="9.5" r="2.6" />
     <path stroke-linecap="round" d="M6.8 18.2a6.5 6.5 0 0110.4 0" />
   </svg>`,
-  logout: `<svg class="w-6 h-6 text-danger transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+  logout: `<svg class="w-6 h-6 text-ink transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
     <circle cx="12" cy="12" r="9.5" />
     <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 8.5H8.8A1.3 1.3 0 007.5 9.8v4.4a1.3 1.3 0 001.3 1.3h1.7" />
     <path stroke-linecap="round" stroke-linejoin="round" d="M14.2 9.5L16.8 12l-2.6 2.5M16.8 12h-6.3" />
@@ -1326,11 +1326,10 @@ const AUTH_ICONS = {
 };
 function renderAuthButton() {
   const isLoggedIn = Boolean(token);
-  const label = isLoggedIn ? 'Keluar Admin' : 'Masuk Admin';
   if ($('login-button')) $('login-button').innerHTML = isLoggedIn ? AUTH_ICONS.logout : AUTH_ICONS.login;
   if ($('auth-btn')) {
-    $('auth-btn').title = label;
-    $('auth-btn').setAttribute('aria-label', label);
+    $('auth-btn').removeAttribute('title');
+    $('auth-btn').setAttribute('aria-label', isLoggedIn ? 'Keluar' : 'Masuk');
   }
 }
 const store = (path, o = {}) => fetch(CFG.url + '/storage/v1/' + path, { ...o, headers: { apikey: CFG.key, Authorization: 'Bearer ' + token, ...o.headers } }).then(r => { if (!r.ok) { if (r.status < 404) { sessionStorage.clear(); } throw r.status; } return r; });
