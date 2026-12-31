@@ -347,19 +347,21 @@
 
                   <div id="gab-settings-popover"
                     onclick="event.stopPropagation()"
-                    class="hidden absolute right-0 mt-2 w-80 sm:w-96 z-30 ui-card p-4 shadow-xl space-y-4">
+                    class="hidden absolute right-0 mt-2 w-[calc(100vw-2.5rem)] max-w-sm sm:w-96 z-30 ui-card p-4 shadow-xl space-y-4">
                     <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--line)">
                       <p class="text-title font-bold">Pengaturan Gabungan</p>
                       <span id="gab-draft-badge" class="text-caption font-semibold text-muted">0 dipilih</span>
                     </div>
 
-                    <div class="flex items-center justify-between gap-2">
-                      <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2 flex-1">
-                        <span>Start Balance ($)</span>
-                        <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" class="bg-transparent font-bold text-current outline-none w-24 text-right">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                      <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2 flex-1 min-w-[160px]">
+                        <span class="truncate">Start Balance ($)</span>
+                        <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" class="bg-transparent font-bold text-current outline-none w-20 sm:w-24 text-right shrink-0">
                       </label>
-                      <button type="button" onclick="pilihSemua(true)" class="btn-primary px-3 py-2 shrink-0 cursor-pointer">Semua</button>
-                      <button type="button" onclick="pilihSemua(false)" class="ui-subtle btn-ghost px-3 py-2 shrink-0 cursor-pointer">Reset</button>
+                      <div class="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
+                        <button type="button" onclick="pilihSemua(true)" class="btn-primary flex-1 sm:flex-initial px-3 py-2 shrink-0 cursor-pointer">Semua</button>
+                        <button type="button" onclick="pilihSemua(false)" class="ui-subtle btn-ghost flex-1 sm:flex-initial px-3 py-2 shrink-0 cursor-pointer">Reset</button>
+                      </div>
                     </div>
 
                     <div>
@@ -1378,7 +1380,7 @@ function renderGab() {
 
   if (list.length < 2) {
     const kosong = { deposit: null, laba: null, imbal: null, dd: null, pf: null, menang: null, transaksi: 0, rataMenang: null, rataKalah: null, menangBeruntun: '–', kalahBeruntun: '–' };
-    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="chart-aspect-16-9 mt-3 flex items-center justify-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div>` + gabHero(kosong, 0);
+    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="chart-aspect-16-9 mt-3 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div>` + gabHero(kosong, 0);
     return;
   }
   const g = hitung(list, modalSim() || Math.max(...list.map(d => +d.deposit)));
