@@ -286,15 +286,11 @@
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div class="flex flex-wrap items-center gap-2">
                   <button id="bg-btn-balance" type="button" onclick="setBalanceGrowthMode('balance')"
-                    class="inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-title font-bold transition cursor-pointer"
-                    style="background:transparent;border-color:var(--primary);color:var(--ink)">
-                    <span class="w-2 h-2 rounded-full" style="background:var(--primary)"></span>Balance
-                  </button>
+                    class="inline-flex items-center px-3 py-1 rounded-lg border text-title font-bold transition cursor-pointer"
+                    style="background:transparent;border-color:var(--primary);color:var(--ink)">Balance</button>
                   <button id="bg-btn-drawdown" type="button" onclick="setBalanceGrowthMode('drawdown')"
-                    class="inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-title font-bold transition cursor-pointer"
-                    style="background:transparent;border-color:var(--line);color:var(--muted)">
-                    <span class="w-2 h-2 rounded-full" style="background:var(--danger)"></span>Drawdown
-                  </button>
+                    class="inline-flex items-center px-3 py-1 rounded-lg border-0 text-title font-bold transition cursor-pointer"
+                    style="background:transparent;border-color:transparent;color:var(--muted)">Drawdown</button>
                 </div>
                 <div class="flex gap-2 text-small text-muted"><span id="c1"></span><span>–</span><span id="c2"></span></div>
               </div>
@@ -1103,17 +1099,15 @@ function syncBgModeButtons() {
   const bDd = $('bg-btn-drawdown');
   if (bBal) {
     bBal.style.background = 'transparent';
-    bBal.style.borderColor = isDd ? 'var(--line)' : 'var(--primary)';
+    bBal.style.borderWidth = isDd ? '0px' : '1px';
+    bBal.style.borderColor = isDd ? 'transparent' : 'var(--primary)';
     bBal.style.color = isDd ? 'var(--muted)' : 'var(--ink)';
-    const dot = bBal.querySelector('span');
-    if (dot) dot.style.background = 'var(--primary)';
   }
   if (bDd) {
     bDd.style.background = 'transparent';
-    bDd.style.borderColor = isDd ? 'var(--danger)' : 'var(--line)';
+    bDd.style.borderWidth = isDd ? '1px' : '0px';
+    bDd.style.borderColor = isDd ? 'var(--danger)' : 'transparent';
     bDd.style.color = isDd ? 'var(--ink)' : 'var(--muted)';
-    const dot = bDd.querySelector('span');
-    if (dot) dot.style.background = 'var(--danger)';
   }
 }
 
