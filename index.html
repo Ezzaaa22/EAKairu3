@@ -696,8 +696,6 @@ function switchPage(p) {
   chart?.resize();
   pairChart?.resize();
   halaman = p;
-  if (p === 'overview') swept.delete('overview');
-  if (p === 'performance') swept.delete('pair');
   if (rows.length) render(); // hanya halaman yang dibuka yang digambar
 }
 
