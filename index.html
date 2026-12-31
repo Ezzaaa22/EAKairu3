@@ -28,6 +28,15 @@
             'primary-soft': 'var(--primary-soft)',
             'on-primary': 'var(--on-primary)',
           },
+          fontSize: {
+            caption: ['var(--fs-caption)', '1.5'],
+            small: ['var(--fs-small)', '1.5'],
+            body: ['var(--fs-body)', '1rem'],
+            title: ['var(--fs-title)', '1.25rem'],
+            heading: ['var(--fs-heading)', '1.5rem'],
+            page: ['var(--fs-page)', '1.75rem'],
+            display: ['var(--fs-display)', '1.2']
+          },
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif']
           }
@@ -52,6 +61,14 @@
       --primary-fill: rgba(37, 99, 235, 0.16);  /* (3) arsiran grafik */
       --on-primary: #ffffff;     /* teks di atas biru */
       --danger: #dc2626;         /* merah: angka minus & drawdown */
+      /* ===== UKURAN TEKS: ubah di sini ===== */
+      --fs-caption: 10px;        /* label sangat kecil di dalam kotak */
+      --fs-small: 11px;          /* keterangan, badge, sumbu grafik */
+      --fs-body: 12px;           /* isi: tombol, daftar, tabel */
+      --fs-title: 14px;          /* judul kartu, menu, angka statistik */
+      --fs-heading: 16px;        /* judul bagian di Lab dan modal */
+      --fs-page: 18px;           /* judul halaman, angka besar */
+      --fs-display: 30px;        /* Total Saldo */
       --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     html.dark {                  /* MODE MALAM */
@@ -68,6 +85,8 @@
       --primary-fill: rgba(59, 130, 246, 0.22);
       --danger: #f87171;
     }
+    @media (min-width: 640px) { :root { --fs-display: 36px; } }
+
     *, *::before, *::after { font-family: var(--font-sans); }
     body { background-color: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease, color 0.2s ease; }
     .ui-card { background-color: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: none; }
@@ -85,18 +104,18 @@
     aside .nav-btn:hover { color: var(--ink); background: var(--subtle); }
     aside .nav-btn.is-active { background: var(--primary); color: var(--on-primary); }
     header.ui-card { border-radius: 0; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 8px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: var(--fs-small); font-weight: 600; margin-top: 8px; }
     .badge.up { background: var(--primary-soft); color: var(--primary); }
     .badge.down { background: var(--subtle); color: var(--danger); }
-    .pos { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 6px 0; font-size: 13px; text-align: left; }
+    .pos { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 6px 0; font-size: var(--fs-body); text-align: left; }
     .up { color: var(--primary); }
     .down { color: var(--danger); }
-    .m { color: var(--muted); font-size: 12px; }
+    .m { color: var(--muted); font-size: var(--fs-body); }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
-    #hist { width: 100%; white-space: nowrap; font-size: 12px; }
+    #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
     #hist td, #hist th { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); }
-    .day { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; padding: 4px; font-size: 11px; transition: transform .15s; }
+    .day { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; padding: 4px; font-size: var(--fs-small); transition: transform .15s; }
     .day.has:hover, .day.has:focus { transform: scale(1.18); z-index: 3; background: var(--surface); box-shadow: 0 8px 24px rgba(2, 6, 23, 0.35); outline: 0; }
     .pop { display: none; position: absolute; bottom: 105%; left: 50%; transform: translateX(-50%); background: var(--subtle); color: var(--ink); border: 1px solid var(--line); padding: 8px 10px; border-radius: 10px; white-space: nowrap; text-align: left; }
     .day:nth-child(7n+1) .pop { left: 0; transform: none; }
@@ -114,8 +133,8 @@
   </style>
   <style type="text/tailwindcss">
     @layer components {
-      .btn-primary { @apply rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-xs font-semibold transition; }
-      .btn-ghost { @apply hover:border-primary rounded-xl text-xs font-medium transition; }
+      .btn-primary { @apply rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-body font-semibold transition; }
+      .btn-ghost { @apply hover:border-primary rounded-xl text-body font-medium transition; }
     }
   </style>
 </head>
@@ -126,18 +145,18 @@
     <!-- Sidebar Kiri -->
     <aside class="hidden md:flex md:flex-col md:w-20 lg:w-60 shrink-0 ui-card rounded-none border-y-0 border-l-0 sticky top-0 h-screen z-30">
       <div class="px-5 py-5 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-primary text-on-primary font-bold flex items-center justify-center shrink-0 text-sm">🤖</div>
+        <div class="w-8 h-8 rounded-lg bg-primary text-on-primary font-bold flex items-center justify-center shrink-0 text-title">🤖</div>
         <div class="hidden lg:block min-w-0">
-          <p class="text-[15px] font-bold tracking-tight leading-tight truncate">Portofolio Trading</p>
-          <p class="text-[11px] text-muted truncate">Hasil dari MetaTrader 5</p>
+          <p class="text-heading font-bold tracking-tight leading-tight truncate">Portofolio Trading</p>
+          <p class="text-small text-muted truncate">Hasil dari MetaTrader 5</p>
         </div>
       </div>
 
-      <nav id="nav-side" class="flex-1 px-3 space-y-1 text-sm"></nav>
+      <nav id="nav-side" class="flex-1 px-3 space-y-1 text-title"></nav>
 
       <!-- Toggle Night / Light Mode -->
       <div class="p-4 border-t flex items-center justify-between gap-2" style="border-color: var(--line);">
-        <span id="sidebar-theme-label" class="hidden lg:inline text-xs font-medium text-muted">Mode Terang</span>
+        <span id="sidebar-theme-label" class="hidden lg:inline text-body font-medium text-muted">Mode Terang</span>
         <label class="theme-switch" title="Ganti mode terang atau gelap">
           <input id="theme-toggle" type="checkbox" onchange="setTheme(this.checked ? 'dark' : 'light')" />
           <span class="theme-track">
@@ -151,13 +170,13 @@
     <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
       <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3.5 flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <h1 id="page-title" class="text-lg font-bold tracking-tight truncate">Ringkasan</h1>
-          <div class="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
+          <h1 id="page-title" class="text-page font-bold tracking-tight truncate">Ringkasan</h1>
+          <div class="flex flex-wrap items-center gap-2 text-body text-muted mt-0.5">
             <span class="inline-flex items-center gap-1.5">
               <span id="heartbeat-dot" class="inline-block w-2 h-2 rounded-full bg-line"></span>
               <span id="heartbeat-text" class="truncate">Menunggu API</span>
             </span>
-            <span id="ea-server-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-subtle text-muted">
+            <span id="ea-server-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted">
               <span id="ea-server-dot" class="w-1.5 h-1.5 rounded-full bg-line"></span>
               <span id="ea-server-text">Robot terputus</span>
             </span>
@@ -170,7 +189,7 @@
               <span id="theme-thumb-mobile" class="theme-thumb">🌓</span>
             </span>
           </label>
-          <button onclick="openSettingsModal()" class="ui-subtle hover:border-primary px-3 py-1.5 rounded-lg text-xs font-medium transition">
+          <button onclick="openSettingsModal()" class="ui-subtle hover:border-primary px-3 py-1.5 rounded-lg text-body font-medium transition">
             <span id="login-button">Masuk Admin</span>
           </button>
         </div>
@@ -183,25 +202,25 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div class="lg:col-span-5 ui-card p-5 flex flex-col justify-between gap-4">
               <div>
-                <p class="text-xs font-medium text-muted">Total Saldo</p>
+                <p class="text-body font-medium text-muted">Total Saldo</p>
                 <div class="flex flex-wrap items-baseline gap-2.5 mt-1">
-                  <p id="balance" class="text-3xl sm:text-4xl font-bold tracking-tight">-</p>
+                  <p id="balance" class="text-display font-bold tracking-tight">-</p>
                   <span id="week" class="badge mt-0"></span>
                 </div>
-                <div id="floating" class="text-sm font-semibold mt-1"></div>
+                <div id="floating" class="text-title font-semibold mt-1"></div>
               </div>
               <div class="grid grid-cols-3 gap-2">
                 <div class="ui-subtle rounded-xl p-2.5 min-w-0">
-                  <p class="text-[10px] text-muted truncate">Laba Bersih</p>
-                  <p id="net" class="text-xs sm:text-sm font-bold mt-0.5 truncate">$0.00</p>
+                  <p class="text-caption text-muted truncate">Laba Bersih</p>
+                  <p id="net" class="text-body sm:text-title font-bold mt-0.5 truncate">$0.00</p>
                 </div>
                 <div class="ui-subtle rounded-xl p-2.5 min-w-0">
-                  <p class="text-[10px] text-muted truncate">Drawdown Maks</p>
-                  <p id="dd" class="text-xs sm:text-sm font-bold text-danger mt-0.5 truncate">-</p>
+                  <p class="text-caption text-muted truncate">Drawdown Maks</p>
+                  <p id="dd" class="text-body sm:text-title font-bold text-danger mt-0.5 truncate">-</p>
                 </div>
                 <div class="ui-subtle rounded-xl p-2.5 min-w-0">
-                  <p class="text-[10px] text-muted truncate">Transaksi</p>
-                  <p id="count-num" class="text-xs sm:text-sm font-bold mt-0.5 truncate">0</p>
+                  <p class="text-caption text-muted truncate">Transaksi</p>
+                  <p id="count-num" class="text-body sm:text-title font-bold mt-0.5 truncate">0</p>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -213,32 +232,32 @@
 
             <div class="lg:col-span-7 grid grid-cols-2 gap-4 items-stretch">
               <div class="ui-card p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
-                <p class="text-sm font-bold">Kinerja Akun</p>
+                <p class="text-title font-bold">Kinerja Akun</p>
                 <div class="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto my-1 shrink-0">
                   <canvas id="winChart"></canvas>
                   <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span class="text-[10px] text-muted">Win Rate</span>
-                    <span id="ov-winrate" class="text-sm sm:text-base font-bold">–</span>
+                    <span class="text-caption text-muted">Win Rate</span>
+                    <span id="ov-winrate" class="text-title sm:text-heading font-bold">–</span>
                   </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center">
-                    <p class="text-[10px] text-muted truncate">Faktor Laba</p>
-                    <p id="ov-pf" class="font-bold text-primary text-xs sm:text-sm mt-0.5 truncate">–</p>
+                    <p class="text-caption text-muted truncate">Faktor Laba</p>
+                    <p id="ov-pf" class="font-bold text-primary text-body sm:text-title mt-0.5 truncate">–</p>
                   </div>
                   <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center">
-                    <p class="text-[10px] text-muted truncate">Rasio Sharpe</p>
-                    <p id="ov-sharpe" class="font-bold text-xs sm:text-sm mt-0.5 truncate">–</p>
+                    <p class="text-caption text-muted truncate">Rasio Sharpe</p>
+                    <p id="ov-sharpe" class="font-bold text-body sm:text-title mt-0.5 truncate">–</p>
                   </div>
                 </div>
               </div>
 
               <div class="ui-card p-4 sm:p-5 flex flex-col gap-3 min-w-0">
                 <div class="flex items-center justify-between gap-1">
-                  <h2 class="text-sm font-bold truncate">Transaksi Terakhir</h2>
-                  <button onclick="switchPage('performance')" class="text-[11px] font-semibold text-primary hover:underline shrink-0">Semua</button>
+                  <h2 class="text-title font-bold truncate">Transaksi Terakhir</h2>
+                  <button onclick="switchPage('performance')" class="text-small font-semibold text-primary hover:underline shrink-0">Semua</button>
                 </div>
-                <div id="recent-trades" tabindex="0" class="scroll-hover max-h-[180px] pr-2 text-xs">
+                <div id="recent-trades" tabindex="0" class="scroll-hover max-h-[180px] pr-2 text-body">
                   <p class="m">Belum ada transaksi tercatat.</p>
                 </div>
               </div>
@@ -248,14 +267,14 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-7 ui-card p-5 flex flex-col">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h2 class="text-sm font-bold">Pertumbuhan Saldo</h2>
-                <div class="flex gap-2 text-[11px] text-muted"><span id="c1"></span><span>–</span><span id="c2"></span></div>
+                <h2 class="text-title font-bold">Pertumbuhan Saldo</h2>
+                <div class="flex gap-2 text-small text-muted"><span id="c1"></span><span>–</span><span id="c2"></span></div>
               </div>
               <div class="h-64 w-full"><canvas id="chart"></canvas></div>
             </div>
 
             <div class="lg:col-span-5 ui-card p-5">
-              <h2 class="text-sm font-bold mb-3">Statistik Kunci</h2>
+              <h2 class="text-title font-bold mb-3">Statistik Kunci</h2>
               <div id="stats" class="grid grid-cols-2 gap-2.5"></div>
             </div>
           </div>
@@ -263,9 +282,9 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-6 ui-card p-5 flex flex-col gap-3">
               <div class="flex items-center justify-between gap-2">
-                <h2 class="text-sm font-bold">Jejak 100 Hari Terakhir</h2>
+                <h2 class="text-title font-bold">Jejak 100 Hari Terakhir</h2>
                 <div class="relative inline-flex items-center">
-                  <button id="dots-pick" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline cursor-pointer" title="Pilih tanggal mulai">
+                  <button id="dots-pick" type="button" class="inline-flex items-center gap-1.5 text-body font-medium text-primary hover:underline cursor-pointer" title="Pilih tanggal mulai">
                     <svg class="w-4 h-4 shrink-0"><use href="#cal"/></svg>
                     <span>Pilih Tanggal</span>
                   </button>
@@ -273,19 +292,19 @@
                 </div>
               </div>
               <div id="dots" class="dots"></div>
-              <div class="flex justify-between text-[11px] text-muted"><span id="from"></span><span id="to"></span></div>
+              <div class="flex justify-between text-small text-muted"><span id="from"></span><span id="to"></span></div>
             </div>
 
-            <div class="lg:col-span-6 ui-card p-5">
-              <h2 class="text-sm font-bold">Performa Pair</h2>
-              <div id="spread" class="mt-3"></div>
+            <div class="lg:col-span-6 ui-card p-5 flex flex-col">
+              <h2 class="text-title font-bold">Performa Pair</h2>
+              <div id="spread" class="mt-3 flex-1"></div>
             </div>
           </div>
         </section>
 
         <!-- LAB / BACKTEST -->
         <section id="page-control" class="hidden space-y-4">
-          <h2 class="text-sm font-bold">Lab Hasil Backtest</h2>
+          <h2 class="text-title font-bold">Lab Hasil Backtest</h2>
           <div id="login" class="ui-card p-5">
             <p class="m">Masuk untuk melihat file.</p>
             <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
@@ -295,14 +314,14 @@
               <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b" style="border-color:var(--line)">
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-primary text-on-primary">Portofolio Gabungan</span>
-                    <span id="gab-count-badge" class="px-2 py-0.5 rounded-md text-[10px] font-semibold ui-subtle text-muted">0 dipilih</span>
+                    <span class="px-2 py-0.5 rounded-md text-caption font-bold uppercase tracking-wider bg-primary text-on-primary">Portofolio Gabungan</span>
+                    <span id="gab-count-badge" class="px-2 py-0.5 rounded-md text-caption font-semibold ui-subtle text-muted">0 dipilih</span>
                   </div>
-                  <h3 class="text-lg font-bold tracking-tight mt-1.5">Gabungan Backtest</h3>
+                  <h3 class="text-page font-bold tracking-tight mt-1.5">Gabungan Backtest</h3>
                   <p class="m mt-0.5">Simulasi modal berlaku untuk semua backtest. Gabungan dihitung sebagai satu akun sesuai mode risiko tiap strategi.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                  <label class="text-xs font-medium text-muted flex items-center gap-1.5 ui-subtle rounded-xl px-3 py-1.5">
+                  <label class="text-body font-medium text-muted flex items-center gap-1.5 ui-subtle rounded-xl px-3 py-1.5">
                     <span>Modal ($)</span>
                     <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" oninput="ubahModal()" class="bg-transparent font-bold text-current outline-none w-24 text-right">
                   </label>
@@ -311,7 +330,7 @@
                 </div>
               </div>
               <div class="mt-4">
-                <p class="text-[11px] font-semibold text-muted uppercase tracking-wider mb-2">Pilih Cepat Backtest</p>
+                <p class="text-small font-semibold text-muted uppercase tracking-wider mb-2">Pilih Cepat Backtest</p>
                 <div id="gab-chips" class="flex flex-wrap gap-2">
                   <span class="m">Memuat daftar backtest…</span>
                 </div>
@@ -328,18 +347,18 @@
           <div class="ui-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h2 class="text-sm font-bold">Laba Bersih per Pasangan</h2>
-                <p id="perf-mode-note" class="text-xs text-muted mt-0.5">Menunggu riwayat deposit dan transaksi dari MetaTrader 5.</p>
+                <h2 class="text-title font-bold">Laba Bersih per Pasangan</h2>
+                <p id="perf-mode-note" class="text-body text-muted mt-0.5">Menunggu riwayat deposit dan transaksi dari MetaTrader 5.</p>
               </div>
-              <div id="pair-legend" class="flex flex-wrap items-center gap-3.5 text-xs"></div>
+              <div id="pair-legend" class="flex flex-wrap items-center gap-3.5 text-body"></div>
             </div>
-            <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-xs text-muted border border-dashed rounded-xl" style="border-color: var(--line);">Belum ada riwayat transaksi per pasangan dari MetaTrader 5.</div>
+            <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-body text-muted border border-dashed rounded-xl" style="border-color: var(--line);">Belum ada riwayat transaksi per pasangan dari MetaTrader 5.</div>
             <div id="pair-chart-wrap" class="hidden h-72 w-full"><canvas id="pairBalanceChart"></canvas></div>
           </div>
 
           <div class="grid grid-cols-1 gap-4">
             <div class="ui-card p-5">
-              <h2 class="text-sm font-bold mb-3">Riwayat Transaksi</h2>
+              <h2 class="text-title font-bold mb-3">Riwayat Transaksi</h2>
               <div id="hist-lock">
                 <p class="m">Riwayat transaksi hanya untuk admin.</p>
                 <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
@@ -347,7 +366,7 @@
               <div class="overflow-auto max-h-96"><table id="hist"></table></div>
             </div>
             <div class="ui-card p-5">
-              <h2 class="text-sm font-bold mb-3">Kontribusi Laba per Pasangan</h2>
+              <h2 class="text-title font-bold mb-3">Kontribusi Laba per Pasangan</h2>
               <div id="pair-contribution-list" class="space-y-3"></div>
             </div>
           </div>
@@ -358,15 +377,15 @@
           <div class="ui-card p-5">
             <div class="flex items-center justify-between mb-4">
               <div>
-                <h2 id="month" class="text-sm font-bold">Desember 2026</h2>
-                <p id="cal-month-total" class="text-xs text-muted mt-0.5">Total Bulan Ini: $0.00</p>
+                <h2 id="month" class="text-title font-bold">Desember 2026</h2>
+                <p id="cal-month-total" class="text-body text-muted mt-0.5">Total Bulan Ini: $0.00</p>
               </div>
               <div class="flex items-center gap-1.5">
                 <button id="pick" title="Pilih tanggal" class="ui-subtle p-2 rounded-lg" style="width:36px;height:36px"><svg class="w-4 h-4 shrink-0"><use href="#cal"/></svg></button>
                 <input type="date" id="date" style="width:0;height:0;opacity:0">
               </div>
             </div>
-            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-muted mb-2">
+            <div class="grid grid-cols-7 gap-1.5 text-center text-small font-medium text-muted mb-2">
               <div>Minggu</div><div>Senin</div><div>Selasa</div><div>Rabu</div><div>Kamis</div><div>Jumat</div><div>Sabtu</div>
             </div>
             <div id="days" class="grid grid-cols-7 gap-1.5"></div>
@@ -382,24 +401,25 @@
   <!-- Modals & Toast -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="ui-card p-5 w-full max-w-sm space-y-3">
-      <h2 class="text-base font-bold">Masuk Admin</h2>
-      <input id="admin-password" type="password" autocomplete="current-password" placeholder="Kata sandi" onkeydown="if (event.key === 'Enter') login()" class="w-full ui-subtle px-3 py-2 rounded-lg text-sm" />
+      <h2 class="text-heading font-bold">Masuk Admin</h2>
+      <input id="admin-password" type="password" autocomplete="current-password" placeholder="Kata sandi" onkeydown="if (event.key === 'Enter') login()" class="w-full ui-subtle px-3 py-2 rounded-lg text-title" />
       <div class="flex gap-2 pt-2">
-        <button onclick="closeSettingsModal()" class="flex-1 ui-subtle py-2 rounded-xl text-xs font-medium">Tutup</button>
-        <button onclick="login()" class="flex-1 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold">Masuk</button>
+        <button onclick="closeSettingsModal()" class="flex-1 ui-subtle py-2 rounded-xl text-body font-medium">Tutup</button>
+        <button onclick="login()" class="flex-1 py-2 rounded-xl bg-primary text-on-primary text-body font-semibold">Masuk</button>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-primary text-on-primary text-xs font-medium px-4 py-2 rounded-full shadow-lg">Tersimpan</div>
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-primary text-on-primary text-body font-medium px-4 py-2 rounded-full shadow-lg">Tersimpan</div>
 
 <script>
 const CFG = { url: 'https://aciduvgqgabvnsxsmjqj.supabase.co', key: 'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x', email: 'afrianfajar45@gmail.com' };
+const ukuran = nama => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--fs-' + nama), 10);
 const FONT_FAMILY = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
 if (window.Chart) {
   Chart.defaults.font.family = FONT_FAMILY;
-  Chart.defaults.font.size = 11;
+  Chart.defaults.font.size = ukuran('small');
 }
 
 function formatCompactAxis(val) {
@@ -746,7 +766,7 @@ function render() {
 
   $('recent-trades').innerHTML = trades.slice().reverse().map(t => {
     const v = pnl(t);
-    return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${esc(t.symbol)}</span><span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${String(t.side || '').toLowerCase() === 'sell' ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`;
+    return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${esc(t.symbol)}</span><span class="px-1.5 py-0.5 rounded text-caption font-medium ${String(t.side || '').toLowerCase() === 'sell' ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`;
   }).join('') || '<p class="m">Belum ada transaksi tercatat.</p>';
 
   $('stats').innerHTML = [
@@ -758,7 +778,7 @@ function render() {
     ['Rata-rata Rugi', avgLossAbs == null ? '–' : span(-avgLossAbs)],
     ['Rata-rata Laba', avgWin == null ? '–' : money(avgWin)],
     ['Rasio Imbal Hasil', avgLossAbs && avgWin ? '1 : ' + f(avgWin / avgLossAbs) : '–']
-  ].map(([a, b]) => `<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="text-sm font-bold mt-1">${b}</p></div>`).join('');
+  ].map(([a, b]) => `<div class="ui-subtle rounded-xl p-3"><p class="text-small text-muted">${a}</p><p class="text-title font-bold mt-1">${b}</p></div>`).join('');
 
   // Fokus ke 100 hari yang berakhir di trade terakhir jika user belum memilih tanggal manual
   const lastTradeDt = trades.length ? parseDate(trades[trades.length - 1].closed_at) : null;
@@ -788,11 +808,15 @@ function render() {
   const topPair = Object.entries(pair).map(([s, p]) => [s, p, p.w - p.l]).sort((a, b) => b[2] - a[2]).slice(0, 4);
   const maxAbs = Math.max(1, ...topPair.map(([, , netP]) => Math.abs(netP)));
   $('spread').innerHTML = topPair.length
-    ? `<div class="grid gap-x-5 gap-y-4 ${topPair.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}">${topPair.map(([s, p, netP], idx) => {
+    ? `<div class="grid h-full auto-rows-fr gap-3 ${topPair.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}">${topPair.map(([s, p, netP], idx) => {
         const wc = p.wc || 0, lc = p.lc || 0, tot = wc + lc, wr = tot ? (wc / tot * 100) : 0;
         const pfPair = p.l > 0 ? (p.w / p.l).toFixed(2) : (p.w > 0 ? '∞' : '0.00');
         const relW = Math.max(6, Math.round(Math.abs(netP) / maxAbs * 100));
-        return `<div class="flex items-center gap-2 min-w-0"><span class="w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-primary text-on-primary' : 'ui-subtle text-muted'}">${idx + 1}</span><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-x-2"><span class="text-xs font-bold truncate">${esc(s)}</span><span class="text-xs font-bold shrink-0 ${cls(netP)}">${money(netP)}</span></div><div class="flex flex-wrap items-center justify-between gap-x-2 text-[10px] text-muted mt-0.5"><span>${wc}W / ${lc}L · WR ${wr.toFixed(0)}%</span><span>PF ${pfPair}</span></div><div class="h-1.5 rounded-full overflow-hidden mt-1.5" style="background:var(--line)"><div class="h-full rounded-full" style="width:${relW}%;background:var(${netP < 0 ? '--danger' : '--primary'})"></div></div></div></div>`;
+        return `<div class="ui-subtle rounded-xl p-3 flex flex-col justify-center gap-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="w-5 h-5 rounded-md text-small font-bold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-primary text-on-primary' : 'bg-surface border border-line text-muted'}">${idx + 1}</span><span class="text-body font-bold truncate">${esc(s)}</span><span class="${topPair.length > 2 ? 'w-full sm:w-auto sm:ml-auto' : 'ml-auto'} text-title font-bold ${cls(netP)}">${money(netP)}</span></div>
+          <div class="flex flex-wrap justify-between gap-x-2 text-caption text-muted"><span>${wc}W / ${lc}L · WR ${wr.toFixed(0)}%</span><span>PF ${pfPair}</span></div>
+          <div class="h-1.5 rounded-full overflow-hidden bg-line"><div class="h-full rounded-full" style="width:${relW}%;background:var(${netP < 0 ? '--danger' : '--primary'})"></div></div>
+        </div>`;
       }).join('')}</div>`
     : '<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
 
@@ -879,7 +903,7 @@ function pairs(names) {
   $('pair-chart-wrap').classList.toggle('hidden', !names.length);
   $('perf-mode-note').textContent = names.length ? `${names.length} pasangan dari ${trades.length} transaksi tertutup.` : 'Belum ada transaksi tercatat.';
   $('pair-legend').innerHTML = names.map((n, i) => `<span style="color:${col[i % 6]}">${esc(n)}</span>`).join('');
-  $('pair-contribution-list').innerHTML = names.map(n => `<div><div class="flex justify-between text-xs"><span>${esc(n)}</span><span>${span(net(n))}<span class="ml-3 text-muted">${(Math.abs(net(n)) / total * 100).toFixed(1)}%</span></span></div><div class="ui-subtle rounded-full h-2 mt-1"><div class="h-full rounded-full" style="width:${Math.abs(net(n)) / total * 100}%;background:var(${net(n) < 0 ? '--danger' : '--primary'})"></div></div></div>`).join('');
+  $('pair-contribution-list').innerHTML = names.map(n => `<div><div class="flex justify-between text-body"><span>${esc(n)}</span><span>${span(net(n))}<span class="ml-3 text-muted">${(Math.abs(net(n)) / total * 100).toFixed(1)}%</span></span></div><div class="ui-subtle rounded-full h-2 mt-1"><div class="h-full rounded-full" style="width:${Math.abs(net(n)) / total * 100}%;background:var(${net(n) < 0 ? '--danger' : '--primary'})"></div></div></div>`).join('');
   if (!window.Chart) return;
   pairChart?.destroy();
   const useSweepPair = sweepFlag('pair');
@@ -1018,7 +1042,7 @@ function seri(dep, trx) {
 
 function kotak(list) {
   return '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">' +
-    list.map(([a, b]) => `<div class="ui-subtle rounded-xl p-3"><p class="text-[11px] text-muted">${a}</p><p class="font-bold mt-1">${b}</p></div>`).join('') +
+    list.map(([a, b]) => `<div class="ui-subtle rounded-xl p-3"><p class="text-small text-muted">${a}</p><p class="font-bold mt-1">${b}</p></div>`).join('') +
     '</div>';
 }
 
@@ -1078,13 +1102,13 @@ function grafik(canvas, points) {
             boxHeight: 5,
             padding: 12,
             color: tickCol,
-            font: { family: FONT_FAMILY, size: 11, weight: '500' }
+            font: { family: FONT_FAMILY, size: ukuran('small'), weight: '500' }
           }
         },
         tooltip: {
           displayColors: false,
-          titleFont: { family: FONT_FAMILY, size: 11 },
-          bodyFont: { family: FONT_FAMILY, size: 12 },
+          titleFont: { family: FONT_FAMILY, size: ukuran('small') },
+          bodyFont: { family: FONT_FAMILY, size: ukuran('body') },
           callbacks: {
             title: items => items[0] ? tgl(items[0].label) : '',
             label: c => c.dataset.label + ': ' + money(c.parsed.y)
@@ -1098,7 +1122,7 @@ function grafik(canvas, points) {
             maxRotation: 0,
             autoSkip: false,
             color: tickCol,
-            font: { family: FONT_FAMILY, size: 11 },
+            font: { family: FONT_FAMILY, size: ukuran('small') },
             callback: (_, i) => pick(window.innerWidth < 640 ? [0, .5, 1] : [0, .25, .5, .75, 1]).includes(i) ? fmtMY(labels[i]) : ''
           }
         },
@@ -1134,11 +1158,11 @@ function renderGabChips() {
     btn.type = 'button';
     btn.disabled = !sim;
     btn.className = on
-      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary text-on-primary border border-primary shadow-sm transition cursor-pointer'
+      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-body font-semibold bg-primary text-on-primary border border-primary shadow-sm transition cursor-pointer'
       : sim
-        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium ui-subtle hover:border-primary text-current transition cursor-pointer'
-        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium ui-subtle opacity-50 cursor-not-allowed';
-    btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${on ? 'bg-surface' : 'bg-muted'}"></span><span>${esc(label)}</span>${pair ? `<span class="text-[10px] ${on ? 'text-on-primary' : 'text-muted'}">${esc(pair)}</span>` : ''}`;
+        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-body font-medium ui-subtle hover:border-primary text-current transition cursor-pointer'
+        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-body font-medium ui-subtle opacity-50 cursor-not-allowed';
+    btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${on ? 'bg-surface' : 'bg-muted'}"></span><span>${esc(label)}</span>${pair ? `<span class="text-caption ${on ? 'text-on-primary' : 'text-muted'}">${esc(pair)}</span>` : ''}`;
     if (sim) btn.addEventListener('click', () => pilih(file, !pilihan.has(file)));
     wrap.appendChild(btn);
   });
@@ -1187,23 +1211,23 @@ function renderGab() {
   const gabHero = (d, ddDays) => `
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
       <div class="rounded-xl p-3.5 ${d.laba < 0 ? 'bg-danger' : 'bg-primary'} text-on-primary">
-        <p class="text-[11px] text-on-primary opacity-80">Laba Bersih Gabungan</p>
-        <p class="text-lg font-bold mt-1">${uang(d.laba)}</p>
+        <p class="text-small text-on-primary opacity-80">Laba Bersih Gabungan</p>
+        <p class="text-page font-bold mt-1">${uang(d.laba)}</p>
       </div>
       <div class="rounded-xl p-3.5 ui-subtle">
-        <p class="text-[11px] text-muted">Imbal Hasil</p>
-        <p class="text-lg font-bold mt-1">${fmtAngka(d.imbal, '%')}</p>
+        <p class="text-small text-muted">Imbal Hasil</p>
+        <p class="text-page font-bold mt-1">${fmtAngka(d.imbal, '%')}</p>
       </div>
       <div class="ui-subtle rounded-xl p-3.5">
-        <p class="text-[11px] text-muted">Drawdown Maks</p>
-        <p class="text-lg font-bold mt-1" style="color:var(--danger)">${fmtAngka(d.dd, '%')}</p>
+        <p class="text-small text-muted">Drawdown Maks</p>
+        <p class="text-page font-bold mt-1" style="color:var(--danger)">${fmtAngka(d.dd, '%')}</p>
       </div>
       <div class="ui-subtle rounded-xl p-3.5">
-        <p class="text-[11px] text-muted">Faktor Laba</p>
-        <p class="text-lg font-bold mt-1 text-primary">${fmtAngka(d.pf)}</p>
+        <p class="text-small text-muted">Faktor Laba</p>
+        <p class="text-page font-bold mt-1 text-primary">${fmtAngka(d.pf)}</p>
       </div>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">${[
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-body">${[
       ['Deposit Awal', uang(d.deposit)],
       ['Periode DD Terpanjang', ddDays + ' hari'],
       ['Persentase Menang', fmtAngka(d.menang, '%')],
@@ -1212,15 +1236,15 @@ function renderGab() {
       ['Rata-rata Kalah', uang(d.rataKalah), 'text-muted'],
       ['Menang Beruntun', d.menangBeruntun ?? '–'],
       ['Kalah Beruntun', d.kalahBeruntun ?? '–']
-    ].map(([a, b, c = '']) => `<div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-[10px] text-muted">${a}</span><span class="font-bold mt-0.5 ${c}">${b}</span></div>`).join('')}</div>`;
+    ].map(([a, b, c = '']) => `<div class="ui-subtle rounded-xl p-2.5 flex flex-col"><span class="text-caption text-muted">${a}</span><span class="font-bold mt-0.5 ${c}">${b}</span></div>`).join('')}</div>`;
 
   if (list.length < 2) {
     const kosong = { deposit: null, laba: null, imbal: null, dd: null, pf: null, menang: null, transaksi: 0, rataMenang: null, rataKalah: null, menangBeruntun: '–', kalahBeruntun: '–' };
-    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="chart-aspect-16-9 mt-3 flex items-center justify-center border border-dashed rounded-xl text-xs text-muted bg-subtle" style="border-color:var(--line)">Pilih minimal 2 chip backtest di atas untuk mulai menggabungkan.</div>` + gabHero(kosong, 0);
+    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="chart-aspect-16-9 mt-3 flex items-center justify-center border border-dashed rounded-xl text-body text-muted bg-subtle" style="border-color:var(--line)">Pilih minimal 2 chip backtest di atas untuk mulai menggabungkan.</div>` + gabHero(kosong, 0);
     return;
   }
   const g = hitung(list, modalSim() || Math.max(...list.map(d => +d.deposit)));
-  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + gabHero(g, g.ddDays);
+  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + gabHero(g, g.ddDays);
   gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx));
 }
 
@@ -1238,9 +1262,9 @@ function gambar(file) {
     ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5h-4m4 0v-4m0 4l-5-5"/></svg>`
     : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m5 5L3 3m12 6V4h5m-5 5l6-6M9 15v5H4m5-5l-6 6m12-6v5h5m-5-5l6 6"/></svg>`;
   const modeLabel = asli.mode === 'saldo' ? 'Compound' : 'Modal Tetap';
-  const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-[11px]"><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">Laba: <span class="${(+d.laba || 0) < 0 ? 'text-danger' : 'text-primary'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">DD: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">PF: ${fmtAngka(d.pf)}</span></div>`;
+  const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-small"><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">Laba: <span class="${(+d.laba || 0) < 0 ? 'text-danger' : 'text-primary'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">DD: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">PF: ${fmtAngka(d.pf)}</span></div>`;
 
-  box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--line)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-base font-bold tracking-tight truncate">${esc(cleanPair(asli.pasangan) || '–')}</p><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-subtle text-muted">${modeLabel}</span></div><p class="text-xs font-semibold text-primary mt-0.5 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
+  box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--line)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-heading font-bold tracking-tight truncate">${esc(cleanPair(asli.pasangan) || '–')}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted">${modeLabel}</span></div><p class="text-body font-semibold text-primary mt-0.5 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
   box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
   let prev = +asli.deposit || 0;
   const trx = sim ? d.trx : (asli.kurva || []).map(([t, v]) => { const p = v - prev; prev = v; return [t, p]; });
