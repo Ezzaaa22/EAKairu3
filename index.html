@@ -782,16 +782,22 @@ function switchPage(p) {
   }
 }
 
-function openSettingsModal() {
-  if (token) { $('logout-modal').classList.remove('hidden'); return; }
-  $('settings-modal').classList.remove('hidden');
+function syncModalScrollLock() {
+  const locked = ['settings-modal', 'logout-modal'].some(id => !$(id)?.classList.contains('hidden'));
+  document.documentElement.classList.toggle('overflow-hidden', locked);
+  document.body.classList.toggle('overflow-hidden', locked);
 }
-function closeLogoutModal() { $('logout-modal').classList.add('hidden'); }
+function openSettingsModal() {
+  if (token) { $('logout-modal').classList.remove('hidden'); syncModalScrollLock(); return; }
+  $('settings-modal').classList.remove('hidden');
+  syncModalScrollLock();
+}
+function closeLogoutModal() { $('logout-modal').classList.add('hidden'); syncModalScrollLock(); }
 function confirmLogout() {
   sessionStorage.clear();
   location.reload();
 }
-function closeSettingsModal() { $('settings-modal').classList.add('hidden'); }
+function closeSettingsModal() { $('settings-modal').classList.add('hidden'); syncModalScrollLock(); }
 
 let gabOpen = false, draftPilihan = new Set(), draftModalValue = '';
 
