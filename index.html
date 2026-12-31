@@ -355,9 +355,16 @@
 
         <!-- LAB / BACKTEST -->
         <section id="page-control" class="hidden space-y-4">
-          <div id="login" class="ui-card p-5">
-            <p class="m">Masuk untuk melihat file.</p>
-            <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
+          <div id="login" class="ui-card p-8 flex flex-col items-center justify-center text-center gap-3 min-h-[260px]">
+            <svg class="w-20 h-20" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <path d="M60 18C34.5 18 22 36.8 22 59.5C22 76.5 18.8 89.2 15.8 97.5C14.7 100.5 17.5 103.5 20.5 102.3C25.4 100.3 30.2 97.4 33.7 95.3C36.6 93.6 40.3 94.3 42.3 97C45.9 101.8 52.8 103.2 58.6 98.4C60.2 97.1 62.5 97.1 64.1 98.4C69.9 103.2 76.8 101.8 80.4 97C82.4 94.3 86.1 93.6 89 95.3C92.5 97.4 97.3 100.3 102.2 102.3C105.2 103.5 108 100.5 106.9 97.5C103.9 89.2 100.7 76.5 100.7 59.5C100.7 36.8 85.5 18 60 18Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="6.5" stroke-linejoin="round"/>
+              <path d="M77 23.5C88.5 31 95.5 44 95.5 60C95.5 74.5 98.2 86.5 101.2 95.8L92.5 91.2C88.5 79.5 85.5 64 85.5 48C85.5 37.5 82.2 29.5 77 23.5Z" fill="var(--line)" opacity="0.72"/>
+              <path d="M46 72C46 82 44.5 90.5 41.5 96.5L54.5 98.5C56.8 90.5 57.5 81.2 57.5 72Z" fill="var(--line)" opacity="0.55"/>
+              <path d="M68.5 72C68.5 81.2 69.2 90.5 71.5 98.5L84.5 96.5C81.5 90.5 80 82 80 72Z" fill="var(--line)" opacity="0.55"/>
+              <ellipse cx="47" cy="56" rx="6.2" ry="8.8" fill="var(--ink)"/>
+              <ellipse cx="73" cy="56" rx="6.2" ry="8.8" fill="var(--ink)"/>
+            </svg>
+            <p class="text-heading font-bold tracking-tight">Coming Soon</p>
           </div>
           <div id="files" hidden class="space-y-5">
             <div class="ui-card p-5 md:p-6 relative">
@@ -433,15 +440,6 @@
             </div>
             <div id="pair-chart-empty" class="h-72 w-full flex items-center justify-center text-body text-muted border border-dashed rounded-xl" style="border-color: var(--line);">Belum ada riwayat transaksi per pair dari MetaTrader 5.</div>
             <div id="pair-chart-wrap" class="hidden h-72 w-full"><canvas id="pairBalanceChart"></canvas></div>
-          </div>
-
-          <div class="ui-card p-5">
-            <h2 class="text-title font-bold mb-3">Trade History</h2>
-            <div id="hist-lock">
-              <p class="m">Trade history hanya untuk admin.</p>
-              <button onclick="openSettingsModal()" class="btn-primary mt-2 px-4 py-2">Masuk Admin</button>
-            </div>
-            <div class="scroll-hover max-h-96" tabindex="0"><table id="hist"></table></div>
           </div>
 
           <div class="ui-card p-5">
@@ -1481,10 +1479,9 @@ function showToast(t) { const e = $('toast'); e.textContent = t; e.classList.rem
 let histList = [], histN = 50;
 
 async function loadHist() {
-  $('hist-lock').hidden = Boolean(token);
-  if (!token) { histList = []; $('hist').innerHTML = ''; return; }
+  if (!token) { histList = []; return; }
   const acc = activeAccount || await fetchActiveAccount();
-  if (!acc?.broker_server || acc?.account_login == null) { $('hist').innerHTML = ''; return; }
+  if (!acc?.broker_server || acc?.account_login == null) { return; }
   const q = `ea_trades?select=*&symbol=neq.DEPOSIT&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}&order=closed_at.desc&limit=500`;
   const res = await fetch(`${CFG.url}/rest/v1/${q}`, { headers: { apikey: CFG.key, Authorization: 'Bearer ' + token } });
   if (res.status === 401) { sessionStorage.clear(); token = null; renderAuthButton(); return loadHist(); }
@@ -1496,17 +1493,10 @@ async function loadHist() {
 function renderHist() {
   const n = (x, d) => x == null ? '–' : (+x).toFixed(d ?? 5).replace(/\.?0+$/, '');
   const dt = x => { const d = parseDate(x); return d ? d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '–'; };
-  $('hist').innerHTML = '<tr><th>Strategy</th><th>Pair</th><th>Open Time</th><th>Close Time</th><th>Open Price</th><th>Close Price</th><th>Lot</th><th>Profit</th></tr>' +
-    histList.slice(0, histN).map(t => `<tr><td>${esc(NAMA[t.magic] || (+t.magic ? 'Magic ' + t.magic : 'Manual'))}</td><td>${namaPair(t.symbol)}</td><td>${dt(t.opened_at)}</td><td>${dt(t.closed_at)}</td><td>${n(t.open_price)}</td><td>${n(t.close_price)}</td><td>${n(t.volume, 2)}</td><td>${span(pnl(t))}</td></tr>`).join('');
+
 }
 
-$('hist').parentElement.addEventListener('scroll', e => {
-  const el = e.target;
-  if (histN < histList.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
-    histN += 50;
-    renderHist();
-  }
-});
+
 
 let pwdShakeTimer = null;
 function shakeWrongPassword() {
