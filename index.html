@@ -62,6 +62,7 @@
       --on-primary: #ffffff;     /* teks di atas biru */
       --danger: #dc2626;         /* merah: angka minus & drawdown */
       --danger-soft: rgba(220, 38, 38, 0.10);
+      --ghost: #9ca3af;          /* abu-abu ilustrasi ghost (mode siang) */
       /* ===== UKURAN TEKS: ubah di sini ===== */
       --fs-caption: 10px;        /* label sangat kecil di dalam kotak */
       --fs-small: 11px;          /* keterangan, badge, sumbu grafik */
@@ -86,11 +87,13 @@
       --primary-fill: rgba(59, 130, 246, 0.22);
       --danger: #f87171;
       --danger-soft: rgba(248, 113, 113, 0.18);
+      --ghost: #525252;          /* abu-abu ilustrasi ghost (mode malam) */
     }
     @media (min-width: 640px) { :root { --fs-display: 36px; } }
 
     *, *::before, *::after { font-family: var(--font-sans); }
-    body { background-color: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease, color 0.2s ease; }
+    html { overflow-x: clip; overscroll-behavior-y: none; }
+    body { background-color: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease, color 0.2s ease; overflow-x: clip; overscroll-behavior-y: none; }
     .ui-card { background-color: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: none; }
     .ui-subtle { background-color: var(--subtle); border: 1px solid var(--line); }
     input[type="range"] { accent-color: var(--primary); }
@@ -178,10 +181,10 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-bg text-ink">
+<body class="min-h-dvh bg-bg text-ink">
   <svg class="hidden"><symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></symbol></svg>
 
-  <div class="flex min-h-screen">
+  <div class="flex min-h-dvh">
     <!-- Sidebar Kiri -->
     <aside class="hidden md:flex md:flex-col md:w-20 lg:w-60 shrink-0 ui-card rounded-none border-y-0 border-l-0 sticky top-0 h-screen z-30">
       <div class="px-5 py-5 flex items-center gap-3">
@@ -357,9 +360,9 @@
         <section id="page-control" class="hidden space-y-4">
           <div id="login" class="py-16 flex flex-col items-center justify-center text-center gap-4">
             <svg class="w-36 h-36 sm:w-44 sm:h-44" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-              <path d="M60 18C34.5 18 22 36.8 22 59.5C22 76.5 18.8 89.2 15.8 97.5C14.7 100.5 17.5 103.5 20.5 102.3C25.4 100.3 30.2 97.4 33.7 95.3C36.6 93.6 40.3 94.3 42.3 97C45.9 101.8 52.8 103.2 58.6 98.4C60.2 97.1 62.5 97.1 64.1 98.4C69.9 103.2 76.8 101.8 80.4 97C82.4 94.3 86.1 93.6 89 95.3C92.5 97.4 97.3 100.3 102.2 102.3C105.2 103.5 108 100.5 106.9 97.5C103.9 89.2 100.7 76.5 100.7 59.5C100.7 36.8 85.5 18 60 18Z" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round"/>
-              <ellipse cx="47" cy="56" rx="6.2" ry="8.8" fill="var(--ink)"/>
-              <ellipse cx="73" cy="56" rx="6.2" ry="8.8" fill="var(--ink)"/>
+              <path d="M60 18C34.5 18 22 36.8 22 59.5C22 76.5 18.8 89.2 15.8 97.5C14.7 100.5 17.5 103.5 20.5 102.3C25.4 100.3 30.2 97.4 33.7 95.3C36.6 93.6 40.3 94.3 42.3 97C45.9 101.8 52.8 103.2 58.6 98.4C60.2 97.1 62.5 97.1 64.1 98.4C69.9 103.2 76.8 101.8 80.4 97C82.4 94.3 86.1 93.6 89 95.3C92.5 97.4 97.3 100.3 102.2 102.3C105.2 103.5 108 100.5 106.9 97.5C103.9 89.2 100.7 76.5 100.7 59.5C100.7 36.8 85.5 18 60 18Z" stroke="var(--ghost)" stroke-width="3.5" stroke-linejoin="round"/>
+              <ellipse cx="47" cy="56" rx="6.2" ry="8.8" fill="var(--ghost)"/>
+              <ellipse cx="73" cy="56" rx="6.2" ry="8.8" fill="var(--ghost)"/>
             </svg>
             <p class="text-heading font-bold tracking-tight">Coming Soon</p>
           </div>
@@ -775,6 +778,7 @@ function switchPage(p) {
   pairChart?.resize();
   halaman = p;
   if (rows.length) render(); // hanya halaman yang dibuka yang digambar
+  requestAnimationFrame(syncPageScrollLock);
   if (p === 'control') {
     // putar ulang animasi grafik backtest & gabungan
     [gabChart, ...Object.values(btGraf)].forEach(c => {
@@ -1839,8 +1843,29 @@ async function backtest(file, box) {
   }
 }
 
+
+function syncPageScrollLock() {
+  if (window.innerWidth >= 768) {
+    document.documentElement.style.overflowY = '';
+    document.body.style.overflowY = '';
+    return;
+  }
+  const active = document.querySelector('section[id^="page-"]:not(.hidden)');
+  if (!active) return;
+  const headerH = document.querySelector('header')?.offsetHeight || 0;
+  const navH = document.querySelector('#nav-mobile')?.offsetHeight || 0;
+  const available = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const needed = active.scrollHeight + headerH + navH + 28;
+  const fits = needed <= available;
+  document.documentElement.style.overflowY = fits ? 'hidden' : '';
+  document.body.style.overflowY = fits ? 'hidden' : '';
+}
+window.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
+window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
+
 setTheme((() => { try { return localStorage.getItem('theme') || 'light'; } catch { return 'light'; } })());
 switchPage('overview');
+requestAnimationFrame(syncPageScrollLock);
 renderAuthButton();
 if (token) {
   $('login').hidden = true;
