@@ -129,6 +129,12 @@
       aside .nav-btn { justify-content: center; }
       aside .theme-switch { margin: auto; }
     }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .flex.min-h-screen > div.flex-1 > div.w-full { padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 0.75rem; }
+      .flex.min-h-screen > div.flex-1 { padding-bottom: 1.5rem; }
+      header.ui-card { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+      .chart-aspect-16-9 { min-height: 190px; max-height: 62vh; }
+    }
     .scroll-hover { overflow: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
     .scroll-hover:hover, .scroll-hover:focus { scrollbar-color: var(--muted) transparent; }
     .scroll-hover::-webkit-scrollbar { width: 6px; height: 6px; }
