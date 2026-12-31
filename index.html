@@ -95,11 +95,11 @@
     .ui-subtle { background-color: var(--subtle); border: 1px solid var(--line); }
     input[type="range"] { accent-color: var(--primary); }
     .chart-aspect-16-9 { aspect-ratio: 16 / 9; width: 100%; min-height: 240px; max-height: 460px; }
-    .theme-switch { position: relative; display: inline-flex; align-items: center; width: 54px; height: 28px; cursor: pointer; }
+    .theme-switch { position: relative; display: inline-flex; align-items: center; width: 54px; height: 28px; flex: none; cursor: pointer; }
     .theme-switch input { opacity: 0; width: 0; height: 0; }
-    .theme-track { position: relative; width: 100%; height: 100%; border-radius: 9999px; background: var(--line); border: 1px solid var(--line); transition: background-color 0.2s ease, border-color 0.2s ease; }
-    .theme-thumb { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 9999px; background: var(--surface); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); display: flex; align-items: center; justify-content: center; font-size: 11px; transition: transform 0.2s ease, background-color 0.2s ease; }
-    .theme-switch input:checked + .theme-track .theme-thumb { transform: translateX(26px); background: var(--primary); color: var(--on-primary); }
+    .theme-track { position: relative; width: 100%; height: 100%; border-radius: 9999px; background: var(--line); border: 1px solid var(--line); overflow: hidden; box-sizing: border-box; transition: background-color 0.2s ease, border-color 0.2s ease; }
+    .theme-thumb { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 9999px; background: var(--surface); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); display: flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; transition: transform 0.2s ease, background-color 0.2s ease; }
+    .theme-switch input:checked + .theme-track .theme-thumb { transform: translateX(24px); background: var(--primary); color: var(--on-primary); }
     .nav-btn.is-active { background-color: var(--primary-soft); color: var(--primary); font-weight: 600; }
     aside.ui-card { border: 0; border-right: 1px solid var(--line); border-radius: 0; }
     aside .nav-btn:not(.is-active):hover { color: var(--ink); background: var(--subtle); }
@@ -131,7 +131,7 @@
       aside.ui-card { width: 5rem; }
       aside .nav-btn span, aside div.min-w-0, #sidebar-theme-label { display: none !important; }
       aside .nav-btn { justify-content: center; }
-      aside .theme-switch { margin: auto; }
+      aside .theme-switch { margin: auto; width: 54px; flex: none; }
     }
     @media (orientation: portrait) {
       #nav-mobile { padding-top: 0.625rem; padding-bottom: 0.625rem; }
