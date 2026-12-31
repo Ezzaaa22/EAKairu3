@@ -149,7 +149,7 @@
       .btn-primary { @apply rounded-xl bg-primary hover:bg-primary-hover text-on-primary text-body font-semibold transition; }
       .btn-ghost { @apply hover:border-primary rounded-xl text-body font-medium transition; }
       .bg-tab-btn { @apply inline-flex items-center px-3 py-1 rounded-lg border text-title font-bold cursor-pointer; border-color: transparent; transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease; }
-      .bg-tab-btn:hover { border-color: var(--primary) !important; }
+      .bg-tab-btn:hover:not(.is-active) { border-color: var(--primary) !important; color: var(--ink) !important; }
     }
   </style>
 </head>
@@ -1100,14 +1100,14 @@ function syncBgModeButtons() {
   const bBal = $('bg-btn-balance');
   const bDd = $('bg-btn-drawdown');
   if (bBal) {
+    bBal.classList.toggle('is-active', !isDd);
     bBal.style.background = 'transparent';
-    bBal.style.borderWidth = isDd ? '0px' : '1px';
     bBal.style.borderColor = isDd ? 'transparent' : 'var(--primary)';
     bBal.style.color = isDd ? 'var(--muted)' : 'var(--ink)';
   }
   if (bDd) {
+    bDd.classList.toggle('is-active', isDd);
     bDd.style.background = 'transparent';
-    bDd.style.borderWidth = isDd ? '1px' : '0px';
     bDd.style.borderColor = isDd ? 'var(--danger)' : 'transparent';
     bDd.style.color = isDd ? 'var(--ink)' : 'var(--muted)';
   }
