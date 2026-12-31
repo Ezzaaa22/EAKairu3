@@ -535,8 +535,6 @@ const lineRevealPlugin = {
 
 const animateLineChart = (c, dur = 1050) => {
   if (!c) return;
-  c.$io?.disconnect();       // batalkan animasi sebelumnya
-  cancelAnimationFrame(c.$raf);
   c.$reveal = 0.01;
   c.draw();
 
@@ -547,9 +545,9 @@ const animateLineChart = (c, dur = 1050) => {
       const p = Math.min(1, Math.max(0, (now - t0) / dur));
       c.$reveal = Math.max(0.01, 1 - Math.pow(1 - p, 2.2));
       c.draw();
-      if (p < 1) c.$raf = requestAnimationFrame(step);
+      if (p < 1) requestAnimationFrame(step);
     };
-    c.$raf = requestAnimationFrame(step);
+    requestAnimationFrame(step);
   };
 
   // animasi baru jalan saat grafik terlihat di layar
@@ -557,7 +555,6 @@ const animateLineChart = (c, dur = 1050) => {
     if (!c.ctx) return io.disconnect();
     if (e.isIntersecting) { io.disconnect(); mulai(); }
   }, { threshold: 0.2 });
-  c.$io = io;
   io.observe(c.canvas);
 };
 
@@ -699,13 +696,9 @@ function switchPage(p) {
   chart?.resize();
   pairChart?.resize();
   halaman = p;
+  if (p === 'overview') swept.delete('overview');
+  if (p === 'performance') swept.delete('pair');
   if (rows.length) render(); // hanya halaman yang dibuka yang digambar
-  if (p === 'control') {
-    // putar ulang animasi grafik backtest & gabungan
-    [gabChart, ...Object.values(btGraf)].forEach(c => {
-      if (c?.ctx) { c.resize(); animateLineChart(c, 950); }
-    });
-  }
 }
 
 function openSettingsModal() {
