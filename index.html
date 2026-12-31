@@ -212,17 +212,9 @@
     <!-- Konten Utama -->
     <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
       <header class="sticky top-0 z-20 ui-card rounded-none border-x-0 border-t-0 backdrop-blur bg-opacity-95 px-5 py-3.5 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <h1 id="page-title" class="text-page font-bold tracking-tight truncate">Ringkasan</h1>
-            <span id="heartbeat-text" class="text-caption font-semibold text-muted shrink-0">Menunggu API</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 text-body text-muted mt-0.5">
-            <span id="ea-server-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted">
-              <span id="ea-server-dot" class="w-1.5 h-1.5 rounded-full bg-line"></span>
-              <span id="ea-server-text">Robot terputus</span>
-            </span>
-          </div>
+        <div class="min-w-0 flex items-center gap-2.5">
+          <h1 id="page-title" class="text-display font-bold tracking-tight leading-none truncate">Ringkasan</h1>
+          <span id="heartbeat-text" class="text-caption font-semibold text-muted shrink-0">Menunggu API</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <label class="md:hidden theme-switch">
@@ -935,8 +927,7 @@ async function live() {
   } else {
     hbEl.className = 'text-caption font-semibold text-muted shrink-0';
   }
-  $('ea-server-text').textContent = fresh ? 'MetaTrader terhubung' : 'MetaTrader terputus';
-  $('ea-server-dot').style.background = warna(fresh ? 'primary' : 'muted');
+
 }
 
 function initAccountRealtime() {
