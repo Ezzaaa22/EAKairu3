@@ -151,6 +151,19 @@
     .scroll-hover:hover::-webkit-scrollbar-thumb,
     .scroll-hover:focus::-webkit-scrollbar-thumb { background-color: var(--muted); }
     .bt-chart-bg { background: var(--surface); border: 1px solid var(--line); }
+    @keyframes pwdShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-7px); }
+      36% { transform: translateX(7px); }
+      54% { transform: translateX(-5px); }
+      72% { transform: translateX(5px); }
+      88% { transform: translateX(-2px); }
+    }
+    .pwd-shake {
+      animation: pwdShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      border-color: var(--danger) !important;
+      color: var(--danger);
+    }
     .pair-logo { --logo: 24px; position: relative; display: inline-block; flex: none; width: var(--logo); aspect-ratio: 1; }
     .koin { position: absolute; width: 68%; height: 68%; border-radius: 9999px; object-fit: cover; background: var(--surface); box-shadow: 0 0 0 1.5px var(--surface); }
     .koin:first-child { bottom: 0; left: 0; z-index: 1; }
@@ -1365,9 +1378,28 @@ $('hist').parentElement.addEventListener('scroll', e => {
   }
 });
 
+let pwdShakeTimer = null;
+function shakeWrongPassword() {
+  const inp = $('admin-password');
+  if (!inp) return;
+  clearTimeout(pwdShakeTimer);
+  inp.classList.remove('pwd-shake');
+  void inp.offsetWidth;
+  inp.classList.add('pwd-shake');
+  pwdShakeTimer = setTimeout(() => {
+    inp.value = '';
+    inp.classList.remove('pwd-shake');
+    inp.focus();
+  }, 460);
+}
+
 async function login() {
-  const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: CFG.email, password: $('admin-password').value }) });
-  if (!r.ok) return showToast('Kata sandi salah.');
+  const inp = $('admin-password');
+  const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: CFG.email, password: inp.value }) });
+  if (!r.ok) {
+    shakeWrongPassword();
+    return showToast('Kata sandi salah.');
+  }
   token = (await r.json()).access_token;
   sessionStorage.setItem('t', token);
   files();
