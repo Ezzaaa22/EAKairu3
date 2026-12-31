@@ -949,7 +949,7 @@ function render() {
         const pfPair = p.l > 0 ? (p.w / p.l).toFixed(2) : (p.w > 0 ? '∞' : '0.00');
         const relW = Math.max(6, Math.round(Math.abs(netP) / maxAbs * 100));
         return `<div class="ui-subtle rounded-xl p-3 flex flex-col justify-center gap-1.5 min-w-0">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-body font-bold truncate">${namaPair(s, true)}</span><span class="${topPair.length > 2 ? 'w-full sm:w-auto sm:ml-auto' : 'ml-auto'} text-title font-bold ${cls(netP)}">${money(netP)}</span></div>
+          <div class="flex items-center justify-between gap-2"><span class="text-body font-bold truncate min-w-0">${namaPair(s, true)}</span><span class="text-body sm:text-title font-bold shrink-0 ${cls(netP)}">${money(netP)}</span></div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-caption text-muted"><div class="flex flex-wrap items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-surface border border-line font-medium text-primary">Win ${wc}</span><span class="px-1.5 py-0.5 rounded bg-surface border border-line font-medium text-danger">Loss ${lc}</span><span class="px-1.5 py-0.5 rounded bg-surface border border-line font-medium text-ink">Win Rate ${wr.toFixed(0)}%</span></div><span>Profit Factor ${pfPair}</span></div>
           <div class="h-1.5 rounded-full overflow-hidden bg-line"><div class="h-full rounded-full" style="width:${relW}%;background:var(${netP < 0 ? '--danger' : '--primary'})"></div></div>
         </div>`;
