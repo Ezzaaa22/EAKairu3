@@ -530,14 +530,40 @@ const span = v => `<span class="${cls(v)}">${money(v)}</span>`;
 // ===== DAFTAR LOGO: tambah pair baru cukup di sini =====
 // 'KODE': 'nama file di folder icons/'  (huruf besar/kecil nama file harus sama persis)
 const LOGO = {
-  XAU: 'XAU.png',
-  USD: 'USD.png',
-  EUR: 'EUR.png',
-  GBP: 'GBP.png',
-  JPY: 'JPY.png',
-  // AUD: 'AUD.png',
-  // BTC: 'BTC.png',
-  // US30: 'US30.png',   // tanpa pasangan = satu logo penuh
+  // --- MATA UANG ---
+  USD: 'USD.png', EUR: 'EUR.png', GBP: 'GBP.png', JPY: 'JPY.png', AUD: 'AUD.png',
+  NZD: 'NZD.png', CAD: 'CAD.png', CHF: 'CHF.png', SEK: 'SEK.png', NOK: 'NOK.png',
+  DKK: 'DKK.png', PLN: 'PLN.png', HUF: 'HUF.png', CZK: 'CZK.png', TRY: 'TRY.png',
+  ZAR: 'ZAR.png', MXN: 'MXN.png', SGD: 'SGD.png', HKD: 'HKD.png', CNH: 'CNH.png',
+  CNY: 'CNY.png', INR: 'INR.png', IDR: 'IDR.png', THB: 'THB.png', KRW: 'KRW.png',
+  BRL: 'BRL.png', RUB: 'RUB.png', ILS: 'ILS.png', SAR: 'SAR.png', AED: 'AED.png',
+  MYR: 'MYR.png', PHP: 'PHP.png',
+  // --- KRIPTO ---
+  BTC: 'BTC.png', ETH: 'ETH.png', USDT: 'USDT.png', USDC: 'USDC.png', BNB: 'BNB.png',
+  XRP: 'XRP.png', ADA: 'ADA.png', DOGE: 'DOGE.png', SOL: 'SOL.png', DOT: 'DOT.png',
+  LTC: 'LTC.png', BCH: 'BCH.png', LINK: 'LINK.png', AVAX: 'AVAX.png', MATIC: 'MATIC.png',
+  UNI: 'UNI.png', XLM: 'XLM.png', TRX: 'TRX.png', ATOM: 'ATOM.png', ETC: 'ETC.png',
+  XMR: 'XMR.png', EOS: 'EOS.png', XTZ: 'XTZ.png', FIL: 'FIL.png', AAVE: 'AAVE.png',
+  DASH: 'DASH.png', ZEC: 'ZEC.png',
+  // --- INDEKS ---
+  US30: 'US30.png', DJ30: 'US30.png', US500: 'US500.png', SPX500: 'US500.png', US100: 'US100.png',
+  NAS100: 'US100.png', USTEC: 'US100.png', US2000: 'US2000.png', GER40: 'GER40.png', DE40: 'GER40.png',
+  GER30: 'GER40.png', DE30: 'GER40.png', UK100: 'UK100.png', FRA40: 'FRA40.png', EU50: 'EU50.png',
+  STOXX50: 'EU50.png', JP225: 'JP225.png', JPN225: 'JP225.png', HK50: 'HK50.png', CHINA50: 'CHINA50.png',
+  CN50: 'CHINA50.png', AUS200: 'AUS200.png', ESP35: 'ESP35.png', IT40: 'IT40.png', NED25: 'NED25.png',
+  SWI20: 'SWI20.png',
+  // --- KOMODITAS ---
+  XAU: 'XAU.png', XAG: 'XAG.png', XPT: 'XPT.png', XPD: 'XPD.png', XCU: 'XCU.png',
+  WTI: 'WTI.png', BRENT: 'BRENT.png', NATGAS: 'NATGAS.png', COFFEE: 'COFFEE.png', COCOA: 'COCOA.png',
+  SUGAR: 'SUGAR.png', CORN: 'CORN.png', WHEAT: 'WHEAT.png', USOIL: 'WTI.png', XTI: 'WTI.png',
+  UKOIL: 'BRENT.png', XBR: 'BRENT.png', XNG: 'NATGAS.png', NGAS: 'NATGAS.png',
+  // --- TAMBAHAN ---
+  RON: 'RON.png', TWD: 'TWD.png', QAR: 'QAR.png', KWD: 'KWD.png', CLP: 'CLP.png',
+  COP: 'COP.png', ARS: 'ARS.png', PEN: 'PEN.png', VND: 'VND.png', ICP: 'ICP.png',
+  ALGO: 'ALGO.png', POL: 'POL.png', NEAR: 'NEAR.png', APT: 'APT.png', ARB: 'ARB.png',
+  OP: 'OP.png', SUI: 'SUI.png', TON: 'TON.png', SHIB: 'SHIB.png', PEPE: 'PEPE.png',
+  HBAR: 'HBAR.png', DXY: 'DXY.png', VIX: 'VIX.png', SOYBEAN: 'SOYBEAN.png', COTTON: 'COTTON.png',
+  WS30: 'US30.png', GOLD: 'XAU.png', SILVER: 'XAG.png', COPPER: 'XCU.png',
 };
 
 const logoHilang = new Set();   // file yang tidak ada, diganti huruf awal
@@ -548,19 +574,21 @@ function koinGagal(img) {
 }
 const koin = kode => !LOGO[kode] || logoHilang.has(kode) ? koinHuruf(kode)
   : `<img class="koin" src="icons/${LOGO[kode]}" data-k="${kode}" alt="" onerror="koinGagal(this)">`;
-// cari kode terdaftar di awal teks (yang terpanjang dulu)
-const cariKode = teks => Object.keys(LOGO).sort((a, b) => b.length - a.length).find(k => teks.startsWith(k));
+// semua kode terdaftar di awal teks (yang terpanjang dulu)
+const cariKode = teks => Object.keys(LOGO).filter(k => teks.startsWith(k)).sort((a, b) => b.length - a.length);
 const logoPair = simbol => {
-  const s = String(simbol || '').trim().toUpperCase().replace(/[^A-Z0-9].*$/, '');  // buang akhiran .pro dll
-  const enam = /^[A-Z]{6}/.test(s);
-  const depan = cariKode(s) || (enam ? s.slice(0, 3) : null);
+  const s = String(simbol || '').trim().toUpperCase().replace(/^[^A-Z0-9]+/, '').replace(/[^A-Z0-9].*$/, '');  // buang #, .pro, .cash
+  const pilihan = cariKode(s);
+  // utamakan yang kedua sisinya terdaftar, supaya USDTRY = USD + TRY
+  const depan = pilihan.find(k => cariKode(s.slice(k.length)).length) || pilihan[0] || (/^[A-Z]{6}/.test(s) ? s.slice(0, 3) : null);
   if (!depan) return '';
   const sisa = s.slice(depan.length);
-  const belakang = cariKode(sisa) || (/^[A-Z]{3}/.test(sisa) ? sisa.slice(0, 3) : null);
+  const belakang = cariKode(sisa)[0] || (/^[A-Z]{3}/.test(sisa) ? sisa.slice(0, 3) : null);
   return `<span class="pair-logo" aria-hidden="true">${koin(depan)}${belakang ? koin(belakang) : ''}</span>`;
 };
-// logo + nama pair
-const namaPair = simbol => `<span class="inline-flex items-center gap-1.5 align-middle">${logoPair(simbol)}<span>${esc(simbol)}</span></span>`;
+// logo + nama pair (ikon opt-in: hanya tampil jika icon = true)
+const namaPair = (simbol, icon = false) =>
+  `<span class="inline-flex items-center gap-1.5 align-middle">${icon ? logoPair(simbol) : ''}<span>${esc(simbol)}</span></span>`;
 const pnl = r => num(r?.profit) + num(r?.commission) + num(r?.swap) + num(r?.fee);
 const parseDate = d => {
   if (!d) return null;
@@ -812,7 +840,7 @@ function render() {
 
   $('recent-trades').innerHTML = trades.slice().reverse().map(t => {
     const v = pnl(t);
-    return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${namaPair(t.symbol)}</span><span class="px-1.5 py-0.5 rounded text-caption font-medium ${String(t.side || '').toLowerCase() === 'sell' ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`;
+    return `<div class="flex items-center justify-between h-9 border-b last:border-0" style="border-color:var(--line)"><div class="flex items-center gap-2 min-w-0"><span class="font-semibold truncate">${namaPair(t.symbol, true)}</span><span class="px-1.5 py-0.5 rounded text-caption font-medium ${String(t.side || '').toLowerCase() === 'sell' ? 'bg-subtle text-muted' : 'bg-primary-soft text-primary'}">${esc(t.side || 'Trade')}</span></div><span class="font-bold ${cls(v)}">${money(v)}</span></div>`;
   }).join('') || '<p class="m">Belum ada transaksi tercatat.</p>';
 
   $('stats').innerHTML = [
@@ -859,7 +887,7 @@ function render() {
         const pfPair = p.l > 0 ? (p.w / p.l).toFixed(2) : (p.w > 0 ? '∞' : '0.00');
         const relW = Math.max(6, Math.round(Math.abs(netP) / maxAbs * 100));
         return `<div class="ui-subtle rounded-xl p-3 flex flex-col justify-center gap-1.5 min-w-0">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="w-5 h-5 rounded-md text-small font-bold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-primary text-on-primary' : 'bg-surface border border-line text-muted'}">${idx + 1}</span><span class="text-body font-bold truncate">${namaPair(s)}</span><span class="${topPair.length > 2 ? 'w-full sm:w-auto sm:ml-auto' : 'ml-auto'} text-title font-bold ${cls(netP)}">${money(netP)}</span></div>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="w-5 h-5 rounded-md text-small font-bold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-primary text-on-primary' : 'bg-surface border border-line text-muted'}">${idx + 1}</span><span class="text-body font-bold truncate">${namaPair(s, true)}</span><span class="${topPair.length > 2 ? 'w-full sm:w-auto sm:ml-auto' : 'ml-auto'} text-title font-bold ${cls(netP)}">${money(netP)}</span></div>
           <div class="flex flex-wrap justify-between gap-x-2 text-caption text-muted"><span>${wc}W / ${lc}L · WR ${wr.toFixed(0)}%</span><span>PF ${pfPair}</span></div>
           <div class="h-1.5 rounded-full overflow-hidden bg-line"><div class="h-full rounded-full" style="width:${relW}%;background:var(${netP < 0 ? '--danger' : '--primary'})"></div></div>
         </div>`;
@@ -1209,7 +1237,7 @@ function renderGabChips() {
       : sim
         ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-body font-medium ui-subtle hover:border-primary text-current transition cursor-pointer'
         : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-body font-medium ui-subtle opacity-50 cursor-not-allowed';
-    btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${on ? 'bg-surface' : 'bg-muted'}"></span><span>${esc(label)}</span>${pair ? `<span class="text-caption ${on ? 'text-on-primary' : 'text-muted'}">${pair.split(', ').map(namaPair).join(' ')}</span>` : ''}`;
+    btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${on ? 'bg-surface' : 'bg-muted'}"></span><span>${esc(label)}</span>${pair ? `<span class="text-caption ${on ? 'text-on-primary' : 'text-muted'}">${pair.split(', ').map(p => namaPair(p)).join(' ')}</span>` : ''}`;
     if (sim) btn.addEventListener('click', () => pilih(file, !pilihan.has(file)));
     wrap.appendChild(btn);
   });
@@ -1311,7 +1339,7 @@ function gambar(file) {
   const modeLabel = asli.mode === 'saldo' ? 'Compound' : 'Modal Tetap';
   const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-small"><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">Laba: <span class="${(+d.laba || 0) < 0 ? 'text-danger' : 'text-primary'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">DD: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md ui-subtle font-semibold">PF: ${fmtAngka(d.pf)}</span></div>`;
 
-  box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--line)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-heading font-bold tracking-tight truncate">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(namaPair).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted">${modeLabel}</span></div><p class="text-body font-semibold text-primary mt-0.5 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
+  box.innerHTML = `<div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color:var(--line)"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><p class="text-heading font-bold tracking-tight truncate">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted">${modeLabel}</span></div><p class="text-body font-semibold text-primary mt-0.5 truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p><p class="m mt-0.5">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}" aria-label="${kecil ? 'Perbesar tabel' : 'Perkecil tabel'}">${iconSvg}</button></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 mt-3 rounded-xl p-2 ui-subtle"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
   box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
   let prev = +asli.deposit || 0;
   const trx = sim ? d.trx : (asli.kurva || []).map(([t, v]) => { const p = v - prev; prev = v; return [t, p]; });
