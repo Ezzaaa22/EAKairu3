@@ -448,7 +448,16 @@
   <!-- Modals & Toast -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="ui-card p-5 w-full max-w-sm space-y-3">
-      <h2 class="text-heading font-bold">Masuk Admin</h2>
+      <div class="flex flex-col items-center gap-2 text-center">
+        <div class="inline-flex items-center justify-center">
+          <svg class="w-12 h-12 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" />
+            <circle cx="12" cy="9.5" r="2.6" />
+            <path stroke-linecap="round" d="M6.8 18.2a6.5 6.5 0 0110.4 0" />
+          </svg>
+        </div>
+        <h2 class="text-heading font-bold">Greetings, Kairu</h2>
+      </div>
       <input id="admin-password" type="password" autocomplete="current-password" placeholder="Kata sandi" onkeydown="if (event.key === 'Enter') login()" class="w-full ui-subtle px-3 py-2 rounded-lg text-title" />
       <div class="flex gap-2 pt-2">
         <button onclick="closeSettingsModal()" class="flex-1 ui-subtle py-2 rounded-xl text-body font-medium">Tutup</button>
