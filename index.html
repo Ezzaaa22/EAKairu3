@@ -143,13 +143,10 @@
       header.ui-card { padding-top: 0.625rem; padding-bottom: 0.625rem; }
       .chart-aspect-16-9 { min-height: 190px; max-height: 62vh; }
     }
-    .scroll-hover { overflow: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
-    .scroll-hover:hover, .scroll-hover:focus { scrollbar-color: var(--muted) transparent; }
-    .scroll-hover::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scroll-hover::-webkit-scrollbar-track { background: transparent; }
-    .scroll-hover::-webkit-scrollbar-thumb { background-color: transparent; border-radius: 9999px; }
-    .scroll-hover:hover::-webkit-scrollbar-thumb,
-    .scroll-hover:focus::-webkit-scrollbar-thumb { background-color: var(--muted); }
+    .scroll-hover { overflow: auto; scrollbar-width: none; -ms-overflow-style: none; }
+    .scroll-hover::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
     .bt-chart-bg { background: var(--surface); border: 1px solid var(--line); }
     @keyframes pwdShake {
       0%, 100% { transform: translateX(0); }
@@ -405,7 +402,7 @@
 
                     <div>
                       <p class="text-small font-semibold text-muted uppercase tracking-wider mb-2">Pilih Strategi Backtest</p>
-                      <div id="gab-chips" class="flex flex-wrap gap-2 max-h-52 overflow-y-auto pr-1">
+                      <div id="gab-chips" class="flex flex-wrap gap-2 max-h-52 overflow-y-auto pr-1 scroll-hover">
                         <span class="m">Memuat daftar backtest…</span>
                       </div>
                     </div>
