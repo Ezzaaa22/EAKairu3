@@ -132,6 +132,9 @@
     .m { color: var(--muted); font-size: var(--fs-body); }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
+    .pnl-dist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10px, 1fr)); gap: 3px; width: 100%; margin-top: 8px; }
+    .pnl-dist-grid i { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 2px; background: var(--line); transition: transform 0.12s ease; }
+    .pnl-dist-grid i:hover { transform: scale(1.35); z-index: 2; }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
     #hist td, #hist th { padding: 8px; text-align: center; border-bottom: 1px solid var(--line); }
     #cal-card { display: flex; flex-direction: column; }
@@ -407,6 +410,7 @@
                 <div class="flex gap-2 text-small text-muted"><span id="c1"></span><span>–</span><span id="c2"></span></div>
               </div>
               <div class="h-64 w-full"><canvas id="chart"></canvas></div>
+              <div id="bg-pnl-dist" class="pnl-dist-grid" aria-label="Distribusi profit/loss"></div>
             </div>
 
             <div class="lg:col-span-5 ui-card p-5">
@@ -868,7 +872,7 @@ function setTheme(t) {
   try { localStorage.setItem('theme', t); } catch {}
   document.querySelector('meta[name="theme-color"]').content = warna('bg');
 
-  if (typeof chart !== 'undefined' && rows.length) render();
+  if (typeof chart !== 'undefined' && rows.length) { render(); if (halaman === 'overview') renderBgPnlDist(); }
   if (typeof btData !== 'undefined' && Object.keys(btData).length) {
     Object.keys(btData).forEach(gambar);
     renderGab();
@@ -1209,6 +1213,7 @@ function render() {
     $('recent-trades').innerHTML = '<p class="m">Belum ada transaksi tercatat.</p>';
     $('stats').innerHTML = '';
     $('dots').innerHTML = '';
+    if ($('bg-pnl-dist')) $('bg-pnl-dist').innerHTML = '';
     $('from').textContent = '';
     $('to').textContent = '';
     $('spread').innerHTML = '<p class="m" style="text-align:center">Belum ada transaksi tercatat.</p>';
@@ -1351,7 +1356,7 @@ function render() {
   $('week').className = week ? 'badge mt-0 ' + cls(week) : 'hidden';
   $('week').textContent = week ? `${money(week)} dalam 7 hari` : '';
   if (halaman === 'performance') pairs(Object.keys(pair));
-  if (halaman === 'overview') drawChart(line);
+  if (halaman === 'overview') { drawChart(line); renderBgPnlDist(); }
   if (halaman === 'calendar') calendar();
 }
 
@@ -1504,6 +1509,56 @@ function drawChart(line) {
     plugins: [lineRevealPlugin, crosshair]
   });
   animateLineChart(chart, 950);
+}
+
+function renderBgPnlDist() {
+  const wrap = $('bg-pnl-dist');
+  if (!wrap) return;
+
+  const isPortrait = window.matchMedia('(orientation: portrait)').matches;
+  const w = wrap.clientWidth || 300;
+  const cell = isPortrait ? 12 : 11;
+  const gap = 3;
+  const cols = Math.max(10, Math.floor((w + gap) / (cell + gap)));
+  const rowsCount = isPortrait ? 4 : 2;
+  const total = Math.min(100, cols * rowsCount);
+
+  wrap.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+  const recent = trades.slice(-total);
+  const maxAbs = Math.max(1, ...recent.map(t => Math.abs(pnl(t))));
+
+  const hexToRgb = hex => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    return m
+      ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)]
+      : null;
+  };
+  const pRgb = hexToRgb(warna('primary')) || [37, 99, 235];
+  const dRgb = hexToRgb(warna('danger')) || [220, 38, 38];
+
+  const items = [];
+  for (let i = 0; i < total; i++) {
+    const t = recent[i];
+    if (!t) {
+      items.push(`<i title="Tidak ada trade"></i>`);
+      continue;
+    }
+    const v = pnl(t);
+    const ratio = Math.min(1, Math.max(0.25, Math.abs(v) / maxAbs));
+    if (v > 0) {
+      const a1 = (0.35 + 0.65 * ratio).toFixed(2);
+      const a2 = (0.18 + 0.42 * ratio).toFixed(2);
+      items.push(`<i style="background:linear-gradient(135deg, rgba(${pRgb[0]},${pRgb[1]},${pRgb[2]},${a1}), rgba(${pRgb[0]},${pRgb[1]},${pRgb[2]},${a2}))" title="${esc(t.symbol)}: ${money(v)}"></i>`);
+    } else if (v < 0) {
+      const a1 = (0.35 + 0.65 * ratio).toFixed(2);
+      const a2 = (0.18 + 0.42 * ratio).toFixed(2);
+      items.push(`<i style="background:linear-gradient(135deg, rgba(${dRgb[0]},${dRgb[1]},${dRgb[2]},${a1}), rgba(${dRgb[0]},${dRgb[1]},${dRgb[2]},${a2}))" title="${esc(t.symbol)}: ${money(v)}"></i>`);
+    } else {
+      items.push(`<i title="${esc(t.symbol)}: $0.00"></i>`);
+    }
+  }
+  wrap.innerHTML = items.join('');
 }
 
 function pairs(names) {
@@ -2066,7 +2121,10 @@ function syncPageScrollLock() {
   document.documentElement.style.overflowY = '';
   document.body.style.overflowY = '';
 }
-window.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
+window.addEventListener('resize', () => {
+  requestAnimationFrame(syncPageScrollLock);
+  if (halaman === 'overview') renderBgPnlDist();
+});
 document.addEventListener('fullscreenchange', () => requestAnimationFrame(syncPageScrollLock));
 window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
 
