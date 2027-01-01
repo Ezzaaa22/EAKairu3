@@ -446,15 +446,7 @@
               <h3 class="text-title font-bold">Upload Backtest</h3>
               <p class="m mt-1">Pilih laporan .xlsx. File dikonversi di browser lalu langsung disimpan ke Lab.</p>
               <div class="flex flex-wrap items-end gap-3 mt-4">
-                <label class="text-small text-muted">Perhitungan risiko
-                  <select id="up-mode" class="ui-subtle rounded-xl px-3 py-2 block mt-1 text-body text-ink">
-                    <option value="tetap">Dari modal awal (tetap)</option>
-                    <option value="saldo">Dari saldo (compound)</option>
-                  </select>
-                </label>
-                <label class="text-small text-muted">Deposit cadangan
-                  <input id="up-dep" type="number" step="any" placeholder="contoh: 10000" class="ui-subtle rounded-xl px-3 py-2 block mt-1 w-36 text-body text-ink">
-                </label>
+
 
                 <button type="button" id="up-btn" class="btn-primary px-3.5 py-2">Pilih File Excel</button>
                 <button type="button" id="up-tpl-btn" class="ui-subtle btn-ghost px-3.5 py-2">Unduh template Excel</button>
@@ -2141,6 +2133,14 @@ function pilihSemua(on) {
 
 const modalSim = () => Math.max(0, +$('sim-modal').value || 0);
 
+function pipUsdPerLot(sym) {
+  const s = String(sym || '').toUpperCase();
+  if (s.includes('XAU') || s.includes('GOLD')) return 10;
+  if (s.includes('JPY')) return 7.0;
+  if (s.includes('XAG') || s.includes('SILVER')) return 50;
+  return 10;
+}
+
 function persen(d) {
   let bal = +d.deposit || 0;
   const dep = +d.deposit || 0;
@@ -2149,11 +2149,17 @@ function persen(d) {
   const avgLoss = losses.length ? losses.reduce((a, b) => a + b, 0) / losses.length : 0;
   const riskScale = (riskPct > 0 && dep > 0 && avgLoss > 0) ? ((dep * (riskPct / 100)) / avgLoss) : 1;
   return d.trx.map(row => {
-    const [t, pRaw] = row;
+    const [t, pRaw, lot = 0, sym = '', pipsRaw = 0] = row;
     const p = num(pRaw) * riskScale;
-    const saldo = d.mode === 'saldo', dasar = saldo ? bal : dep, r = dasar > 0 ? p / dasar : 0;
+    const saldo = d.mode === 'saldo';
+    const pipVal = pipUsdPerLot(sym);
+    const pips = num(pipsRaw) !== 0
+      ? num(pipsRaw)
+      : (num(lot) > 0 ? p / (num(lot) * pipVal) : 0);
+    const dasar = saldo ? bal : dep;
+    const r = dasar > 0 ? p / dasar : 0;
     bal += p;
-    return [t, r, saldo];
+    return [t, r, saldo, pips, pipVal, p, dep];
   });
 }
 
@@ -2161,8 +2167,15 @@ function hitung(list, modal) {
   const urut = list.flatMap(persen).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const hari = t => Date.parse(String(t).slice(0, 10).replaceAll('.', '-') + 'T00:00:00Z') / 864e5;
   let bal = modal, peak = modal, dd = 0, peakDay = hari(urut[0][0]), ddDays = 0, cw = 0, cl = 0, mw = 0, ml = 0, w = 0, gp = 0, gl = 0;
-  const trx = urut.map(([t, r, saldo]) => {
-    const p = r * (saldo ? Math.max(bal, 0) : modal);
+  const trx = urut.map(([t, r, saldo, pips, pipVal, pRaw, depRaw]) => {
+    let p;
+    if (saldo && Math.abs(num(pips)) > 0 && modal > 0) {
+      // Compounding berbasis pips: ukuran lot skala proporsional terhadap saldo berjalan
+      const baseLot = Math.max(0.01, (Math.max(bal, 0) / Math.max(modal, 1)) * 0.1);
+      p = num(pips) * baseLot * pipVal;
+    } else {
+      p = r * (saldo ? Math.max(bal, 0) : modal);
+    }
     bal += p;
     ddDays = Math.max(ddDays, hari(t) - peakDay);
     if (bal >= peak) { peak = bal; peakDay = hari(t); }
@@ -2306,7 +2319,7 @@ function gambar(file) {
   const riskVal = btRiskPct[file] ?? '';
   const panelOpen = Boolean(btSettingsOpen[file]);
   const settingsBtn = `<button type="button" class="bt-cfg ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="Pengaturan kartu" aria-label="Pengaturan kartu"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button>`;
-  const settingsPanel = panelOpen ? `<div class="mt-2.5 p-3 rounded-xl ui-subtle grid grid-cols-1 sm:grid-cols-3 gap-2.5"><label class="text-caption text-muted flex flex-col gap-1"><span>Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(startVal)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-surface border border-line rounded-lg px-2.5 py-1.5 text-body font-bold text-ink outline-none"></label><label class="text-caption text-muted flex flex-col gap-1"><span>Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(riskVal)}" placeholder="default" class="bt-risk-pct bg-surface border border-line rounded-lg px-2.5 py-1.5 text-body font-bold text-ink outline-none"></label><label class="text-caption text-muted flex flex-col gap-1"><span>Mode Risiko</span><select class="bt-mode-sel bg-surface border border-line rounded-lg px-2.5 py-1.5 text-body font-bold text-ink outline-none"><option value="tetap" ${modeCard === 'tetap' ? 'selected' : ''}>Fixed Balance</option><option value="saldo" ${modeCard === 'saldo' ? 'selected' : ''}>Compound</option></select></label></div>` : '';
+  const settingsPanel = panelOpen ? `<div class="mt-3 ui-card p-4 shadow-lg space-y-3"><div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--line)"><p class="text-title font-bold">Pengaturan Strategi</p><span class="text-caption font-semibold text-muted">${esc(asli.nama || file.replace(/\.json$/i, ''))}</span></div><div class="space-y-2"><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Mode Risiko</span><select class="bt-mode-sel bg-transparent font-bold text-current outline-none text-right cursor-pointer"><option value="tetap" ${modeCard === 'tetap' ? 'selected' : ''} class="bg-surface text-ink">Fixed Balance</option><option value="saldo" ${modeCard === 'saldo' ? 'selected' : ''} class="bg-surface text-ink">Compound (Pips)</option></select></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(startVal)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(riskVal)}" placeholder="default" class="bt-risk-pct bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label></div></div>` : '';
   const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center gap-2"><div class="flex flex-1 items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeCard === 'saldo' ? 'Compound' : 'Fixed Balance'}</span>${riskCard > 0 ? `<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-primary-soft text-primary shrink-0">Risk ${riskCard}%</span>` : ''}</div>${settingsBtn}<button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div>${settingsPanel}</div>`;
   // Kecil: ringkasan + chart. Besar: chart kiri + statistik kanan, sama seperti kartu gabungan
   box.innerHTML = head + (kecil
@@ -2563,9 +2576,9 @@ function ringkas(rows, name, fallbackDep) {
         const wb = XLSX.read(await file.arrayBuffer());
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
         const name = file.name.replace(/\.xlsx$/i, '');
-        const res = ringkas(rows, name, num($('up-dep').value));
+        const res = ringkas(rows, name, 0);
         if (!res.deposit) res.deposit = 10000;
-        res.mode = $('up-mode').value;
+        res.mode = res.mode || 'tetap';
 
         // Storage menolak sebagian karakter, jadi nama file dibersihkan
         const key = name.replace(/[^A-Za-z0-9 ._()-]/g, '_') + '.json';
