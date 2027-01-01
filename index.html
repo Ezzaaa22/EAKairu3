@@ -1352,7 +1352,7 @@ function render() {
     .slice(0, 3)
     .map(([s, persen]) => {
       const warnaPair = persen < 0 ? 'text-danger' : 'text-primary';
-      return `<span class="ui-subtle min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 rounded-xl px-1.5 py-2 text-small font-semibold tabular-nums whitespace-nowrap" style="--logo:18px">${namaPair(s, true)}<span class="font-bold ${warnaPair}">${persen < 0 ? '▼' : '▲'} ${Math.abs(persen).toFixed(2)}%</span></span>`;
+      return `<span class="ui-subtle min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 rounded-xl px-1.5 py-[7px] text-body font-medium tabular-nums whitespace-nowrap">${namaPair(s)}<span class="font-bold ${warnaPair}">${persen < 0 ? '▼' : '▲'} ${Math.abs(persen).toFixed(2)}%</span></span>`;
     }).join('') : '';
 
   const topPair = Object.entries(pair).map(([s, p]) => [s, p, p.w - p.l]).sort((a, b) => b[2] - a[2]).slice(0, 4);
