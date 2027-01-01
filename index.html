@@ -244,10 +244,6 @@
 
   .card-stack .ui-card:not(#gab-settings-popover) { padding: var(--card-gap); }
   .card-stack .ui-card .grid:not(.card-grid):not(.grid-cols-7) { gap: var(--space-sm); }
-  /* Kolom pair selebar nama terpanjang, lalu panah, lalu profit */
-  #recent-trades { display: grid; grid-template-columns: fit-content(60%) 14px minmax(0, 1fr); column-gap: 8px; align-content: start; }
-  #recent-trades > * { grid-column: 1 / -1; }
-  .card-stack .ui-card #recent-trades .trade-row { grid-template-columns: subgrid; gap: 0 8px; }
   .card-stack .ui-card .mb-3, .card-stack .ui-card .mb-4 { margin-bottom: var(--space-sm); }
   #page-overview .ui-card.justify-between { justify-content: flex-start; }
 </style>
@@ -1183,12 +1179,7 @@ let recentN = 30;
 
 function barisTrade(t) {
   const v = pnl(t);
-  const side = String(t.side || '').toLowerCase();
-  const sell = side === 'sell' || (!side && v < 0);
-  // Panah blok sesuai referensi (aslinya ke kanan), diputar: buy naik biru, sell turun abu-abu
-  const panah = `<span class="flex justify-center ${sell ? 'text-muted' : 'text-primary'}" title="${sell ? 'Sell' : 'Buy'}" aria-label="${sell ? 'Sell' : 'Buy'}"><svg class="w-3.5 h-3.5" viewBox="95 95 610 610" fill="currentColor" aria-hidden="true"><path transform="rotate(${sell ? 90 : -90} 400 400)" d="M95 300H351V172L705 400L351 628V499H95Z"/></svg></span>`;
-  // Baris memakai kolom milik daftar (subgrid): panah sejajar dan dekat dengan nama pair
-  return `<div class="trade-row grid items-center h-9 whitespace-nowrap" style="--logo:20px"><span class="font-semibold truncate">${namaPair(t.symbol, true)}</span>${panah}<span class="font-bold tabular-nums text-right truncate ${cls(v)}">${moneyCompact(v)}</span></div>`;
+  return `<div class="flex items-center justify-between gap-2 h-9 whitespace-nowrap" style="--logo:20px"><span class="font-semibold truncate min-w-0">${namaPair(t.symbol, true)}</span><span class="font-bold tabular-nums shrink-0 ${cls(v)}">${moneyCompact(v)}</span></div>`;
 }
 
 function renderRecent() {
