@@ -455,6 +455,9 @@
                 <label class="text-small text-muted">Deposit cadangan
                   <input id="up-dep" type="number" step="any" placeholder="contoh: 10000" class="ui-subtle rounded-xl px-3 py-2 block mt-1 w-36 text-body text-ink">
                 </label>
+                <label class="text-small text-muted">Risiko / trade (%)
+                  <input id="up-risk" type="number" min="0.01" step="0.05" value="1" placeholder="1" class="ui-subtle rounded-xl px-3 py-2 block mt-1 w-28 text-body text-ink">
+                </label>
                 <button type="button" id="up-btn" class="btn-primary px-3.5 py-2">Pilih File Excel</button>
                 <button type="button" id="up-tpl-btn" class="ui-subtle btn-ghost px-3.5 py-2">Unduh template Excel</button>
                 <input id="up-file" type="file" accept=".xlsx" multiple class="hidden">
@@ -491,14 +494,18 @@
                     </div>
 
                     <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                      <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2 flex-1 min-w-[160px]">
-                        <span class="truncate">Start Balance ($)</span>
-                        <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" class="bg-transparent font-bold text-current outline-none w-20 sm:w-24 text-right shrink-0">
+                      <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2 flex-1 min-w-[150px]">
+                        <span class="truncate">Balance ($)</span>
+                        <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" class="bg-transparent font-bold text-current outline-none w-20 text-right shrink-0">
                       </label>
-                      <div class="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
-                        <button type="button" onclick="pilihSemua(true)" class="btn-primary flex-1 sm:flex-initial px-3 py-2 shrink-0 cursor-pointer">Semua</button>
-                        <button type="button" onclick="pilihSemua(false)" class="ui-subtle btn-ghost flex-1 sm:flex-initial px-3 py-2 shrink-0 cursor-pointer">Reset</button>
-                      </div>
+                      <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2 w-32 shrink-0">
+                        <span class="truncate">Risiko %</span>
+                        <input type="number" id="sim-risk" min="0.01" max="100" step="0.1" placeholder="auto" class="bg-transparent font-bold text-current outline-none w-14 text-right shrink-0">
+                      </label>
+                    </div>
+                    <div class="flex items-center gap-2 justify-end">
+                      <button type="button" onclick="pilihSemua(true)" class="btn-primary flex-1 sm:flex-initial px-3 py-2 shrink-0 cursor-pointer">Semua</button>
+                      <button type="button" onclick="pilihSemua(false)" class="ui-subtle btn-ghost flex-1 sm:flex-initial px-3 py-2 shrink-0 cursor-pointer">Reset</button>
                     </div>
 
                     <div>
@@ -2123,21 +2130,56 @@ function pilihSemua(on) {
 
 const modalSim = () => Math.max(0, +$('sim-modal').value || 0);
 
+const riskOverride = () => {
+  const v = +$('sim-risk')?.value;
+  return Number.isFinite(v) && v > 0 ? v : null;
+};
+
+function pipValuePerLot(sym) {
+  const s = String(sym || '').toUpperCase();
+  if (s.includes('XAU') || s.includes('GOLD')) return 10;
+  if (s.includes('JPY')) return 7.0;
+  if (s.includes('XAG') || s.includes('SILVER')) return 50;
+  return 10;
+}
+
 function persen(d) {
   let bal = +d.deposit || 0;
-  return d.trx.map(([t, p]) => {
-    const saldo = d.mode === 'saldo', dasar = saldo ? bal : +d.deposit, r = dasar > 0 ? p / dasar : 0;
+  const customRisk = riskOverride();
+  const baseRiskPct = customRisk ?? (Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : null);
+  return d.trx.map(row => {
+    const [t, p, lot = 0, sym = '', pipsRaw = 0] = row;
+    const saldo = d.mode === 'saldo';
+    const dasar = saldo ? bal : +d.deposit;
+    const pips = lot > 0 ? (pipsRaw || p / (lot * pipValuePerLot(sym))) : 0;
+    const r = (baseRiskPct && lot > 0 && Math.abs(pips) > 0)
+      ? (baseRiskPct / 100) * (p < 0 ? -1 : 1) * (Math.abs(p) / (Math.max(...d.trx.filter(x => num(x[1]) < 0).map(x => Math.abs(num(x[1]))), Math.abs(p)) || 1))
+      : (dasar > 0 ? p / dasar : 0);
     bal += p;
-    return [t, r, saldo];
+    return [t, r, saldo, lot, sym, pips, p, +d.deposit || 1];
   });
 }
 
 function hitung(list, modal) {
   const urut = list.flatMap(persen).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const hari = t => Date.parse(String(t).slice(0, 10).replaceAll('.', '-') + 'T00:00:00Z') / 864e5;
-  let bal = modal, peak = modal, dd = 0, peakDay = hari(urut[0][0]), ddDays = 0, cw = 0, cl = 0, mw = 0, ml = 0, w = 0, gp = 0, gl = 0;
-  const trx = urut.map(([t, r, saldo]) => {
-    const p = r * (saldo ? Math.max(bal, 0) : modal);
+  let bal = modal, peak = modal, dd = 0, peakDay = hari(urut[0][0]), ddDays = 0, cw = 0, cl = 0, mw = 0, ml = 0, w = 0, gp = 0, gl = 0, totalPips = 0;
+  const customRisk = riskOverride();
+  const trx = urut.map(([t, r, saldo, lot, sym, pips, pRaw, depRaw]) => {
+    let p;
+    if (customRisk && lot > 0 && Math.abs(pips) > 0) {
+      const refBasis = saldo ? Math.max(bal, 0) : modal;
+      const riskAmount = refBasis * (customRisk / 100);
+      // Skala berbasis pips & rasio profit asli terhadap deposit
+      const scale = depRaw > 0 ? (modal / depRaw) : 1;
+      p = pRaw * scale;
+      if (Number.isFinite(riskAmount) && riskAmount > 0 && pRaw < 0) {
+        p = -Math.min(Math.abs(pRaw * scale), riskAmount * Math.max(1, Math.abs(pips) / 20));
+      }
+    } else {
+      p = r * (saldo ? Math.max(bal, 0) : modal);
+    }
+    totalPips += num(pips);
     bal += p;
     ddDays = Math.max(ddDays, hari(t) - peakDay);
     if (bal >= peak) { peak = bal; peakDay = hari(t); }
@@ -2372,11 +2414,20 @@ function ringkas(rows, name, fallbackDep) {
     const type = String(r[c('type')] || '').trim().toLowerCase();
     if (type !== 'buy' && type !== 'sell') continue;
 
+    const lotCol = normH.findIndex(k => k === 'lot' || k === 'lots' || k === 'volume');
+    const lot = lotCol >= 0 ? Math.max(0, num(r[lotCol])) : 0;
     const v = num(r[c('profit')]);
     start ??= time.slice(0, 10);
     end = time.slice(0, 10);
-    const s = String(r[c('symbol')] || '').trim();
+    const s = String(r[c('symbol')] || '').trim().toUpperCase();
     if (s) sym.add(s);
+
+    // Estimasi nilai 1 pip per 1.0 lot (USD) berdasarkan karakter pair
+    const pipValPerLot = s.includes('XAU') || s.includes('GOLD') ? 10
+      : s.includes('JPY') ? 7.0
+      : s.includes('XAG') || s.includes('SILVER') ? 50
+      : 10;
+    const pips = lot > 0 ? +(v / (lot * pipValPerLot)).toFixed(2) : 0;
 
     peakDay ??= hari(end);
     bal += v;
@@ -2391,7 +2442,7 @@ function ringkas(rows, name, fallbackDep) {
     peak = Math.max(peak, bal);
     if (peak > 0) dd = Math.max(dd, (peak - bal) / peak * 100);
     curve.push([end, +bal.toFixed(2)]);
-    trx.push([time, v]); // data per transaksi untuk gabungan
+    trx.push([time, v, lot, s, pips]); // [waktu, profit, lot, symbol, pips]
   }
 
   if (!n) throw new Error('Tidak ada transaksi tertutup (Buy/Sell)');
@@ -2430,21 +2481,22 @@ function ringkas(rows, name, fallbackDep) {
       }
       const wb = XLSX.utils.book_new();
       const templateRows = [
-        ['Deposit Awal', 'Open Time', 'Symbol', 'Type', 'Profit'],
-        [10000, '2025.01.05 08:00:00', 'XAUUSD', 'buy', 145.5],
-        ['', '2025.01.06 14:30:00', 'USDJPY', 'sell', -62.25],
-        ['', '2025.01.08 10:15:00', 'XAUUSD', 'sell', 210.0]
+        ['Deposit Awal', 'Open Time', 'Symbol', 'Type', 'Lot', 'Profit'],
+        [10000, '2025.01.05 08:00:00', 'XAUUSD', 'buy', 0.2, 145.5],
+        ['', '2025.01.06 14:30:00', 'USDJPY', 'sell', 0.5, -62.25],
+        ['', '2025.01.08 10:15:00', 'XAUUSD', 'sell', 0.3, 210.0]
       ];
       const wsData = XLSX.utils.aoa_to_sheet(templateRows);
-      wsData['!cols'] = [{ wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 14 }];
+      wsData['!cols'] = [{ wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 14 }];
       XLSX.utils.book_append_sheet(wb, wsData, 'Backtest');
 
       const guideRows = [
         ['Kolom', 'Wajib', 'Format / Contoh', 'Keterangan'],
         ['Deposit Awal', 'Ya*', '10000', 'Isi di baris data pertama (atau isi Deposit cadangan saat upload).'],
         ['Open Time', 'Ya', '2025.01.05 08:00:00', 'Format YYYY.MM.DD HH:MM:SS agar terbaca parser.'],
-        ['Symbol', 'Ya', 'XAUUSD', 'Nama pair/instrumen.'],
+        ['Symbol', 'Ya', 'XAUUSD', 'Nama pair/instrumen (dipakai untuk hitung nilai pip).'],
         ['Type', 'Ya', 'buy / sell', 'Hanya transaksi buy atau sell yang diproses.'],
+        ['Lot', 'Disarankan', '0.2 / 0.5', 'Ukuran lot transaksi agar profit bisa dikonversi ke pips & risiko %.'],
         ['Profit', 'Ya', '145.5 / -62.25', 'Profit/loss bersih per transaksi (angka tanpa simbol mata uang).']
       ];
       const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
@@ -2474,6 +2526,7 @@ function ringkas(rows, name, fallbackDep) {
         const res = ringkas(rows, name, num($('up-dep').value));
         if (!res.deposit) throw new Error('Deposit Awal kosong, isi "Deposit cadangan" lalu pilih ulang');
         res.mode = $('up-mode').value;
+        res.risikoPersen = Math.max(0.01, num($('up-risk')?.value) || 1);
 
         // Storage menolak sebagian karakter, jadi nama file dibersihkan
         const key = name.replace(/[^A-Za-z0-9 ._()-]/g, '_') + '.json';
