@@ -455,9 +455,7 @@
                 <label class="text-small text-muted">Deposit cadangan
                   <input id="up-dep" type="number" step="any" placeholder="contoh: 10000" class="ui-subtle rounded-xl px-3 py-2 block mt-1 w-36 text-body text-ink">
                 </label>
-                <label class="text-small text-muted">Risiko / trade (%)
-                  <input id="up-risk" type="number" min="0.01" step="0.05" value="1" placeholder="1" class="ui-subtle rounded-xl px-3 py-2 block mt-1 w-28 text-body text-ink">
-                </label>
+
                 <button type="button" id="up-btn" class="btn-primary px-3.5 py-2">Pilih File Excel</button>
                 <button type="button" id="up-tpl-btn" class="ui-subtle btn-ghost px-3.5 py-2">Unduh template Excel</button>
                 <input id="up-file" type="file" accept=".xlsx" multiple class="hidden">
@@ -493,14 +491,17 @@
                       <span id="gab-draft-badge" class="text-caption font-semibold text-muted">0 dipilih</span>
                     </div>
 
-                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                      <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2 flex-1 min-w-[150px]">
-                        <span class="truncate">Balance ($)</span>
-                        <input type="number" id="sim-modal" min="0" step="any" placeholder="asli" class="bg-transparent font-bold text-current outline-none w-20 text-right shrink-0">
+                    <div class="space-y-2">
+                      <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2">
+                        <span class="truncate">Mode Modal Gabungan</span>
+                        <select id="gab-mode" class="bg-transparent font-bold text-current outline-none text-right cursor-pointer">
+                          <option value="cards" class="bg-surface text-ink">Kalkulasi per kartu</option>
+                          <option value="start" class="bg-surface text-ink">Pakai Start Balance</option>
+                        </select>
                       </label>
-                      <label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2 w-32 shrink-0">
-                        <span class="truncate">Risiko %</span>
-                        <input type="number" id="sim-risk" min="0.01" max="100" step="0.1" placeholder="auto" class="bg-transparent font-bold text-current outline-none w-14 text-right shrink-0">
+                      <label id="gab-start-wrap" class="hidden text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2">
+                        <span class="truncate">Start Balance ($)</span>
+                        <input type="number" id="sim-modal" min="0" step="any" placeholder="otomatis" class="bg-transparent font-bold text-current outline-none w-28 text-right shrink-0">
                       </label>
                     </div>
                     <div class="flex items-center gap-2 justify-end">
@@ -962,12 +963,20 @@ function confirmLogout() {
 }
 function closeSettingsModal() { $('settings-modal').classList.add('hidden'); syncModalScrollLock(); }
 
-let gabOpen = false, draftPilihan = new Set(), draftModalValue = '';
+let gabOpen = false, draftPilihan = new Set(), draftModalValue = '', draftGabMode = 'cards';
+
+function syncGabModeField() {
+  const mode = $('gab-mode')?.value || 'cards';
+  $('gab-start-wrap')?.classList.toggle('hidden', mode !== 'start');
+}
+$('gab-mode')?.addEventListener('change', syncGabModeField);
 
 function openGabSettings() {
   draftPilihan = new Set(pilihan);
   draftModalValue = $('sim-modal')?.value ?? '';
+  draftGabMode = $('gab-mode')?.value || 'cards';
   gabOpen = true;
+  syncGabModeField();
   $('gab-settings-popover')?.classList.remove('hidden');
   $('gab-settings-btn')?.setAttribute('aria-expanded', 'true');
   syncGabUi();
@@ -976,6 +985,8 @@ function openGabSettings() {
 function cancelGabSettings() {
   gabOpen = false;
   if ($('sim-modal')) $('sim-modal').value = draftModalValue;
+  if ($('gab-mode')) $('gab-mode').value = draftGabMode;
+  syncGabModeField();
   $('gab-settings-popover')?.classList.add('hidden');
   $('gab-settings-btn')?.setAttribute('aria-expanded', 'false');
 }
@@ -2130,56 +2141,22 @@ function pilihSemua(on) {
 
 const modalSim = () => Math.max(0, +$('sim-modal').value || 0);
 
-const riskOverride = () => {
-  const v = +$('sim-risk')?.value;
-  return Number.isFinite(v) && v > 0 ? v : null;
-};
-
-function pipValuePerLot(sym) {
-  const s = String(sym || '').toUpperCase();
-  if (s.includes('XAU') || s.includes('GOLD')) return 10;
-  if (s.includes('JPY')) return 7.0;
-  if (s.includes('XAG') || s.includes('SILVER')) return 50;
-  return 10;
-}
-
 function persen(d) {
   let bal = +d.deposit || 0;
-  const customRisk = riskOverride();
-  const baseRiskPct = customRisk ?? (Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : null);
   return d.trx.map(row => {
-    const [t, p, lot = 0, sym = '', pipsRaw = 0] = row;
-    const saldo = d.mode === 'saldo';
-    const dasar = saldo ? bal : +d.deposit;
-    const pips = lot > 0 ? (pipsRaw || p / (lot * pipValuePerLot(sym))) : 0;
-    const r = (baseRiskPct && lot > 0 && Math.abs(pips) > 0)
-      ? (baseRiskPct / 100) * (p < 0 ? -1 : 1) * (Math.abs(p) / (Math.max(...d.trx.filter(x => num(x[1]) < 0).map(x => Math.abs(num(x[1]))), Math.abs(p)) || 1))
-      : (dasar > 0 ? p / dasar : 0);
+    const [t, p] = row;
+    const saldo = d.mode === 'saldo', dasar = saldo ? bal : +d.deposit, r = dasar > 0 ? p / dasar : 0;
     bal += p;
-    return [t, r, saldo, lot, sym, pips, p, +d.deposit || 1];
+    return [t, r, saldo];
   });
 }
 
 function hitung(list, modal) {
   const urut = list.flatMap(persen).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const hari = t => Date.parse(String(t).slice(0, 10).replaceAll('.', '-') + 'T00:00:00Z') / 864e5;
-  let bal = modal, peak = modal, dd = 0, peakDay = hari(urut[0][0]), ddDays = 0, cw = 0, cl = 0, mw = 0, ml = 0, w = 0, gp = 0, gl = 0, totalPips = 0;
-  const customRisk = riskOverride();
-  const trx = urut.map(([t, r, saldo, lot, sym, pips, pRaw, depRaw]) => {
-    let p;
-    if (customRisk && lot > 0 && Math.abs(pips) > 0) {
-      const refBasis = saldo ? Math.max(bal, 0) : modal;
-      const riskAmount = refBasis * (customRisk / 100);
-      // Skala berbasis pips & rasio profit asli terhadap deposit
-      const scale = depRaw > 0 ? (modal / depRaw) : 1;
-      p = pRaw * scale;
-      if (Number.isFinite(riskAmount) && riskAmount > 0 && pRaw < 0) {
-        p = -Math.min(Math.abs(pRaw * scale), riskAmount * Math.max(1, Math.abs(pips) / 20));
-      }
-    } else {
-      p = r * (saldo ? Math.max(bal, 0) : modal);
-    }
-    totalPips += num(pips);
+  let bal = modal, peak = modal, dd = 0, peakDay = hari(urut[0][0]), ddDays = 0, cw = 0, cl = 0, mw = 0, ml = 0, w = 0, gp = 0, gl = 0;
+  const trx = urut.map(([t, r, saldo]) => {
+    const p = r * (saldo ? Math.max(bal, 0) : modal);
     bal += p;
     ddDays = Math.max(ddDays, hari(t) - peakDay);
     if (bal >= peak) { peak = bal; peakDay = hari(t); }
@@ -2240,17 +2217,35 @@ function renderGab() {
     box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div><div class="lg:col-span-6">${heroStat(kosong, 0, 'Net Profit Gabungan')}</div></div>`;
     return;
   }
-  const g = hitung(list, modalSim() || Math.max(...list.map(d => +d.deposit)));
+  const gabMode = $('gab-mode')?.value || 'cards';
+  const cardDeposits = files.map(f => cardStartBalance(f) || +btData[f].deposit || 0);
+  const sumCardDeposits = cardDeposits.reduce((a, b) => a + b, 0);
+  const modalGab = gabMode === 'start' ? (modalSim() || sumCardDeposits) : sumCardDeposits;
+  const listWithCardDep = files.map((f, idx) => ({ ...btData[f], deposit: cardDeposits[idx] || +btData[f].deposit || 0 }));
+  const g = hitung(listWithCardDep, modalGab);
   box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(g, g.ddDays, 'Net Profit Gabungan')}</div></div>`;
   gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx));
 }
 
-let btBox = {}, btGraf = {}, btKecil = {};
+let btBox = {}, btGraf = {}, btKecil = {}, btStartBalance = {};
 function toggleBt(file) { btKecil[file] = !(btKecil[file] ?? true); gambar(file); }
+function cardStartBalance(file) {
+  const v = btStartBalance[file];
+  if (v != null && Number.isFinite(+v) && +v > 0) return +v;
+  return +btData[file]?.deposit || 0;
+}
+function setCardStartBalance(file, val) {
+  const n = Number(val);
+  if (Number.isFinite(n) && n > 0) btStartBalance[file] = n;
+  else delete btStartBalance[file];
+  gambar(file);
+  renderGab();
+}
 
 function gambar(file) {
   const asli = btData[file], box = btBox[file], sim = bisaSim(asli), kecil = btKecil[file] ?? true; // default: tampilan kecil
-  const d = sim ? hitung([asli], modalSim() || +asli.deposit) : asli;
+  const depCard = cardStartBalance(file) || +asli.deposit;
+  const d = sim ? hitung([{ ...asli, deposit: depCard }], depCard) : asli;
   const ddDays = sim ? d.ddDays : asli.periodeDdHari ?? asli.ddHari ?? asli.maxDdDays ?? calcMaxDdDays(asli.kurva);
   btGraf[file]?.destroy();
   box.classList.toggle('lg:col-span-2', !kecil);
@@ -2271,12 +2266,14 @@ function gambar(file) {
     bulanUntung: d.bulanUntung ?? (hasil.length ? hasil.filter(x => x > 0).length : '–'),
     bulanRugi: d.bulanRugi ?? (hasil.length ? hasil.filter(x => x < 0).length : '–') };
 
-  const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center gap-2"><div class="flex flex-1 items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeLabel}</span></div><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
+  const startVal = btStartBalance[file] ?? (+asli.deposit || '');
+  const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center gap-2"><div class="flex flex-1 items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeLabel}</span><label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ui-subtle text-caption text-muted shrink-0"><span>Start Balance</span><input type="number" min="0" step="any" value="${esc(startVal)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-ink outline-none w-20 text-right"></label></div><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
   // Kecil: ringkasan + chart. Besar: chart kiri + statistik kanan, sama seperti kartu gabungan
   box.innerHTML = head + (kecil
     ? `${quickStat}<div class="chart-aspect-16-9 rounded-xl p-2 bt-chart-bg" style="margin-top:var(--card-gap)"><canvas></canvas></div>`
     : `<div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(stat, ddDays)}</div></div>`);
   box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
+  box.querySelector('.bt-start-bal')?.addEventListener('change', e => setCardStartBalance(file, e.target.value));
   box.querySelector('.bt-del')?.addEventListener('click', e => hapusBacktest(file, box, e.currentTarget));
   btGraf[file] = grafik(box.querySelector('canvas'), seri(+d.deposit || 0, trx));
 }
@@ -2526,7 +2523,6 @@ function ringkas(rows, name, fallbackDep) {
         const res = ringkas(rows, name, num($('up-dep').value));
         if (!res.deposit) throw new Error('Deposit Awal kosong, isi "Deposit cadangan" lalu pilih ulang');
         res.mode = $('up-mode').value;
-        res.risikoPersen = Math.max(0.01, num($('up-risk')?.value) || 1);
 
         // Storage menolak sebagian karakter, jadi nama file dibersihkan
         const key = name.replace(/[^A-Za-z0-9 ._()-]/g, '_') + '.json';
