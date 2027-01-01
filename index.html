@@ -278,7 +278,7 @@
   /* Desktop (kartu bersebelahan) */
   @media (min-width: 1024px) {
     /* Kotak Jejak 100 hari mengisi tinggi kartu, mengikuti Pair Performance */
-    #dots { flex: 1 1 0; contain: size; min-height: 130px; grid-template-columns: repeat(var(--cols, 20), var(--s, 1fr)); justify-content: center; align-content: center; }
+    #dots { flex: 1 1 0; contain: size; min-height: 130px; align-content: center; }
     /* Tombol Balance dan kotak Profit Factor / Sharpe menempel di dasar kartu */
     #page-overview .ov-bottom { margin-top: auto; }
   }
@@ -1745,32 +1745,22 @@ function calendar() {
 
 $('pick').onclick = () => { try { $('date').showPicker(); } catch { $('date').click(); } };
 $('date').onchange = e => { if (!e.target.value) return; month = new Date(e.target.value + 'T00:00'); calendar(); $('days').querySelectorAll('.day')[month.getDate() - 1].focus(); };
-// Cari jumlah kolom agar 100 kotak persegi sebesar mungkin di area W x H
-function fitDots(W, H, gap = 3) {
-  let cols = 20, size = 0;
-  for (let c = 10; c <= 50; c++) {
-    const r = Math.ceil(100 / c);
-    const sz = Math.min((W - (c - 1) * gap) / c, (H - (r - 1) * gap) / r);
-    // jika sama besar, pilih yang barisnya penuh
-    if (sz > size + 0.01 || (sz > size - 0.01 && 100 % c === 0)) { size = sz; cols = c; }
-  }
-  return { cols, size: Math.floor(size * 100) / 100 };
-}
-
-// Jejak harian: selalu 100 kotak 1:1, ukurannya menyesuaikan ruang kartu
+// Jejak harian: 20 kolom kotak 1:1, jumlah barisnya mengikuti tinggi kartu
 function renderDots() {
   const wrap = $('dots');
   if (!rows.length || !wrap.clientWidth) return; // kosong atau halaman tersembunyi
 
-  const jumlah = 100;
+  const kolom = 20, gap = 3;
+  let baris = 5; // minimal 100 hari
   if (window.matchMedia('(min-width: 1024px)').matches) {
-    const { cols, size } = fitDots(wrap.clientWidth, wrap.clientHeight);
-    wrap.style.setProperty('--cols', cols);
-    wrap.style.setProperty('--s', size + 'px');
-  } else { // layar sempit: 20 kolom selebar kartu
-    wrap.style.removeProperty('--cols');
-    wrap.style.removeProperty('--s');
+    const sisi = (wrap.clientWidth - (kolom - 1) * gap) / kolom; // sama dengan lebar kolom
+    wrap.style.minHeight = Math.ceil(5 * sisi + 4 * gap) + 'px';
+    baris = Math.max(5, Math.floor((wrap.clientHeight + gap + 0.5) / (sisi + gap)));
+  } else {
+    wrap.style.minHeight = '';
   }
+  const jumlah = baris * kolom;
+  $('dots-title').textContent = `Jejak ${jumlah} Hari Terakhir`;
 
   const lastTradeDt = trades.length ? parseDate(trades[trades.length - 1].closed_at) : null;
   const baseStart = dotsStart
