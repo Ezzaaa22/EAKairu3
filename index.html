@@ -1772,9 +1772,11 @@ const axisEdgeLabelsPlugin = {
     ctx.textBaseline = 'top';
     const yPos = yScale.bottom + 6;
     const lastIdx = ticks.length - 1;
+    const spanW = xScale.right - xScale.left;
     ticks.forEach((item, i) => {
       if (!item?.text) return;
-      const xPos = xScale.getPixelForTick(item.index);
+      const frac = item.frac ?? (lastIdx > 0 ? i / lastIdx : 0);
+      const xPos = xScale.left + spanW * frac;
       if (i === 0) ctx.textAlign = 'left';
       else if (i === lastIdx) ctx.textAlign = 'right';
       else ctx.textAlign = 'center';
@@ -1854,7 +1856,7 @@ function grafik(canvas, points) {
   const idxs = window.innerWidth < 640 ? [0, .5, 1] : [0, .25, .5, .75, 1];
   c.$edgeTicks = idxs.map(f => {
     const idx = Math.round(last * f);
-    return { index: idx, text: fmtMY(labels[idx]) };
+    return { index: idx, frac: f, text: fmtMY(labels[idx]) };
   });
   c.draw();
   animateLineChart(c, 950);
