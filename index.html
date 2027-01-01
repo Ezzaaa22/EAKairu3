@@ -133,7 +133,7 @@
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
-    #hist td, #hist th { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); }
+    #hist td, #hist th { padding: 8px; text-align: center; border-bottom: 1px solid var(--line); }
     #cal-card { display: flex; flex-direction: column; }
     #days { grid-auto-rows: minmax(0, 1fr); }
     .day { position: relative; min-height: 54px; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; padding: 4px; font-size: var(--fs-small); display: flex; flex-direction: column; justify-content: space-between; overflow: visible; transition: transform .15s; }
@@ -1867,7 +1867,7 @@ function grafik(canvas, points) {
             autoSkip: false,
             color: 'transparent',
             font: { family: FONT_FAMILY, size: ukuran('small') },
-            callback: (_, i) => pick(window.innerWidth < 640 ? [0, .5, 1] : [0, .25, .5, .75, 1]).includes(i) ? fmtMY(labels[i]) : ''
+            callback: (_, i) => pick(window.matchMedia('(orientation: portrait), (max-width: 639px)').matches ? [0, .5, 1] : [0, .25, .5, .75, 1]).includes(i) ? fmtMY(labels[i]) : ''
           }
         },
         y: yAxis()
@@ -1875,7 +1875,7 @@ function grafik(canvas, points) {
     },
     plugins: [lineRevealPlugin, crosshair, axisEdgeLabelsPlugin]
   });
-  const idxs = window.innerWidth < 640 ? [0, .5, 1] : [0, .25, .5, .75, 1];
+  const idxs = window.matchMedia('(orientation: portrait), (max-width: 639px)').matches ? [0, .5, 1] : [0, .25, .5, .75, 1];
   c.$edgeTicks = idxs.map(f => {
     const idx = Math.round(last * f);
     return { index: idx, frac: f, text: fmtMY(labels[idx]) };
@@ -2061,6 +2061,13 @@ function syncPageScrollLock() {
 window.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
 document.addEventListener('fullscreenchange', () => requestAnimationFrame(syncPageScrollLock));
 window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
+
+// gambar ulang label tanggal saat HP diputar
+window.matchMedia('(orientation: portrait)').addEventListener('change', () => {
+  if (!Object.keys(btData).length) return;
+  Object.keys(btData).forEach(gambar);
+  renderGab();
+});
 
 setTheme((() => { try { return localStorage.getItem('theme') || 'light'; } catch { return 'light'; } })());
 switchPage('overview');
