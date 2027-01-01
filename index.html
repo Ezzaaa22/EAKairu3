@@ -107,7 +107,7 @@
       .chart-aspect-16-9,
       .gab-chart-3-4,
       #pair-chart-wrap { aspect-ratio: 1 / 1; min-height: 0; max-height: none; }
-      #page-overview .h-64 { height: auto; aspect-ratio: 1 / 1; }
+      #page-overview .h-64:not(.flex-1) { height: auto; aspect-ratio: 1 / 1; }
     }
     .theme-switch { position: relative; display: inline-flex; align-items: center; width: 54px; height: 28px; flex: none; cursor: pointer; }
     .theme-switch input { opacity: 0; width: 0; height: 0; }
@@ -396,7 +396,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 card-grid">
+          <div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch">
             <div class="lg:col-span-7 ui-card p-5 flex flex-col">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div class="flex flex-wrap items-center gap-2">
@@ -409,7 +409,7 @@
                 </div>
                 <div class="flex gap-2 text-small text-muted"><span id="c1"></span><span>–</span><span id="c2"></span></div>
               </div>
-              <div class="h-64 w-full"><canvas id="chart"></canvas></div>
+              <div class="flex-1 min-h-64 w-full"><canvas id="chart"></canvas></div>
               <div id="bg-pnl-dist" class="pnl-dist-grid" aria-label="Distribusi profit/loss"></div>
             </div>
 
@@ -872,7 +872,7 @@ function setTheme(t) {
   try { localStorage.setItem('theme', t); } catch {}
   document.querySelector('meta[name="theme-color"]').content = warna('bg');
 
-  if (typeof chart !== 'undefined' && rows.length) { render(); if (halaman === 'overview') renderBgPnlDist(); }
+  if (typeof chart !== 'undefined' && rows.length) { render(); if (halaman === 'overview') { chart?.resize(); renderBgPnlDist(); } }
   if (typeof btData !== 'undefined' && Object.keys(btData).length) {
     Object.keys(btData).forEach(gambar);
     renderGab();
@@ -1356,7 +1356,10 @@ function render() {
   $('week').className = week ? 'badge mt-0 ' + cls(week) : 'hidden';
   $('week').textContent = week ? `${money(week)} dalam 7 hari` : '';
   if (halaman === 'performance') pairs(Object.keys(pair));
-  if (halaman === 'overview') { drawChart(line); renderBgPnlDist(); }
+  if (halaman === 'overview') {
+    drawChart(line);
+    requestAnimationFrame(() => { chart?.resize(); renderBgPnlDist(); });
+  }
   if (halaman === 'calendar') calendar();
 }
 
