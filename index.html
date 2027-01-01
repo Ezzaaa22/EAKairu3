@@ -451,6 +451,8 @@
                 <button type="button" id="up-btn" class="btn-primary px-3.5 py-2">Pilih File Excel</button>
                 <button type="button" id="up-tpl-btn" class="ui-subtle btn-ghost px-3.5 py-2">Unduh template Excel</button>
                 <input id="up-file" type="file" accept=".xlsx" multiple class="hidden">
+                <select id="up-visib" class="ui-subtle rounded-xl px-3 py-2"><option value="private">Pribadi (hanya aku)</option><option value="public">Publik</option></select>
+                <div id="up-kode-box" class="flex flex-wrap gap-2"><button type="button" id="up-minta" class="ui-subtle btn-ghost px-3.5 py-2">Minta kode</button><input id="up-kode" inputmode="numeric" placeholder="Kode 8 digit" class="ui-subtle rounded-xl px-3 py-2 w-36"></div>
               </div>
               <div id="up-out" class="text-body mt-3 space-y-1 empty:hidden" aria-live="polite"></div>
             </div>
@@ -963,9 +965,8 @@ function confirmLogout() {
   histN = 50;
   $('hist-card')?.classList.add('hidden');
   if ($('hist-body')) $('hist-body').innerHTML = '';
-  $('files').hidden = true;
-  $('login').hidden = false;
-  $('login').classList.remove('hidden');
+  pilihan.clear();
+  files();
   showToast('Berhasil keluar');
 }
 function closeSettingsModal() { $('settings-modal').classList.add('hidden'); syncModalScrollLock(); }
@@ -1838,7 +1839,7 @@ function renderAuthButton() {
     $('auth-btn').setAttribute('aria-label', isLoggedIn ? 'Keluar' : 'Masuk');
   }
 }
-const store = (path, o = {}) => fetch(CFG.url + '/storage/v1/' + path, { ...o, headers: { apikey: CFG.key, Authorization: 'Bearer ' + token, ...o.headers } }).then(r => { if (!r.ok) { if (r.status < 404) { sessionStorage.clear(); } throw r.status; } return r; });
+const store = (path, o = {}) => fetch(CFG.url + '/storage/v1/' + path, { ...o, headers: { apikey: CFG.key, ...(token && { Authorization: 'Bearer ' + token }), ...o.headers } }).then(r => { if (!r.ok) { if (r.status < 404) { sessionStorage.clear(); } throw r.status; } return r; });
 function showToast(t) { const e = $('toast'); e.textContent = t; e.classList.remove('hidden'); setTimeout(() => e.classList.add('hidden'), 2500); }
 
 let histList = [], histN = 50;
@@ -1932,20 +1933,34 @@ async function login() {
   loadHist();
 }
 
+const enc = p => p.split('/').map(encodeURIComponent).join('/');
+const publik = f => f.startsWith('public/');
+const judul = f => publik(f) ? 'Data Publik' : 'Data Milikku';
+
 async function files() {
   try {
-    const l = await (await store('object/list/lab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"prefix":"","limit":1000}' })).json();
+    const daftar = await Promise.all((token ? ['', 'private', 'public'] : ['public']).map(async prefix => {
+      const l = await (await store('object/list/lab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000 }) })).json();
+      return l.map(f => (prefix ? prefix + '/' : '') + f.name);
+    }));
     closeSettingsModal();
     renderAuthButton();
     $('login').hidden = true;
     $('login').classList.add('hidden');
     $('files').hidden = false;
     $('msg').textContent = '';
-    const names = l.map(f => f.name).filter(n => n.toLowerCase().endsWith('.json'));
+    const names = daftar.flat().filter(n => n.toLowerCase().endsWith('.json'));
+    $('up-visib').hidden = !token;
+    $('up-kode-box').hidden = !!token;
     Object.values(btGraf).forEach(c => c?.destroy());
     btGraf = {}; btData = {}; btBox = {};
     $('bt').innerHTML = names.length ? '' : '<p class="m ui-card p-5">Belum ada hasil backtest.</p>';
+    let grup;
     await Promise.all(names.map(n => {
+      if (judul(n) !== grup) {
+        grup = judul(n);
+        $('bt').insertAdjacentHTML('beforeend', `<p class="text-title font-bold lg:col-span-2">${grup}</p>`);
+      }
       const box = document.createElement('div');
       box.className = 'ui-card p-5 lg:col-span-2';
       box.innerHTML = '<p class="m">Memuat…</p>';
@@ -1956,6 +1971,7 @@ async function files() {
     pilihan = new Set(names.filter(f => btData[f] && bisaSim(btData[f])));
     renderGab();
   } catch (e) {
+    if (token) { token = null; sessionStorage.removeItem('t'); renderAuthButton(); return files(); }
     $('msg').textContent = 'Gagal membuka Lab. Masuk ulang atau periksa pengaturan.';
     $('login').hidden = false;
   }
@@ -2116,7 +2132,12 @@ function renderGabChips() {
   if (!keys.length) { wrap.innerHTML = '<span class="m">Belum ada file backtest.</span>'; return; }
   wrap.innerHTML = '';
   const activeSet = gabOpen ? draftPilihan : pilihan;
-  keys.forEach(file => {
+  let grup;
+  [...keys].sort((a, b) => publik(a) - publik(b)).forEach(file => {
+    if (judul(file) !== grup) {
+      grup = judul(file);
+      wrap.insertAdjacentHTML('beforeend', `<p class="w-full text-caption font-bold text-muted">${grup}</p>`);
+    }
     const d = btData[file], sim = bisaSim(d), on = activeSet.has(file);
     const label = d.nama || file.replace(/\.json$/i, '');
     const pair = cleanPair(d.pasangan);
@@ -2349,6 +2370,7 @@ function gambar(file) {
   box.querySelector('.bt-cancel')?.addEventListener('click', () => cancelBtSettings(file));
   box.querySelector('.bt-apply')?.addEventListener('click', () => applyBtSettings(file));
   box.querySelector('.bt-del')?.addEventListener('click', e => hapusBacktest(file, box, e.currentTarget));
+  if (!token) box.querySelector('.bt-del')?.remove();
   btGraf[file] = grafik(box.querySelector('canvas'), seri(+d.deposit || 0, trx));
 }
 
@@ -2359,7 +2381,7 @@ async function hapusBacktest(file, box, btn) {
   btn.disabled = true;
   try {
     // fetch langsung, supaya penolakan izin tidak membuat kamu ter-logout
-    const r = await fetch(`${CFG.url}/storage/v1/object/lab/${encodeURIComponent(file)}`, {
+    const r = await fetch(`${CFG.url}/storage/v1/object/lab/${enc(file)}`, {
       method: 'DELETE',
       headers: { apikey: CFG.key, Authorization: 'Bearer ' + token }
     });
@@ -2381,13 +2403,13 @@ async function hapusBacktest(file, box, btn) {
 
 async function backtest(file, box) {
   try {
-    btData[file] = await (await store('object/authenticated/lab/' + encodeURIComponent(file))).json();
+    btData[file] = await (await store('object/authenticated/lab/' + enc(file))).json();
     btBox[file] = box;
     gambar(file);
   } catch {
     delete btData[file];
-    box.innerHTML = `<div class="flex items-center justify-between gap-2"><p class="m">File ${esc(file)} tidak bisa dibaca.</p>${tombolHapus}</div>`;
-    box.querySelector('.bt-del').addEventListener('click', e => hapusBacktest(file, box, e.currentTarget));
+    box.innerHTML = `<div class="flex items-center justify-between gap-2"><p class="m">File ${esc(file)} tidak bisa dibaca.</p>${token ? tombolHapus : ''}</div>`;
+    box.querySelector('.bt-del')?.addEventListener('click', e => hapusBacktest(file, box, e.currentTarget));
   }
 }
 
@@ -2431,11 +2453,7 @@ setTheme((() => { try { return localStorage.getItem('theme') || 'light'; } catch
 switchPage('overview');
 requestAnimationFrame(syncPageScrollLock);
 renderAuthButton();
-if (token) {
-  $('login').hidden = true;
-  $('login').classList.add('hidden');
-  files();
-}
+files();
 loadHist();
 const run = (f, ms) => { const go = () => f().catch(err => { console.error(f.name, err); $('floating').innerHTML = '<span class="m">Koneksi gagal</span>'; }).finally(() => setTimeout(go, ms)); go(); };
 run(history, 60000);
@@ -2618,8 +2636,24 @@ function ringkas(rows, name, fallbackDep) {
   const input = $('up-file'), btn = $('up-btn'), out = $('up-out');
   btn.onclick = () => input.click();
 
+  const fungsi = async body => {
+    const r = await fetch(CFG.url + '/functions/v1/lab-upload', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || j.message || r.status);
+    return j;
+  };
+  let kodeId = sessionStorage.getItem('kodeId');
+  $('up-minta').onclick = async () => {
+    try {
+      kodeId = (await fungsi({ aksi: 'minta' })).id;
+      sessionStorage.setItem('kodeId', kodeId);
+      showToast('Kode dikirim ke pemilik. Minta kodenya ke dia.');
+    } catch (e) { showToast(e.message); }
+  };
+
   input.onchange = async () => {
     out.innerHTML = '';
+    const kiriman = [];
     btn.disabled = true;
     let berhasil = 0;
     for (const file of input.files) {
@@ -2634,11 +2668,16 @@ function ringkas(rows, name, fallbackDep) {
         res.mode = res.mode || 'tetap';
 
         // Storage menolak sebagian karakter, jadi nama file dibersihkan
-        const key = name.replace(/[^A-Za-z0-9 ._()-]/g, '_') + '.json';
+        if (!token) {
+          kiriman.push(res);
+          p.textContent = `${file.name}: siap dikirim`;
+          continue;
+        }
+        const key = $('up-visib').value + '/' + name.replace(/[^A-Za-z0-9 ._()-]/g, '_') + '.json';
         if (btData[key] && !confirm(`${key} sudah ada. Timpa?`)) { p.textContent = `${file.name}: dilewati`; continue; }
 
         // fetch langsung, supaya penolakan izin tidak membuat kamu ter-logout
-        const r = await fetch(`${CFG.url}/storage/v1/object/lab/${encodeURIComponent(key)}`, {
+        const r = await fetch(`${CFG.url}/storage/v1/object/lab/${enc(key)}`, {
           method: 'POST',
           headers: { apikey: CFG.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'x-upsert': 'true' },
           body: JSON.stringify(res)
@@ -2653,6 +2692,18 @@ function ringkas(rows, name, fallbackDep) {
           + (res.acak ? ' ⚠️ Urutan tanggal acak, sudah diurutkan. Cek apakah ada dua backtest tergabung.' : '');
       } catch (e) {
         p.textContent = `❌ ${file.name}: ${e.message}`;
+      }
+    }
+    if (kiriman.length) {
+      const p = document.createElement('p');
+      out.append(p);
+      try {
+        if (!kodeId) throw new Error('Klik "Minta kode" dulu');
+        berhasil = (await fungsi({ id: kodeId, kode: $('up-kode').value.trim(), files: kiriman })).tersimpan;
+        sessionStorage.removeItem('kodeId');
+        p.textContent = `✅ ${berhasil} file tersimpan di data publik`;
+      } catch (e) {
+        p.textContent = `❌ ${e.message}`;
       }
     }
     input.value = '';
