@@ -2143,9 +2143,15 @@ const modalSim = () => Math.max(0, +$('sim-modal').value || 0);
 
 function persen(d) {
   let bal = +d.deposit || 0;
+  const dep = +d.deposit || 0;
+  const riskPct = Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : 0;
+  const losses = d.trx.map(row => Math.abs(num(row[1]))).filter((v, i) => num(d.trx[i][1]) < 0);
+  const avgLoss = losses.length ? losses.reduce((a, b) => a + b, 0) / losses.length : 0;
+  const riskScale = (riskPct > 0 && dep > 0 && avgLoss > 0) ? ((dep * (riskPct / 100)) / avgLoss) : 1;
   return d.trx.map(row => {
-    const [t, p] = row;
-    const saldo = d.mode === 'saldo', dasar = saldo ? bal : +d.deposit, r = dasar > 0 ? p / dasar : 0;
+    const [t, pRaw] = row;
+    const p = num(pRaw) * riskScale;
+    const saldo = d.mode === 'saldo', dasar = saldo ? bal : dep, r = dasar > 0 ? p / dasar : 0;
     bal += p;
     return [t, r, saldo];
   });
@@ -2221,18 +2227,33 @@ function renderGab() {
   const cardDeposits = files.map(f => cardStartBalance(f) || +btData[f].deposit || 0);
   const sumCardDeposits = cardDeposits.reduce((a, b) => a + b, 0);
   const modalGab = gabMode === 'start' ? (modalSim() || sumCardDeposits) : sumCardDeposits;
-  const listWithCardDep = files.map((f, idx) => ({ ...btData[f], deposit: cardDeposits[idx] || +btData[f].deposit || 0 }));
+  const listWithCardDep = files.map((f, idx) => ({
+    ...btData[f],
+    deposit: cardDeposits[idx] || +btData[f].deposit || 0,
+    risikoPersen: cardRiskPct(f),
+    mode: cardMode(f)
+  }));
   const g = hitung(listWithCardDep, modalGab);
   box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(g, g.ddDays, 'Net Profit Gabungan')}</div></div>`;
   gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx));
 }
 
-let btBox = {}, btGraf = {}, btKecil = {}, btStartBalance = {};
+let btBox = {}, btGraf = {}, btKecil = {}, btStartBalance = {}, btRiskPct = {}, btCardMode = {}, btSettingsOpen = {};
 function toggleBt(file) { btKecil[file] = !(btKecil[file] ?? true); gambar(file); }
+function toggleBtSettings(file) { btSettingsOpen[file] = !btSettingsOpen[file]; gambar(file); }
 function cardStartBalance(file) {
   const v = btStartBalance[file];
   if (v != null && Number.isFinite(+v) && +v > 0) return +v;
   return +btData[file]?.deposit || 0;
+}
+function cardRiskPct(file) {
+  const v = btRiskPct[file];
+  if (v != null && Number.isFinite(+v) && +v > 0) return +v;
+  const dRisk = Number(btData[file]?.risikoPersen);
+  return Number.isFinite(dRisk) && dRisk > 0 ? dRisk : 0;
+}
+function cardMode(file) {
+  return btCardMode[file] || btData[file]?.mode || 'tetap';
 }
 function setCardStartBalance(file, val) {
   const n = Number(val);
@@ -2241,11 +2262,26 @@ function setCardStartBalance(file, val) {
   gambar(file);
   renderGab();
 }
+function setCardRiskPct(file, val) {
+  const n = Number(val);
+  if (Number.isFinite(n) && n > 0 && n <= 100) btRiskPct[file] = n;
+  else delete btRiskPct[file];
+  gambar(file);
+  renderGab();
+}
+function setCardMode(file, val) {
+  if (val === 'saldo' || val === 'tetap') btCardMode[file] = val;
+  else delete btCardMode[file];
+  gambar(file);
+  renderGab();
+}
 
 function gambar(file) {
   const asli = btData[file], box = btBox[file], sim = bisaSim(asli), kecil = btKecil[file] ?? true; // default: tampilan kecil
   const depCard = cardStartBalance(file) || +asli.deposit;
-  const d = sim ? hitung([{ ...asli, deposit: depCard }], depCard) : asli;
+  const riskCard = cardRiskPct(file);
+  const modeCard = cardMode(file);
+  const d = sim ? hitung([{ ...asli, deposit: depCard, risikoPersen: riskCard, mode: modeCard }], depCard) : asli;
   const ddDays = sim ? d.ddDays : asli.periodeDdHari ?? asli.ddHari ?? asli.maxDdDays ?? calcMaxDdDays(asli.kurva);
   btGraf[file]?.destroy();
   box.classList.toggle('lg:col-span-2', !kecil);
@@ -2267,13 +2303,20 @@ function gambar(file) {
     bulanRugi: d.bulanRugi ?? (hasil.length ? hasil.filter(x => x < 0).length : '–') };
 
   const startVal = btStartBalance[file] ?? (+asli.deposit || '');
-  const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center gap-2"><div class="flex flex-1 items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeLabel}</span><label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ui-subtle text-caption text-muted shrink-0"><span>Start Balance</span><input type="number" min="0" step="any" value="${esc(startVal)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-ink outline-none w-20 text-right"></label></div><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
+  const riskVal = btRiskPct[file] ?? '';
+  const panelOpen = Boolean(btSettingsOpen[file]);
+  const settingsBtn = `<button type="button" class="bt-cfg ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0" title="Pengaturan kartu" aria-label="Pengaturan kartu"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button>`;
+  const settingsPanel = panelOpen ? `<div class="mt-2.5 p-3 rounded-xl ui-subtle grid grid-cols-1 sm:grid-cols-3 gap-2.5"><label class="text-caption text-muted flex flex-col gap-1"><span>Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(startVal)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-surface border border-line rounded-lg px-2.5 py-1.5 text-body font-bold text-ink outline-none"></label><label class="text-caption text-muted flex flex-col gap-1"><span>Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(riskVal)}" placeholder="default" class="bt-risk-pct bg-surface border border-line rounded-lg px-2.5 py-1.5 text-body font-bold text-ink outline-none"></label><label class="text-caption text-muted flex flex-col gap-1"><span>Mode Risiko</span><select class="bt-mode-sel bg-surface border border-line rounded-lg px-2.5 py-1.5 text-body font-bold text-ink outline-none"><option value="tetap" ${modeCard === 'tetap' ? 'selected' : ''}>Fixed Balance</option><option value="saldo" ${modeCard === 'saldo' ? 'selected' : ''}>Compound</option></select></label></div>` : '';
+  const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center gap-2"><div class="flex flex-1 items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeCard === 'saldo' ? 'Compound' : 'Fixed Balance'}</span>${riskCard > 0 ? `<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-primary-soft text-primary shrink-0">Risk ${riskCard}%</span>` : ''}</div>${settingsBtn}<button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div>${settingsPanel}</div>`;
   // Kecil: ringkasan + chart. Besar: chart kiri + statistik kanan, sama seperti kartu gabungan
   box.innerHTML = head + (kecil
     ? `${quickStat}<div class="chart-aspect-16-9 rounded-xl p-2 bt-chart-bg" style="margin-top:var(--card-gap)"><canvas></canvas></div>`
     : `<div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(stat, ddDays)}</div></div>`);
   box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
+  box.querySelector('.bt-cfg')?.addEventListener('click', () => toggleBtSettings(file));
   box.querySelector('.bt-start-bal')?.addEventListener('change', e => setCardStartBalance(file, e.target.value));
+  box.querySelector('.bt-risk-pct')?.addEventListener('change', e => setCardRiskPct(file, e.target.value));
+  box.querySelector('.bt-mode-sel')?.addEventListener('change', e => setCardMode(file, e.target.value));
   box.querySelector('.bt-del')?.addEventListener('click', e => hapusBacktest(file, box, e.currentTarget));
   btGraf[file] = grafik(box.querySelector('canvas'), seri(+d.deposit || 0, trx));
 }
@@ -2521,7 +2564,7 @@ function ringkas(rows, name, fallbackDep) {
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
         const name = file.name.replace(/\.xlsx$/i, '');
         const res = ringkas(rows, name, num($('up-dep').value));
-        if (!res.deposit) throw new Error('Deposit Awal kosong, isi "Deposit cadangan" lalu pilih ulang');
+        if (!res.deposit) res.deposit = 10000;
         res.mode = $('up-mode').value;
 
         // Storage menolak sebagian karakter, jadi nama file dibersihkan
@@ -2547,7 +2590,10 @@ function ringkas(rows, name, fallbackDep) {
     }
     input.value = '';
     btn.disabled = false;
-    if (berhasil) await files(); // muat ulang daftar backtest
+    if (berhasil) {
+      showToast('Upload selesai, memuat ulang halaman...');
+      setTimeout(() => window.location.reload(), 600);
+    }
   };
 })();
 </script>
