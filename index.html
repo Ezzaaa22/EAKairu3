@@ -2165,13 +2165,14 @@ function persen(d) {
   const riskScale = (riskPct > 0 && dep > 0 && avgLoss > 0) ? ((dep * (riskPct / 100)) / avgLoss) : 1;
   const saldo = d.mode === 'saldo';
   return d.trx.map(row => {
-    const [t, pRaw, lot = 0, sym = '', pipsRaw = 0] = row;
+    const [t, pRaw, lot = 0, sym = ''] = row;
     const lotNum = Math.max(0, num(lot));
     const p = num(pRaw) * riskScale;
     const pipVal = pipUsdPerLot(sym);
-    const pips = num(pipsRaw) !== 0
-      ? num(pipsRaw)
-      : (lotNum > 0 ? p / (lotNum * pipVal) : 0);
+    // Pips = pergerakan harga, jadi tidak ikut diskalakan oleh Risk %
+    const pips = typeof row[4] === 'number' && (row[4] !== 0 || lotNum > 0)
+      ? row[4]
+      : (lotNum > 0 ? num(pRaw) / (lotNum * pipVal) : null);
     const dasar = saldo ? Math.max(bal, 1e-9) : dep;
     const r = dasar > 0 ? p / dasar : 0;
     bal = Math.max(0, bal + p);
@@ -2218,7 +2219,10 @@ function hitung(list, modal) {
   const bulan = {};
   for (const [t, p] of trx) { const k = String(t).slice(0, 7); bulan[k] = (bulan[k] || 0) + p; }
   const hasil = Object.values(bulan);
-  return { trx, ddDays, mulai: trx[0][0], akhir: trx[n - 1][0], deposit: modal, laba, imbal: modal > 0 ? laba / modal * 100 : null, dd, pf: gl ? gp / gl : null, menang: w / n * 100, transaksi: n, rataMenang: w ? gp / w : 0, rataKalah: n - w ? gl / (n - w) : 0, menangBeruntun: mw, kalahBeruntun: ml, bulanUntung: hasil.filter(x => x > 0).length, bulanRugi: hasil.filter(x => x < 0).length };
+  const daftarPips = urut.map(x => x[3]).filter(x => x != null);
+  const totalPips = daftarPips.length ? daftarPips.reduce((a, b) => a + b, 0) : null;
+  const rataPips = daftarPips.length ? totalPips / daftarPips.length : null;
+  return { totalPips, rataPips, trx, ddDays, mulai: trx[0][0], akhir: trx[n - 1][0], deposit: modal, laba, imbal: modal > 0 ? laba / modal * 100 : null, dd, pf: gl ? gp / gl : null, menang: w / n * 100, transaksi: n, rataMenang: w ? gp / w : 0, rataKalah: n - w ? gl / (n - w) : 0, menangBeruntun: mw, kalahBeruntun: ml, bulanUntung: hasil.filter(x => x > 0).length, bulanRugi: hasil.filter(x => x < 0).length };
 }
 
 const bisaSim = d => Array.isArray(d.trx) && d.trx.length > 0 && +d.deposit > 0;
@@ -2250,6 +2254,8 @@ const heroStat = (d, ddDays, judul = 'Net Profit') => `
         ['Average Loss', uang(d.rataKalah), 'text-muted'],
         ['Consecutive Win', d.menangBeruntun ?? '–'],
         ['Consecutive Loss', d.kalahBeruntun ?? '–'],
+        ['Total Pips', fmtAngka(d.totalPips), d.totalPips < 0 ? 'text-danger' : 'text-primary'],
+        ['Average Pips', fmtAngka(d.rataPips), d.rataPips < 0 ? 'text-danger' : 'text-primary'],
         ['Profitable Month', d.bulanUntung, 'text-primary'],
         ['Losing Month', d.bulanRugi, 'text-danger']
       ].map(([a, b, c = '']) => `<div class="bg-surface border border-line rounded-xl p-2.5 flex flex-col"><span class="text-caption text-muted">${a}</span><span class="font-bold mt-0.5 ${c}">${b}</span></div>`).join('')}
@@ -2351,7 +2357,7 @@ function gambar(file) {
   const iconSvg = kecil
     ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5h-4m4 0v-4m0 4l-5-5"/></svg>`
     : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m5 5L3 3m12 6V4h5m-5 5l6-6M9 15v5H4m5-5l-6 6m12-6v5h5m-5-5l6 6"/></svg>`;
-  const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-small"><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit: <span class="${(+d.laba || 0) < 0 ? 'text-danger' : 'text-primary'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Drawdown: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit Factor: ${fmtAngka(d.pf)}</span></div>`;
+  const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-small"><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Pips: <span class="${d.totalPips < 0 ? 'text-danger' : 'text-primary'}">${fmtAngka(d.totalPips)}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit: <span class="${(+d.laba || 0) < 0 ? 'text-danger' : 'text-primary'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Drawdown: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit Factor: ${fmtAngka(d.pf)}</span></div>`;
 
   let prev = +asli.deposit || 0;
   const trx = sim ? d.trx : (asli.kurva || []).map(([t, v]) => { const p = v - prev; prev = v; return [t, p]; });
@@ -2366,7 +2372,7 @@ function gambar(file) {
 
   const panelOpen = Boolean(btSettingsOpen[file]);
   const draft = btDraft[file] || { mode: modeCard, start: btStartBalance[file] ?? '', risk: btRiskPct[file] ?? '' };
-  const settingsBtn = `<div class="relative shrink-0"><button type="button" class="bt-cfg ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer" title="Pengaturan kartu" aria-label="Pengaturan kartu" aria-expanded="${panelOpen ? 'true' : 'false'}"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button><div class="bt-settings-popover ${panelOpen ? '' : 'hidden'} absolute right-0 mt-2 w-[calc(100vw-3.5rem)] max-w-sm sm:w-96 z-30 ui-card p-4 shadow-xl space-y-4"><div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--line)"><p class="text-title font-bold">Pengaturan Strategi</p><span class="text-caption font-semibold text-muted truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</span></div><div class="space-y-2"><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Mode Risiko</span><select class="bt-mode-sel bg-transparent font-bold text-current outline-none text-right cursor-pointer"><option value="tetap" ${draft.mode === 'tetap' ? 'selected' : ''} class="bg-surface text-ink">Fixed Risk (Start Balance)</option><option value="saldo" ${draft.mode === 'saldo' ? 'selected' : ''} class="bg-surface text-ink">Compound (Pips)</option></select></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(draft.start)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(draft.risk)}" placeholder="default" class="bt-risk-pct bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label></div><div class="flex items-center justify-end gap-2 pt-2 border-t" style="border-color:var(--line)"><button type="button" class="bt-cancel ui-subtle btn-ghost px-3.5 py-1.5 cursor-pointer">Batal</button><button type="button" class="bt-apply btn-primary px-4 py-1.5 cursor-pointer">Selesai</button></div></div></div>`;
+  const settingsBtn = `<div class="relative shrink-0"><button type="button" class="bt-cfg ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer" title="Pengaturan kartu" aria-label="Pengaturan kartu" aria-expanded="${panelOpen ? 'true' : 'false'}"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button><div class="bt-settings-popover ${panelOpen ? '' : 'hidden'} absolute right-0 mt-2 w-[calc(100vw-3.5rem)] max-w-sm sm:w-96 z-30 ui-card p-4 shadow-xl space-y-4"><div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--line)"><p class="text-title font-bold">Pengaturan Strategi</p><span class="text-caption font-semibold text-muted truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</span></div><div class="space-y-2"><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Mode Risiko</span><select class="bt-mode-sel bg-transparent font-bold text-current outline-none text-right cursor-pointer"><option value="tetap" ${draft.mode === 'tetap' ? 'selected' : ''} class="bg-surface text-ink">Fixed Risk (Start Balance)</option><option value="saldo" ${draft.mode === 'saldo' ? 'selected' : ''} class="bg-surface text-ink">Compound</option></select></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(draft.start)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(draft.risk)}" placeholder="default" class="bt-risk-pct bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label></div><div class="flex items-center justify-end gap-2 pt-2 border-t" style="border-color:var(--line)"><button type="button" class="bt-cancel ui-subtle btn-ghost px-3.5 py-1.5 cursor-pointer">Batal</button><button type="button" class="bt-apply btn-primary px-4 py-1.5 cursor-pointer">Selesai</button></div></div></div>`;
   const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center gap-2"><div class="flex flex-1 items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeCard === 'saldo' ? 'Compound' : 'Fixed Risk'}</span>${riskCard > 0 ? `<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-primary-soft text-primary shrink-0">Risk ${riskCard}%</span>` : ''}</div>${settingsBtn}<button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
   // Kecil: ringkasan + chart. Besar: chart kiri + statistik kanan, sama seperti kartu gabungan
   box.innerHTML = head + (kecil
@@ -2485,7 +2491,37 @@ run(live, 5000);
 <script>
 // ===== Upload backtest: Excel -> JSON -> Supabase Storage (bucket "lab") =====
 (() => {
-const num = v => +String(v ?? '').replace(/[\s,]/g, '') || 0;
+// Terima 145.5, "145,5", "1,234.50", "1.234,50", "$ -62.25". Tidak valid -> NaN
+const num = v => {
+  if (typeof v === 'number') return v;
+  let t = String(v ?? '').replace(/[\s$]/g, '');
+  if (!t) return 0;
+  if (t.includes(',') && t.includes('.')) {
+    t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  } else if (t.includes(',')) {
+    t = /^-?[1-9]\d{0,2}(,\d{3})+$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
+  }
+  return Number(t);
+};
+
+// Samakan waktu ke "YYYY.MM.DD HH:MM:SS", baik sel teks maupun sel Date Excel
+const waktu = v => {
+  const p = x => String(Math.floor(x || 0)).padStart(2, '0');
+  if (typeof v === 'number') {
+    const d = XLSX.SSF.parse_date_code(v);
+    return d ? `${d.y}.${p(d.m)}.${p(d.d)} ${p(d.H)}:${p(d.M)}:${p(d.S)}` : '';
+  }
+  const m = String(v ?? '').trim().match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  return m ? `${m[1]}.${p(m[2])}.${p(m[3])} ${p(m[4])}:${p(m[5])}:${p(m[6])}` : '';
+};
+
+// Ukuran 1 pip dalam satuan harga; null jika instrumennya tidak dikenal
+const ukuranPip = s => {
+  if (s.includes('XAU') || s.includes('GOLD')) return 0.1;
+  if (s.includes('XAG') || s.includes('SILVER')) return 0.01;
+  if (/^((USD|EUR|GBP|JPY|CHF|CAD|AUD|NZD)){2}/.test(s)) return s.slice(3, 6) === 'JPY' ? 0.01 : 0.0001;
+  return null;
+};
 
 function ringkas(rows, name, fallbackDep) {
   const h = rows.findIndex(r => {
@@ -2500,7 +2536,7 @@ function ringkas(rows, name, fallbackDep) {
   const depCol = normH.findIndex(k => k === 'deposit awal' || k === 'deposit' || k === 'balance');
   let dep = 0;
   if (depCol >= 0 && rows[h + 1]) {
-    dep = num(rows[h + 1][depCol]);
+    dep = num(rows[h + 1][depCol]) || 0;
   }
   if (!dep && fallbackDep > 0) dep = fallbackDep;
 
@@ -2508,36 +2544,43 @@ function ringkas(rows, name, fallbackDep) {
   const curve = [], trx = [], sym = new Set();
 
   // Urutkan menurut waktu, supaya kurva, drawdown, dan menang/kalah beruntun benar
-  const timeOf = r => String(r[c('open time')] || '').trim();
-  const data = rows.slice(h + 1);
-  const trades = data.filter(r => /^\d{4}\./.test(timeOf(r)));
+  const timeOf = r => waktu(r[c('open time')]);
+  const lotCol = normH.findIndex(k => k === 'lot' || k === 'lots' || k === 'volume');
+  const openCol = c('open price'), closeCol = c('close price');
+  const isTrade = r => ['buy', 'sell'].includes(String(r[c('type')] || '').trim().toLowerCase());
+  const semua = rows.slice(h + 1).filter(isTrade);
+  const trades = semua.filter(r => timeOf(r) && Number.isFinite(num(r[c('profit')])) && String(r[c('profit')]).trim() !== '');
+  const dilewati = semua.length - trades.length;
   const acak = trades.some((r, i) => i && timeOf(r) < timeOf(trades[i - 1]));
   trades.sort((a, b) => timeOf(a).localeCompare(timeOf(b)));
+  let totalPips = 0, nPips = 0, dariHarga = 0;
 
   // Periode drawdown dihitung dari semua transaksi, bukan dari kurva yang diringkas
   const hari = t => Date.parse(t.replaceAll('.', '-') + 'T00:00:00Z') / 864e5;
   let peakDay, ddDays = 0;
 
   for (const r of trades) {
-    const time = String(r[c('open time')] || '').trim();
-    if (!/^\d{4}\./.test(time)) continue;
-    const type = String(r[c('type')] || '').trim().toLowerCase();
-    if (type !== 'buy' && type !== 'sell') continue;
-
-    const lotCol = normH.findIndex(k => k === 'lot' || k === 'lots' || k === 'volume');
-    const lot = lotCol >= 0 ? Math.max(0, num(r[lotCol])) : 0;
+    const time = timeOf(r);
+    const type = String(r[c('type')]).trim().toLowerCase();
+    const lot = lotCol >= 0 ? Math.max(0, num(r[lotCol]) || 0) : 0;
     const v = num(r[c('profit')]);
     start ??= time.slice(0, 10);
     end = time.slice(0, 10);
     const s = String(r[c('symbol')] || '').trim().toUpperCase();
     if (s) sym.add(s);
 
-    // Estimasi nilai 1 pip per 1.0 lot (USD) berdasarkan karakter pair
-    const pipValPerLot = s.includes('XAU') || s.includes('GOLD') ? 10
-      : s.includes('JPY') ? 7.0
-      : s.includes('XAG') || s.includes('SILVER') ? 50
-      : 10;
-    const pips = lot > 0 ? +(v / (lot * pipValPerLot)).toFixed(2) : 0;
+    // Pips: utamakan dari harga open/close; kalau tidak ada, estimasi dari profit dan lot
+    const buka = openCol >= 0 ? num(r[openCol]) : 0;
+    const tutup = closeCol >= 0 ? num(r[closeCol]) : 0;
+    const size = ukuranPip(s);
+    let pips = null;
+    if (size && buka > 0 && tutup > 0) {
+      pips = +(((type === 'buy' ? tutup - buka : buka - tutup) / size).toFixed(2));
+      dariHarga++;
+    } else if (lot > 0) {
+      pips = +(v / (lot * pipUsdPerLot(s))).toFixed(2);
+    }
+    if (pips !== null) { totalPips += pips; nPips++; }
 
     peakDay ??= hari(end);
     bal += v;
@@ -2571,6 +2614,9 @@ function ringkas(rows, name, fallbackDep) {
     dd: +dd.toFixed(2),
     menang: +(w / n * 100).toFixed(2),
     transaksi: n,
+    totalPips: nPips ? +totalPips.toFixed(2) : null,
+    dariHarga,
+    dilewati,
     rataMenang: w ? +(gp / w).toFixed(2) : 0,
     rataKalah: n - w ? +(gl / (n - w)).toFixed(2) : 0,
     menangBeruntun: mw,
@@ -2591,12 +2637,12 @@ function ringkas(rows, name, fallbackDep) {
       }
       const wb = XLSX.utils.book_new();
       const templateRows = [
-        ['Open Time', 'Symbol', 'Type', 'Lot', 'Profit'],
-        ['2025.01.05 08:00:00', 'XAUUSD', 'buy', 0.2, 145.5],
-        ['2025.01.08 10:15:00', 'XAUUSD', 'buy', 0.3, 210.0]
+        ['Open Time', 'Symbol', 'Type', 'Lot', 'Open Price', 'Close Price', 'Profit', 'Deposit'],
+        ['2025.01.05 08:00:00', 'XAUUSD', 'buy', 0.2, 2650, 2657.25, 145, 10000],
+        ['2025.01.08 10:15:00', 'XAUUSD', 'buy', 0.3, 2660, 2667, 210, '']
       ];
       const wsData = XLSX.utils.aoa_to_sheet(templateRows);
-      wsData['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 14 }];
+      wsData['!cols'] = [22, 14, 10, 10, 14, 14, 14, 14].map(wch => ({ wch }));
       XLSX.utils.book_append_sheet(wb, wsData, 'Backtest');
 
       const guideRows = [
@@ -2605,6 +2651,9 @@ function ringkas(rows, name, fallbackDep) {
         ['Symbol', 'Ya', 'XAUUSD', 'Nama pair/instrumen (dipakai untuk hitung nilai pip).'],
         ['Type', 'Ya', 'buy / sell', 'Hanya transaksi buy atau sell yang diproses.'],
         ['Lot', 'Disarankan', '0.2 / 0.5', 'Ukuran lot transaksi agar profit bisa dikonversi ke pips & risiko %.'],
+        ['Open Price', 'Disarankan', '2650.00', 'Harga buka. Bersama Close Price dipakai untuk menghitung pips.'],
+        ['Close Price', 'Disarankan', '2657.25', 'Harga tutup.'],
+        ['Deposit', 'Opsional', '10000', 'Modal awal, isi di baris data pertama. Kosong = 10000.'],
         ['Profit', 'Ya', '145.5 / -62.25', 'Profit/loss bersih per transaksi (angka tanpa simbol mata uang).']
       ];
       const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
@@ -2631,8 +2680,7 @@ function ringkas(rows, name, fallbackDep) {
         const wb = XLSX.read(await file.arrayBuffer());
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
         const name = file.name.replace(/\.xlsx$/i, '');
-        const res = ringkas(rows, name, 0);
-        if (!res.deposit) res.deposit = 10000;
+        const res = ringkas(rows, name, 10000);
         res.mode = res.mode || 'tetap';
 
         // Storage menolak sebagian karakter, jadi nama file dibersihkan
@@ -2650,7 +2698,8 @@ function ringkas(rows, name, fallbackDep) {
           throw new Error('Upload ditolak: ' + (err.message || r.status));
         }
         berhasil++;
-        p.textContent = `✅ ${key} tersimpan (Laba ${res.laba}, Imbal ${res.imbal}%, DD ${res.dd}%)`
+        p.textContent = `✅ ${key} tersimpan (Laba ${res.laba}, Imbal ${res.imbal}%, DD ${res.dd}%, Pips ${res.totalPips ?? '–'} [${res.dariHarga}/${res.transaksi} dari harga])`
+          + (res.dilewati ? ` ⚠️ ${res.dilewati} baris dilewati (tanggal/profit tidak terbaca).` : '')
           + (res.acak ? ' ⚠️ Urutan tanggal acak, sudah diurutkan. Cek apakah ada dua backtest tergabung.' : '');
       } catch (e) {
         p.textContent = `❌ ${file.name}: ${e.message}`;
