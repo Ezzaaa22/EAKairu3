@@ -132,8 +132,8 @@
     .m { color: var(--muted); font-size: var(--fs-body); }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
-    .pnl-dist-grid { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; width: 100%; margin-top: 4px; box-sizing: border-box; overflow: hidden; }
-    .pnl-dist-grid i { flex: 0 0 12px; width: 12px; height: 12px; border-radius: 2px; background: var(--line); transition: transform 0.12s ease; }
+    .pnl-dist-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 12px; justify-content: space-between; align-items: center; width: 100%; margin-top: 4px; box-sizing: border-box; overflow: hidden; }
+    .pnl-dist-grid i { display: block; width: 12px; height: 12px; border-radius: 2px; background: var(--line); transition: transform 0.12s ease; }
     .pnl-dist-grid i:hover { transform: scale(1.35); z-index: 2; }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
     #hist td, #hist th { padding: 8px; text-align: center; border-bottom: 1px solid var(--line); }
@@ -1528,8 +1528,8 @@ function renderBgPnlDist() {
   wrap.style.paddingRight = rightOffset + 'px';
 
   const cell = 12;
-  const gap = 4;
-  const total = Math.max(1, Math.floor((axisW + gap) / (cell + gap)));
+  const minGap = 4;
+  const total = Math.max(1, Math.floor((axisW + minGap) / (cell + minGap)));
 
   const recent = trades.slice(-total);
   const maxAbs = Math.max(1, ...recent.map(t => Math.abs(pnl(t))));
@@ -1544,9 +1544,12 @@ function renderBgPnlDist() {
   const dRgb = hexToRgb(warna('danger')) || [220, 38, 38];
 
   const items = [];
-  for (let i = 0; i < recent.length; i++) {
+  for (let i = 0; i < total; i++) {
     const t = recent[i];
-    if (!t) continue;
+    if (!t) {
+      items.push(`<i title="Belum ada trade"></i>`);
+      continue;
+    }
     const v = pnl(t);
     const ratio = Math.min(1, Math.max(0.25, Math.abs(v) / maxAbs));
     if (v > 0) {
