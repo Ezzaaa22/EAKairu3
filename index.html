@@ -1934,32 +1934,9 @@ function seri(dep, trx) {
   return all.filter((_, i) => i % step === 0 || i === all.length - 1);
 }
 
-function kotak(list) {
-  return '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2" style="margin-top:var(--card-gap)">' +
-    list.map(([a, b]) => `<div class="bg-surface border border-line rounded-xl p-3"><p class="text-small text-muted">${a}</p><p class="font-bold mt-1">${b}</p></div>`).join('') +
-    '</div>';
-}
-
 const uang = x => x == null ? '–' : money(+x);
 const fmtAngka = (x, u = '') => x == null ? '–' : (+x).toFixed(2) + u;
 const hariBt = x => tgl(String(x).slice(0, 10).replaceAll('.', '-'));
-
-function daftarStat(d, ddDays) {
-  return [
-    ['Start Balance', money(+d.deposit)],
-    ['Net Profit', +d.laba < 0 ? span(d.laba) : money(+d.laba)],
-    ['Return', fmtAngka(d.imbal, '%')],
-    ['Max Drawdown', `<span class="text-danger">${fmtAngka(d.dd, '%')}</span>`],
-    ['Max Drawdown Period', `${ddDays} hari`],
-    ['Profit Factor', fmtAngka(d.pf)],
-    ['Win Rate', fmtAngka(d.menang, '%')],
-    ['Total Trades', +d.transaksi],
-    ['Average Win', money(+d.rataMenang)],
-    ['Average Loss', money(+d.rataKalah)],
-    ['Consecutive Win', d.menangBeruntun ?? '–'],
-    ['Consecutive Loss', d.kalahBeruntun ?? '–']
-  ];
-}
 
 const axisEdgeLabelsPlugin = {
   id: 'axisEdgeLabels',
@@ -2149,15 +2126,10 @@ function hitung(list, modal) {
 
 const bisaSim = d => Array.isArray(d.trx) && d.trx.length > 0 && +d.deposit > 0;
 
-function renderGab() {
-  gabChart?.destroy(); gabChart = null;
-  const files = [...pilihan].filter(f => btData[f]), list = files.map(f => btData[f]), box = $('gab');
-  syncGabUi();
-
-  const gabHero = (d, ddDays) => `
+const heroStat = (d, ddDays, judul = 'Net Profit') => `
     <div class="grid grid-cols-2 gap-3 h-full">
       <div class="rounded-xl p-3.5 ${d.laba < 0 ? 'bg-danger' : 'bg-primary'} text-on-primary">
-        <p class="text-small text-on-primary opacity-80">Net Profit Gabungan</p>
+        <p class="text-small text-on-primary opacity-80">${judul}</p>
         <p class="text-page font-bold mt-1">${uang(d.laba)}</p>
       </div>
       <div class="rounded-xl p-3.5 bg-surface border border-line">
@@ -2186,13 +2158,19 @@ function renderGab() {
       ].map(([a, b, c = '']) => `<div class="bg-surface border border-line rounded-xl p-2.5 flex flex-col"><span class="text-caption text-muted">${a}</span><span class="font-bold mt-0.5 ${c}">${b}</span></div>`).join('')}
     </div>`;
 
+function renderGab() {
+  gabChart?.destroy(); gabChart = null;
+  const files = [...pilihan].filter(f => btData[f]), list = files.map(f => btData[f]), box = $('gab');
+  syncGabUi();
+
+
   if (list.length < 2) {
     const kosong = { deposit: null, laba: null, imbal: null, dd: null, pf: null, menang: null, transaksi: 0, rataMenang: null, rataKalah: null, menangBeruntun: '–', kalahBeruntun: '–', bulanUntung: '–', bulanRugi: '–' };
-    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div><div class="lg:col-span-6">${gabHero(kosong, 0)}</div></div>`;
+    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div><div class="lg:col-span-6">${heroStat(kosong, 0, 'Net Profit Gabungan')}</div></div>`;
     return;
   }
   const g = hitung(list, modalSim() || Math.max(...list.map(d => +d.deposit)));
-  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${gabHero(g, g.ddDays)}</div></div>`;
+  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(g, g.ddDays, 'Net Profit Gabungan')}</div></div>`;
   gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx));
 }
 
@@ -2211,10 +2189,23 @@ function gambar(file) {
   const modeLabel = asli.mode === 'saldo' ? 'Compound' : 'Fixed Balance';
   const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-small"><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit: <span class="${(+d.laba || 0) < 0 ? 'text-danger' : 'text-primary'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Drawdown: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit Factor: ${fmtAngka(d.pf)}</span></div>`;
 
-  box.innerHTML = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeLabel}</span></div><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0">${iconSvg}</button></div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>${kecil ? quickStat : ''}<div class="chart-aspect-16-9 rounded-xl p-2 bt-chart-bg" style="margin-top:var(--card-gap)"><canvas></canvas></div>` + (kecil ? '' : kotak(daftarStat(d, ddDays)));
-  box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
   let prev = +asli.deposit || 0;
   const trx = sim ? d.trx : (asli.kurva || []).map(([t, v]) => { const p = v - prev; prev = v; return [t, p]; });
+
+  // Profitable / losing month, dihitung dari transaksi jika tidak ada di file
+  const bulan = {};
+  for (const [t, p] of trx) { const k = String(t).slice(0, 7); bulan[k] = (bulan[k] || 0) + p; }
+  const hasil = Object.values(bulan);
+  const stat = { ...d,
+    bulanUntung: d.bulanUntung ?? (hasil.length ? hasil.filter(x => x > 0).length : '–'),
+    bulanRugi: d.bulanRugi ?? (hasil.length ? hasil.filter(x => x < 0).length : '–') };
+
+  const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${cleanPair(asli.pasangan) ? cleanPair(asli.pasangan).split(', ').map(p => namaPair(p, true)).join(' ') : '–'}</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeLabel}</span></div><button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0">${iconSvg}</button></div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
+  // Kecil: ringkasan + chart. Besar: chart kiri + statistik kanan, sama seperti kartu gabungan
+  box.innerHTML = head + (kecil
+    ? `${quickStat}<div class="chart-aspect-16-9 rounded-xl p-2 bt-chart-bg" style="margin-top:var(--card-gap)"><canvas></canvas></div>`
+    : `<div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(stat, ddDays)}</div></div>`);
+  box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
   btGraf[file] = grafik(box.querySelector('canvas'), seri(+d.deposit || 0, trx));
 }
 
