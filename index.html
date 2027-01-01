@@ -98,7 +98,8 @@
     .ui-subtle { background-color: var(--subtle); border: 1px solid var(--line); }
     input[type="range"] { accent-color: var(--primary); }
     .chart-aspect-16-9 { aspect-ratio: 16 / 9; width: 100%; min-height: 240px; max-height: 460px; }
-    .gab-chart-3-4 { aspect-ratio: 3 / 4; width: 100%; min-height: 300px; max-height: 520px; }
+    .gab-chart-3-4 { position: relative; aspect-ratio: 3 / 4; width: 100%; min-height: 0; max-height: none; overflow: hidden; }
+    .gab-chart-3-4 > canvas { display: block; width: 100% !important; height: 100% !important; }
     .theme-switch { position: relative; display: inline-flex; align-items: center; width: 54px; height: 28px; flex: none; cursor: pointer; }
     .theme-switch input { opacity: 0; width: 0; height: 0; }
     .theme-track { position: relative; width: 100%; height: 100%; border-radius: 9999px; background: var(--line); border: 1px solid var(--line); overflow: hidden; box-sizing: border-box; transition: background-color 0.2s ease, border-color 0.2s ease; }
@@ -1934,11 +1935,11 @@ function renderGab() {
 
   if (list.length < 2) {
     const kosong = { deposit: null, laba: null, imbal: null, dd: null, pf: null, menang: null, transaksi: 0, rataMenang: null, rataKalah: null, menangBeruntun: '–', kalahBeruntun: '–' };
-    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"><div class="lg:col-span-5 gab-chart-3-4 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div><div class="lg:col-span-7">${gabHero(kosong, 0)}</div></div>`;
+    box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"><div class="lg:col-span-5 gab-chart-3-4 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div><div class="lg:col-span-7">${gabHero(kosong, 0)}</div></div>`;
     return;
   }
   const g = hitung(list, modalSim() || Math.max(...list.map(d => +d.deposit)));
-  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"><div class="lg:col-span-5 gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-7">${gabHero(g, g.ddDays)}</div></div>`;
+  box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"><div class="lg:col-span-5 gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-7">${gabHero(g, g.ddDays)}</div></div>`;
   gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx));
 }
 
