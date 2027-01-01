@@ -1757,6 +1757,32 @@ function daftarStat(d, ddDays) {
   ];
 }
 
+const axisEdgeLabelsPlugin = {
+  id: 'axisEdgeLabels',
+  afterDraw(c) {
+    const labels = c.$edgeLabels;
+    if (!labels) return;
+    const xScale = c.scales?.x;
+    const yScale = c.scales?.y;
+    if (!xScale || !yScale) return;
+    const ctx = c.ctx;
+    ctx.save();
+    ctx.font = `${ukuran('small')}px ${FONT_FAMILY}`;
+    ctx.fillStyle = warna('muted');
+    ctx.textBaseline = 'top';
+    const yPos = yScale.bottom + 6;
+    if (labels.start) {
+      ctx.textAlign = 'left';
+      ctx.fillText(labels.start, xScale.left, yPos);
+    }
+    if (labels.end) {
+      ctx.textAlign = 'right';
+      ctx.fillText(labels.end, xScale.right, yPos);
+    }
+    ctx.restore();
+  }
+};
+
 function grafik(canvas, points) {
   if (!window.Chart || !points.length) return;
   const tickCol = warna('muted');
@@ -1793,6 +1819,7 @@ function grafik(canvas, points) {
     options: {
       maintainAspectRatio: false,
       animation: false,
+      layout: { padding: { bottom: 20 } },
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
@@ -1813,7 +1840,7 @@ function grafik(canvas, points) {
           ticks: {
             maxRotation: 0,
             autoSkip: false,
-            color: tickCol,
+            color: 'transparent',
             font: { family: FONT_FAMILY, size: ukuran('small') },
             callback: (_, i) => pick(window.innerWidth < 640 ? [0, .5, 1] : [0, .25, .5, .75, 1]).includes(i) ? fmtMY(labels[i]) : ''
           }
@@ -1821,8 +1848,10 @@ function grafik(canvas, points) {
         y: yAxis()
       }
     },
-    plugins: [lineRevealPlugin, crosshair]
+    plugins: [lineRevealPlugin, crosshair, axisEdgeLabelsPlugin]
   });
+  c.$edgeLabels = { start: fmtMY(labels[0]), end: fmtMY(labels[last]) };
+  c.draw();
   animateLineChart(c, 950);
   return c;
 }
