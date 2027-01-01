@@ -486,6 +486,34 @@
             <h2 class="text-title font-bold mb-3">Profit Contribution per Pair</h2>
             <div id="pair-contribution-list" class="space-y-3"></div>
           </div>
+
+          <div id="hist-card" class="hidden ui-card p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-title font-bold">Trade History</h2>
+                <p id="hist-meta" class="text-small text-muted mt-0.5">Menunggu data login...</p>
+              </div>
+              <span id="hist-count" class="text-small font-semibold text-muted">0</span>
+            </div>
+            <div id="hist-wrap" class="scroll-hover max-h-[420px]">
+              <table id="hist">
+                <thead>
+                  <tr>
+                    <th>Waktu Tutup</th>
+                    <th>Pair</th>
+                    <th>Side</th>
+                    <th>Lot</th>
+                    <th>Open</th>
+                    <th>Close</th>
+                    <th>Swap</th>
+                    <th>Comm</th>
+                    <th>Profit</th>
+                  </tr>
+                </thead>
+                <tbody id="hist-body"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- CALENDAR -->
@@ -850,6 +878,10 @@ function confirmLogout() {
   token = null;
   renderAuthButton();
   closeLogoutModal();
+  histList = [];
+  histN = 50;
+  $('hist-card')?.classList.add('hidden');
+  if ($('hist-body')) $('hist-body').innerHTML = '';
   $('files').hidden = true;
   $('login').hidden = false;
   $('login').classList.remove('hidden');
@@ -1551,11 +1583,54 @@ async function loadHist() {
 }
 
 function renderHist() {
+  const card = $('hist-card');
+  const tbody = $('hist-body');
+  if (!card || !tbody) return;
+  if (!token) {
+    card.classList.add('hidden');
+    tbody.innerHTML = '';
+    return;
+  }
+  card.classList.remove('hidden');
   const n = (x, d) => x == null ? '–' : (+x).toFixed(d ?? 5).replace(/\.?0+$/, '');
   const dt = x => { const d = parseDate(x); return d ? d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '–'; };
 
+  if ($('hist-count')) $('hist-count').textContent = `${histList.length} transaksi`;
+  if ($('hist-meta')) {
+    const acc = activeAccount;
+    $('hist-meta').textContent = acc ? `${acc.broker_server} #${acc.account_login}` : 'Riwayat akun login';
+  }
+
+  if (!histList.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="m">Belum ada riwayat transaksi.</td></tr>';
+    return;
+  }
+
+  const slice = histList.slice(0, histN);
+  tbody.innerHTML = slice.map(r => {
+    const p = pnl(r);
+    const side = String(r.side || '').toUpperCase() || (p < 0 ? 'SELL' : 'BUY');
+    return `<tr>
+      <td>${esc(dt(r.closed_at))}</td>
+      <td class="font-semibold">${namaPair(r.symbol, true)}</td>
+      <td class="${p < 0 ? 'down' : 'up'} font-semibold">${esc(side)}</td>
+      <td>${esc(n(r.volume ?? r.lots, 2))}</td>
+      <td>${esc(n(r.open_price))}</td>
+      <td>${esc(n(r.close_price))}</td>
+      <td class="${cls(r.swap)}">${esc(money(r.swap))}</td>
+      <td class="${cls(r.commission)}">${esc(money(r.commission))}</td>
+      <td class="${cls(p)} font-bold">${esc(money(p))}</td>
+    </tr>`;
+  }).join('');
 }
 
+$('hist-wrap')?.addEventListener('scroll', e => {
+  const el = e.target;
+  if (histN < histList.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
+    histN += 50;
+    renderHist();
+  }
+});
 
 
 let pwdShakeTimer = null;
