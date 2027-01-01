@@ -381,14 +381,14 @@
             <div class="lg:col-span-7 grid grid-cols-2 card-grid items-stretch">
               <div class="ui-card p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
                 <p class="text-title font-bold">Account Performance</p>
-                <div class="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto my-1 shrink-0">
+                <div class="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto my-auto shrink-0">
                   <canvas id="winChart"></canvas>
                   <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span class="text-caption text-muted">Win Rate</span>
                     <span id="ov-winrate" class="text-title sm:text-heading font-bold">–</span>
                   </div>
                 </div>
-                <div class="ov-bottom grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-2 gap-2">
                   <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center">
                     <p class="text-caption text-muted truncate">Profit Factor</p>
                     <p id="ov-pf" class="font-bold text-primary text-body sm:text-title mt-0.5 truncate">–</p>
@@ -1322,7 +1322,7 @@ function render() {
           data: [wrNum ?? 0, wrNum == null ? 100 : 100 - wrNum],
           backgroundColor: [warna('primary'), warna('line')],
           borderWidth: 0,
-          cutout: '74%'
+          cutout: '64%'
         }]
       },
       options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
