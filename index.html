@@ -275,6 +275,14 @@
   #page-overview .ui-card.justify-between { justify-content: flex-start; }
 </style>
 <style id="gab-sejajar">
+  /* Desktop (kartu bersebelahan) */
+  @media (min-width: 1024px) {
+    /* Kotak Jejak 100 hari mengisi tinggi kartu, mengikuti Pair Performance */
+    #dots { flex: 1; grid-auto-rows: minmax(16px, 1fr); }
+    #dots i { aspect-ratio: auto; }
+    /* Tombol Balance dan kotak Profit Factor / Sharpe menempel di dasar kartu */
+    #page-overview .ov-bottom { margin-top: auto; }
+  }
   .gab-chart-3-4 > canvas { position: absolute; inset: 0.5rem; width: calc(100% - 1rem) !important; height: calc(100% - 1rem) !important; }
 </style>
 </head>
@@ -362,7 +370,7 @@
                   <p id="count-num" class="text-body sm:text-title font-bold mt-0.5 truncate">0</p>
                 </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="ov-bottom flex flex-wrap items-center gap-2">
                 <button onclick="switchPage('control')" class="btn-primary px-3.5 py-2">Analisis Lab</button>
                 <button onclick="switchPage('performance')" class="ui-subtle btn-ghost px-3.5 py-2">Lihat Performance</button>
               </div>
@@ -378,7 +386,7 @@
                     <span id="ov-winrate" class="text-title sm:text-heading font-bold">–</span>
                   </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="ov-bottom grid grid-cols-2 gap-2">
                   <div class="ui-subtle rounded-xl p-2.5 min-w-0 text-center">
                     <p class="text-caption text-muted truncate">Profit Factor</p>
                     <p id="ov-pf" class="font-bold text-primary text-body sm:text-title mt-0.5 truncate">–</p>
