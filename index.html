@@ -278,8 +278,7 @@
   /* Desktop (kartu bersebelahan) */
   @media (min-width: 1024px) {
     /* Kotak Jejak 100 hari mengisi tinggi kartu, mengikuti Pair Performance */
-    #dots { flex: 1; grid-auto-rows: minmax(16px, 1fr); }
-    #dots i { aspect-ratio: auto; }
+    #dots { flex: 1 1 0; min-height: 130px; align-content: center; justify-content: space-between; }
     /* Tombol Balance dan kotak Profit Factor / Sharpe menempel di dasar kartu */
     #page-overview .ov-bottom { margin-top: auto; }
   }
@@ -1768,6 +1767,25 @@ function calendar() {
 
 $('pick').onclick = () => { try { $('date').showPicker(); } catch { $('date').click(); } };
 $('date').onchange = e => { if (!e.target.value) return; month = new Date(e.target.value + 'T00:00'); calendar(); $('days').querySelectorAll('.day')[month.getDate() - 1].focus(); };
+// Jejak 100 hari: pilih jumlah kolom yang membuat kotak persegi sebesar mungkin
+function fitDots() {
+  const el = $('dots');
+  el.style.gridTemplateColumns = el.style.gridAutoRows = '';
+  if (!window.matchMedia('(min-width: 1024px)').matches) return; // layar sempit: 20 kolom dari CSS
+  const w = el.clientWidth, h = el.clientHeight, gap = 3;
+  let cols = 20, size = 0;
+  for (let c = 10; c <= 40; c++) {
+    const r = Math.ceil(100 / c);
+    const sz = Math.min((w - (c - 1) * gap) / c, (h - (r - 1) * gap) / r);
+    if (sz >= size) { size = sz; cols = c; }
+  }
+  if (size <= 0) return; // halaman sedang tersembunyi
+  const px = Math.floor(size * 100) / 100 + 'px';
+  el.style.gridTemplateColumns = `repeat(${cols}, ${px})`;
+  el.style.gridAutoRows = px;
+}
+new ResizeObserver(() => requestAnimationFrame(fitDots)).observe($('dots'));
+
 $('dots-pick').onclick = () => { try { $('dots-start').showPicker(); } catch { $('dots-start').click(); } };
 $('dots-start').onchange = e => { dotsStart = e.target.value || null; render(); };
 
