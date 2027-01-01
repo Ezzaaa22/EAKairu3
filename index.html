@@ -278,7 +278,7 @@
   /* Desktop (kartu bersebelahan) */
   @media (min-width: 1024px) {
     /* Kotak Jejak 100 hari mengisi tinggi kartu, mengikuti Pair Performance */
-    #dots { flex: 1 1 0; min-height: 130px; align-content: center; justify-content: space-between; }
+    #dots { flex: 1 1 0; contain: size; min-height: 130px; grid-template-columns: repeat(var(--cols, 20), var(--s, 1fr)); justify-content: center; align-content: center; }
     /* Tombol Balance dan kotak Profit Factor / Sharpe menempel di dasar kartu */
     #page-overview .ov-bottom { margin-top: auto; }
   }
@@ -435,7 +435,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 card-grid">
             <div class="lg:col-span-6 ui-card p-5 flex flex-col gap-3">
               <div class="flex items-center justify-between gap-2">
-                <h2 class="text-title font-bold">Jejak 100 Hari Terakhir</h2>
+                <h2 id="dots-title" class="text-title font-bold">Jejak 100 Hari Terakhir</h2>
                 <div class="relative inline-flex items-center">
                   <button id="dots-pick" type="button" class="inline-flex items-center gap-1.5 text-body font-medium text-primary hover:underline cursor-pointer">
                     <svg class="w-4 h-4 shrink-0"><use href="#cal"/></svg>
@@ -1338,29 +1338,7 @@ function render() {
     ['Risk Reward Ratio', avgLossAbs && avgWin ? '1 : ' + f(avgWin / avgLossAbs) : '–']
   ].map(([a, b]) => `<div class="ui-subtle rounded-xl p-3"><p class="text-small text-muted">${a}</p><p class="text-title font-bold mt-1">${b}</p></div>`).join('');
 
-  const lastTradeDt = trades.length ? parseDate(trades[trades.length - 1].closed_at) : null;
-  const baseStart = dotsStart
-    ? new Date(dotsStart + 'T00:00:00')
-    : (() => {
-        const anchor = lastTradeDt ? new Date(lastTradeDt) : new Date();
-        anchor.setHours(0, 0, 0, 0);
-        anchor.setDate(anchor.getDate() - 99);
-        return anchor;
-      })();
-
-  const fmtLocalKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const last = [...Array(100)].map((_, i) => { const d = new Date(baseStart); d.setDate(baseStart.getDate() + i); return d; });
-  const mx = Math.max(1, ...last.map(d => Math.abs(days[fmtLocalKey(d)]?.v || 0)));
-  $('dots').innerHTML = last.map(d => {
-    const k = fmtLocalKey(d);
-    const x = days[k];
-    if (!x) return `<i></i>`;
-    const tone = x.v < 0 ? 'var(--danger)' : 'var(--primary)';
-    const alpha = Math.min(1, Math.max(0.35, 0.35 + 0.65 * (Math.abs(x.v) / mx)));
-    return `<i style="background:${tone};opacity:${alpha.toFixed(2)}"></i>`;
-  }).join('');
-  $('from').textContent = tgl(last[0]);
-  $('to').textContent = tgl(last[99]);
+  renderDots();
 
   const topPair = Object.entries(pair).map(([s, p]) => [s, p, p.w - p.l]).sort((a, b) => b[2] - a[2]).slice(0, 4);
   const maxAbs = Math.max(1, ...topPair.map(([, , netP]) => Math.abs(netP)));
@@ -1767,24 +1745,57 @@ function calendar() {
 
 $('pick').onclick = () => { try { $('date').showPicker(); } catch { $('date').click(); } };
 $('date').onchange = e => { if (!e.target.value) return; month = new Date(e.target.value + 'T00:00'); calendar(); $('days').querySelectorAll('.day')[month.getDate() - 1].focus(); };
-// Jejak 100 hari: pilih jumlah kolom yang membuat kotak persegi sebesar mungkin
-function fitDots() {
-  const el = $('dots');
-  el.style.gridTemplateColumns = el.style.gridAutoRows = '';
-  if (!window.matchMedia('(min-width: 1024px)').matches) return; // layar sempit: 20 kolom dari CSS
-  const w = el.clientWidth, h = el.clientHeight, gap = 3;
+// Cari jumlah kolom agar 100 kotak persegi sebesar mungkin di area W x H
+function fitDots(W, H, gap = 3) {
   let cols = 20, size = 0;
-  for (let c = 10; c <= 40; c++) {
+  for (let c = 10; c <= 50; c++) {
     const r = Math.ceil(100 / c);
-    const sz = Math.min((w - (c - 1) * gap) / c, (h - (r - 1) * gap) / r);
-    if (sz >= size) { size = sz; cols = c; }
+    const sz = Math.min((W - (c - 1) * gap) / c, (H - (r - 1) * gap) / r);
+    // jika sama besar, pilih yang barisnya penuh
+    if (sz > size + 0.01 || (sz > size - 0.01 && 100 % c === 0)) { size = sz; cols = c; }
   }
-  if (size <= 0) return; // halaman sedang tersembunyi
-  const px = Math.floor(size * 100) / 100 + 'px';
-  el.style.gridTemplateColumns = `repeat(${cols}, ${px})`;
-  el.style.gridAutoRows = px;
+  return { cols, size: Math.floor(size * 100) / 100 };
 }
-new ResizeObserver(() => requestAnimationFrame(fitDots)).observe($('dots'));
+
+// Jejak harian: selalu 100 kotak 1:1, ukurannya menyesuaikan ruang kartu
+function renderDots() {
+  const wrap = $('dots');
+  if (!rows.length || !wrap.clientWidth) return; // kosong atau halaman tersembunyi
+
+  const jumlah = 100;
+  if (window.matchMedia('(min-width: 1024px)').matches) {
+    const { cols, size } = fitDots(wrap.clientWidth, wrap.clientHeight);
+    wrap.style.setProperty('--cols', cols);
+    wrap.style.setProperty('--s', size + 'px');
+  } else { // layar sempit: 20 kolom selebar kartu
+    wrap.style.removeProperty('--cols');
+    wrap.style.removeProperty('--s');
+  }
+
+  const lastTradeDt = trades.length ? parseDate(trades[trades.length - 1].closed_at) : null;
+  const baseStart = dotsStart
+    ? new Date(dotsStart + 'T00:00:00')
+    : (() => {
+        const anchor = lastTradeDt ? new Date(lastTradeDt) : new Date();
+        anchor.setHours(0, 0, 0, 0);
+        anchor.setDate(anchor.getDate() - (jumlah - 1));
+        return anchor;
+      })();
+
+  const fmtLocalKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const last = [...Array(jumlah)].map((_, i) => { const d = new Date(baseStart); d.setDate(baseStart.getDate() + i); return d; });
+  const mx = Math.max(1, ...last.map(d => Math.abs(days[fmtLocalKey(d)]?.v || 0)));
+  wrap.innerHTML = last.map(d => {
+    const x = days[fmtLocalKey(d)];
+    if (!x) return `<i></i>`;
+    const tone = x.v < 0 ? 'var(--danger)' : 'var(--primary)';
+    const alpha = Math.min(1, Math.max(0.35, 0.35 + 0.65 * (Math.abs(x.v) / mx)));
+    return `<i style="background:${tone};opacity:${alpha.toFixed(2)}"></i>`;
+  }).join('');
+  $('from').textContent = tgl(last[0]);
+  $('to').textContent = tgl(last[jumlah - 1]);
+}
+new ResizeObserver(() => requestAnimationFrame(renderDots)).observe($('dots'));
 
 $('dots-pick').onclick = () => { try { $('dots-start').showPicker(); } catch { $('dots-start').click(); } };
 $('dots-start').onchange = e => { dotsStart = e.target.value || null; render(); };
