@@ -2157,7 +2157,6 @@ function pipUsdPerLot(sym) {
 }
 
 function persen(d) {
-  let bal = +d.deposit || 0;
   const dep = +d.deposit || 0;
   const riskPct = Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : 0;
   const losses = d.trx.map(row => Math.abs(num(row[1]))).filter((v, i) => num(d.trx[i][1]) < 0);
@@ -2173,9 +2172,8 @@ function persen(d) {
     const pips = typeof row[4] === 'number' && (row[4] !== 0 || lotNum > 0)
       ? row[4]
       : (lotNum > 0 ? num(pRaw) / (lotNum * pipVal) : null);
-    const dasar = saldo ? Math.max(bal, 1e-9) : dep;
-    const r = dasar > 0 ? p / dasar : 0;
-    bal = Math.max(0, bal + p);
+    // Return tiap trade selalu terhadap modal awal; compounding dilakukan di hitung()
+    const r = dep > 0 ? p / dep : 0;
     return [t, r, saldo, pips, pipVal, p, dep, riskPct, lotNum];
   });
 }
@@ -2185,28 +2183,8 @@ function hitung(list, modal) {
   const hari = t => Date.parse(String(t).slice(0, 10).replaceAll('.', '-') + 'T00:00:00Z') / 864e5;
   let bal = modal, peak = modal, dd = 0, peakDay = hari(urut[0][0]), ddDays = 0, cw = 0, cl = 0, mw = 0, ml = 0, w = 0, gp = 0, gl = 0;
   const trx = urut.map(([t, r, saldo, pips, pipVal, pRaw, depRaw, riskPct, lotNum]) => {
-    let p;
-    if (saldo) {
-      // Compound murni berbasis rasio return terhadap saldo berjalan (bal)
-      const curBal = Math.max(bal, 0);
-      if (curBal <= 0) {
-        p = 0;
-      } else if (num(riskPct) > 0) {
-        p = curBal * r;
-      } else {
-        const baseDep = num(depRaw) > 0 ? num(depRaw) : Math.max(modal, 1);
-        const unitReturn = baseDep > 0 ? num(pRaw) / baseDep : r;
-        p = curBal * unitReturn;
-      }
-    } else if (num(riskPct) > 0 && modal > 0) {
-      // Fixed Risk berdasarkan Start Balance (modal): skala risiko tetap dari modal awal
-      const baseDep = num(depRaw) > 0 ? num(depRaw) : modal;
-      const riskAmount = modal * (num(riskPct) / 100);
-      const baseRiskAmount = baseDep * (num(riskPct) / 100);
-      p = baseRiskAmount > 0 ? num(pRaw) * (riskAmount / baseRiskAmount) : r * modal;
-    } else {
-      p = r * modal;
-    }
+    // Compound: return dikali saldo berjalan. Tetap: return dikali modal awal
+    const p = r * (saldo ? Math.max(bal, 0) : modal);
     bal += p;
     ddDays = Math.max(ddDays, hari(t) - peakDay);
     if (bal >= peak) { peak = bal; peakDay = hari(t); }
