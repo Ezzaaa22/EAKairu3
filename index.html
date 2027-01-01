@@ -137,7 +137,7 @@
       70% { opacity: 1; transform: translateY(-1px) scale(1.08); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .pnl-dist-grid { --cell: 10px; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; width: 100%; min-width: 0; margin-top: 6px; box-sizing: border-box; overflow: visible; contain: layout style; }
+    .pnl-dist-grid { --cell: 12px; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; width: 100%; min-width: 0; margin-top: 6px; box-sizing: border-box; overflow: visible; contain: layout style; }
     .pnl-dist-grid i { --glow: rgba(148, 163, 184, 0.35); flex: 0 0 var(--cell); width: var(--cell); height: var(--cell); border-radius: 2px; background: var(--line); will-change: transform, opacity; transition: transform 0.14s ease, box-shadow 0.14s ease; cursor: pointer; }
     .pnl-dist-grid.is-animating i { opacity: 0; animation: pnlBoxPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
     .pnl-dist-grid i:hover, .pnl-dist-grid i.is-hover { transform: scale(1.22); z-index: 3; box-shadow: 0 0 10px var(--glow), 0 0 3px var(--glow); }
@@ -1265,7 +1265,7 @@ function render() {
     peak = Math.max(peak, bal);
     if (peak > 0) maxDd = Math.max(maxDd, (peak - bal) / peak * 100);
     const ddPct = peak > 0 ? Math.max(0, (peak - bal) / peak * 100) : 0;
-    line.push({ t: dt.toISOString(), v: bal, dd: +ddPct.toFixed(2) });
+    line.push({ t: dt.toISOString(), v: bal, dd: +ddPct.toFixed(2), p: v, s: isDep ? null : r.symbol });
   }
 
   for (const t of trades) {
@@ -1535,35 +1535,39 @@ function drawChart(line) {
   animateLineChart(chart, 950);
 }
 
-let _pnlDistCache = { sig: '', total: 0, buckets: [], maxAbs: 1 };
 let _pnlDistActiveEl = null;
 let _pnlDistRaf = 0;
 
-function getPnlDistBuckets(total) {
-  const lastT = trades.at(-1);
-  const sig = `${trades.length}|${lastT?.id ?? ''}|${lastT?.closed_at ?? ''}|${total}`;
-  if (_pnlDistCache.sig === sig) return _pnlDistCache;
+// Posisi (0..1) data ke-j di sumbu X chart, mengikuti sampling di drawChart
+function chartFrac(j, n) {
+  if (n < 2) return 0;
+  const step = Math.max(1, Math.ceil(n / 300));
+  const m = Math.ceil((n - 1) / step) + 1; // jumlah titik yang digambar
+  const lastStart = (m - 2) * step;
+  const k = j <= lastStart ? j / step : m - 2 + (j - lastStart) / (n - 1 - lastStart);
+  return k / (m - 1);
+}
 
+// Kotak yang memuat posisi frac. Batasnya di tengah celah antara sisi kanan
+// satu kotak dan sisi kiri kotak berikutnya, jadi tidak ada data yang terlewat
+function pnlBoxIndex(frac, total, width, cell) {
+  if (total < 2) return 0;
+  const gap = (width - total * cell) / (total - 1);
+  return Math.min(total - 1, Math.max(0, Math.floor((frac * width + gap / 2) / (cell + gap))));
+}
+
+function getPnlDistBuckets(total, width, cell) {
   const buckets = Array.from({ length: total }, () => ({ pnl: 0, count: 0, symbols: [] }));
-  if (trades.length && total > 0) {
-    const startMs = parseDate(trades[0].closed_at)?.getTime() ?? 0;
-    const endMs = parseDate(trades[trades.length - 1].closed_at)?.getTime() ?? startMs;
-    const spanMs = endMs - startMs;
-
-    for (let idx = 0; idx < trades.length; idx++) {
-      const t = trades[idx];
-      const ms = parseDate(t.closed_at)?.getTime() ?? startMs;
-      const frac = spanMs > 0 ? (ms - startMs) / spanMs : (trades.length > 1 ? idx / (trades.length - 1) : 0);
-      const bIdx = Math.min(total - 1, Math.max(0, Math.round(frac * (total - 1))));
-      const b = buckets[bIdx];
-      b.pnl += pnl(t);
-      b.count += 1;
-      if (t.symbol) b.symbols.push(t.symbol);
-    }
-  }
+  const n = lastBgLine.length;
+  lastBgLine.forEach((d, j) => {
+    if (!d.s) return; // deposit bukan profit/loss
+    const b = buckets[pnlBoxIndex(chartFrac(j, n), total, width, cell)];
+    b.pnl += d.p;
+    b.count += 1;
+    b.symbols.push(d.s);
+  });
   const maxAbs = Math.max(1, ...buckets.map(b => Math.abs(b.pnl)));
-  _pnlDistCache = { sig, total, buckets, maxAbs };
-  return _pnlDistCache;
+  return { buckets, maxAbs };
 }
 
 function setActivePnlDistIndex(wrap, total, activeIdx) {
@@ -1594,25 +1598,24 @@ function renderBgPnlDist(activeRatio = null) {
   const total = Math.max(1, Math.floor((axisW + minGap) / (cell + minGap)));
 
   const activeIdx = (activeRatio != null && Number.isFinite(activeRatio))
-    ? Math.min(total - 1, Math.max(0, Math.round(activeRatio * (total - 1))))
+    ? pnlBoxIndex(activeRatio, total, axisW, cell)
     : -1;
 
   // Posisi selalu disamakan dengan sumbu chart (murah, tanpa rebuild)
   wrap.style.paddingLeft = leftOffset + 'px';
   wrap.style.paddingRight = rightOffset + 'px';
 
-  const colorSig = `${warna('primary')}|${warna('danger')}`;
-  const layoutSig = `${total}|${colorSig}`;
-  const { buckets, maxAbs } = getPnlDistBuckets(total);
+  const layoutSig = `${total}|${warna('primary')}|${warna('danger')}`;
+  const sameBoxes = wrap.dataset.layoutSig === layoutSig && wrap.children.length === total;
 
-  // Rebuild DOM hanya jika jumlah kotak, warna, atau data berubah
-  if (wrap.dataset.layoutSig === layoutSig && wrap.children.length === total) {
+  // Hanya hover yang berubah: cukup pindahkan highlight
+  if (sameBoxes && wrap.dataset.width === String(axisW)) {
     setActivePnlDistIndex(wrap, total, activeIdx);
     return;
   }
-  // Animasi hanya saat data/tema berubah, bukan saat jumlah berubah karena resize
-  const animate = !wrap.dataset.layoutSig?.endsWith(colorSig);
   wrap.dataset.layoutSig = layoutSig;
+  wrap.dataset.width = axisW;
+  const { buckets, maxAbs } = getPnlDistBuckets(total, axisW, cell);
 
   const hexToRgb = hex => {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -1627,7 +1630,9 @@ function renderBgPnlDist(activeRatio = null) {
   const stepDelay = Math.min(28, Math.max(8, Math.round(520 / Math.max(1, total))));
   for (let i = 0; i < total; i++) {
     const b = buckets[i];
-    const el = document.createElement('i');
+    const el = sameBoxes ? wrap.children[i] : document.createElement('i');
+    el.removeAttribute('style');
+    el.className = '';
     el.style.setProperty('--d', `${Math.min(750, i * stepDelay)}ms`);
 
     if (!b || b.count === 0) {
@@ -1655,16 +1660,17 @@ function renderBgPnlDist(activeRatio = null) {
       }
     }
     if (i === activeIdx) el.classList.add('is-hover');
-    frag.appendChild(el);
+    if (!sameBoxes) frag.appendChild(el);
   }
-  wrap.classList.remove('is-animating');
-  wrap.replaceChildren(frag);
-  if (animate) {
+  // Animasi diputar setiap kali kotak dibangun ulang (data, tema, atau jumlah berubah)
+  if (!sameBoxes) {
+    wrap.classList.remove('is-animating');
+    wrap.replaceChildren(frag);
     void wrap.offsetWidth;
     wrap.classList.add('is-animating');
+    clearTimeout(wrap._animTimer);
+    wrap._animTimer = setTimeout(() => wrap.classList.remove('is-animating'), Math.min(1150, total * stepDelay + 340));
   }
-  clearTimeout(wrap._animTimer);
-  wrap._animTimer = setTimeout(() => wrap.classList.remove('is-animating'), Math.min(1150, total * stepDelay + 340));
   _pnlDistActiveEl = activeIdx >= 0 ? wrap.children[activeIdx] || null : null;
 }
 
