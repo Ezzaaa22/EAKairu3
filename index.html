@@ -132,8 +132,14 @@
     .m { color: var(--muted); font-size: var(--fs-body); }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
+    @keyframes pnlBoxPop {
+      0% { opacity: 0; transform: translateY(4px) scale(0.65); }
+      70% { opacity: 1; transform: translateY(-1px) scale(1.08); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .pnl-dist-grid { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; width: 100%; margin-top: 6px; box-sizing: border-box; overflow: visible; contain: layout style; }
-    .pnl-dist-grid i { --glow: rgba(148, 163, 184, 0.35); flex: 0 0 auto; border-radius: 2px; background: var(--line); will-change: transform; transition: transform 0.14s ease, box-shadow 0.14s ease; cursor: pointer; }
+    .pnl-dist-grid i { --glow: rgba(148, 163, 184, 0.35); flex: 0 0 auto; border-radius: 2px; background: var(--line); will-change: transform, opacity; transition: transform 0.14s ease, box-shadow 0.14s ease; cursor: pointer; }
+    .pnl-dist-grid.is-animating i { opacity: 0; animation: pnlBoxPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
     .pnl-dist-grid i:hover, .pnl-dist-grid i.is-hover { transform: scale(1.22); z-index: 3; box-shadow: 0 0 10px var(--glow), 0 0 3px var(--glow); }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
     #hist td, #hist th { padding: 8px; text-align: center; border-bottom: 1px solid var(--line); }
@@ -1180,6 +1186,7 @@ async function history() {
   if (s !== sig) {
     sig = s;
     rows = all;
+    if ($('bg-pnl-dist')) $('bg-pnl-dist').dataset.layoutSig = '';
     render();
     loadHist();
   }
@@ -1418,7 +1425,7 @@ function setBalanceGrowthMode(mode) {
   if (mode !== 'balance' && mode !== 'drawdown') return;
   bgMode = mode;
   syncBgModeButtons();
-  if (lastBgLine.length) { drawChart(lastBgLine); requestAnimationFrame(() => renderBgPnlDist()); }
+  if (lastBgLine.length) { if ($('bg-pnl-dist')) $('bg-pnl-dist').dataset.layoutSig = ''; drawChart(lastBgLine); requestAnimationFrame(() => renderBgPnlDist()); }
 }
 
 function drawChart(line) {
@@ -1616,11 +1623,13 @@ function renderBgPnlDist(activeRatio = null) {
 
   const frag = document.createDocumentFragment();
   const sizePx = `${cell.toFixed(2)}px`;
+  const stepDelay = Math.min(28, Math.max(8, Math.round(520 / Math.max(1, total))));
   for (let i = 0; i < total; i++) {
     const b = buckets[i];
     const el = document.createElement('i');
     el.style.width = sizePx;
     el.style.height = sizePx;
+    el.style.setProperty('--d', `${Math.min(750, i * stepDelay)}ms`);
 
     if (!b || b.count === 0) {
       el.title = 'Tidak ada trade';
@@ -1649,7 +1658,12 @@ function renderBgPnlDist(activeRatio = null) {
     if (i === activeIdx) el.classList.add('is-hover');
     frag.appendChild(el);
   }
+  wrap.classList.remove('is-animating');
   wrap.replaceChildren(frag);
+  void wrap.offsetWidth;
+  wrap.classList.add('is-animating');
+  clearTimeout(wrap._animTimer);
+  wrap._animTimer = setTimeout(() => wrap.classList.remove('is-animating'), Math.min(1150, total * stepDelay + 340));
   _pnlDistActiveEl = activeIdx >= 0 ? wrap.children[activeIdx] || null : null;
 }
 
