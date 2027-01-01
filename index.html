@@ -2148,17 +2148,17 @@ function persen(d) {
   const losses = d.trx.map(row => Math.abs(num(row[1]))).filter((v, i) => num(d.trx[i][1]) < 0);
   const avgLoss = losses.length ? losses.reduce((a, b) => a + b, 0) / losses.length : 0;
   const riskScale = (riskPct > 0 && dep > 0 && avgLoss > 0) ? ((dep * (riskPct / 100)) / avgLoss) : 1;
+  const saldo = d.mode === 'saldo';
   return d.trx.map(row => {
     const [t, pRaw, lot = 0, sym = '', pipsRaw = 0] = row;
     const p = num(pRaw) * riskScale;
-    const saldo = d.mode === 'saldo';
     const pipVal = pipUsdPerLot(sym);
     const pips = num(pipsRaw) !== 0
       ? num(pipsRaw)
       : (num(lot) > 0 ? p / (num(lot) * pipVal) : 0);
-    const dasar = saldo ? bal : dep;
+    const dasar = saldo ? Math.max(bal, 1e-9) : dep;
     const r = dasar > 0 ? p / dasar : 0;
-    bal += p;
+    bal = Math.max(0, bal + p);
     return [t, r, saldo, pips, pipVal, p, dep, riskPct];
   });
 }
@@ -2169,18 +2169,22 @@ function hitung(list, modal) {
   let bal = modal, peak = modal, dd = 0, peakDay = hari(urut[0][0]), ddDays = 0, cw = 0, cl = 0, mw = 0, ml = 0, w = 0, gp = 0, gl = 0;
   const trx = urut.map(([t, r, saldo, pips, pipVal, pRaw, depRaw, riskPct]) => {
     let p;
-    if (saldo && Math.abs(num(pips)) > 0 && modal > 0) {
-      // Compounding berbasis pips: ukuran lot skala proporsional terhadap saldo berjalan
-      const baseLot = Math.max(0.01, (Math.max(bal, 0) / Math.max(modal, 1)) * 0.1);
-      p = num(pips) * baseLot * pipVal;
-    } else if (!saldo && num(riskPct) > 0 && modal > 0) {
+    if (saldo) {
+      // Compound murni berbasis return relatif terhadap saldo berjalan (bal)
+      const curBal = Math.max(bal, 0);
+      if (num(riskPct) > 0 && curBal > 0) {
+        p = curBal * r;
+      } else {
+        p = r * curBal;
+      }
+    } else if (num(riskPct) > 0 && modal > 0) {
       // Fixed Risk berdasarkan Start Balance (modal): skala risiko tetap dari modal awal
       const baseDep = num(depRaw) > 0 ? num(depRaw) : modal;
       const riskAmount = modal * (num(riskPct) / 100);
       const baseRiskAmount = baseDep * (num(riskPct) / 100);
       p = baseRiskAmount > 0 ? num(pRaw) * (riskAmount / baseRiskAmount) : r * modal;
     } else {
-      p = r * (saldo ? Math.max(bal, 0) : modal);
+      p = r * modal;
     }
     bal += p;
     ddDays = Math.max(ddDays, hari(t) - peakDay);
