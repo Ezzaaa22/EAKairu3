@@ -132,8 +132,8 @@
     .m { color: var(--muted); font-size: var(--fs-body); }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
-    .pnl-dist-grid { display: grid; grid-auto-flow: column; gap: 3px; width: 100%; margin-top: 4px; box-sizing: border-box; }
-    .pnl-dist-grid i { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 2px; background: var(--line); transition: transform 0.12s ease; }
+    .pnl-dist-grid { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; width: 100%; margin-top: 4px; box-sizing: border-box; overflow: hidden; }
+    .pnl-dist-grid i { flex: 0 0 12px; width: 12px; height: 12px; border-radius: 2px; background: var(--line); transition: transform 0.12s ease; }
     .pnl-dist-grid i:hover { transform: scale(1.35); z-index: 2; }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
     #hist td, #hist th { padding: 8px; text-align: center; border-bottom: 1px solid var(--line); }
@@ -1404,7 +1404,7 @@ function setBalanceGrowthMode(mode) {
   if (mode !== 'balance' && mode !== 'drawdown') return;
   bgMode = mode;
   syncBgModeButtons();
-  if (lastBgLine.length) { drawChart(lastBgLine); renderBgPnlDist(); }
+  if (lastBgLine.length) { drawChart(lastBgLine); requestAnimationFrame(() => renderBgPnlDist()); }
 }
 
 function drawChart(line) {
@@ -1484,7 +1484,7 @@ function drawChart(line) {
     options: {
       maintainAspectRatio: false,
       animation: false,
-      layout: { padding: { bottom: 16 } },
+      layout: { padding: { bottom: 4 } },
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
@@ -1522,16 +1522,14 @@ function renderBgPnlDist() {
   const canvasW = chart?.width || wrap.parentElement?.clientWidth || 300;
   const leftOffset = area ? Math.max(0, Math.round(area.left)) : 0;
   const rightOffset = area ? Math.max(0, Math.round(canvasW - area.right)) : 0;
-  const axisW = area ? Math.max(40, Math.floor(area.right - area.left)) : (wrap.clientWidth || 300);
+  const axisW = area ? Math.max(20, Math.floor(area.right - area.left)) : (wrap.clientWidth || 300);
 
   wrap.style.paddingLeft = leftOffset + 'px';
   wrap.style.paddingRight = rightOffset + 'px';
 
-  const gap = 3;
-  const cell = 11;
-  const total = Math.max(10, Math.floor((axisW + gap) / (cell + gap)));
-
-  wrap.style.gridTemplateColumns = `repeat(${total}, minmax(0, 1fr))`;
+  const cell = 12;
+  const gap = 4;
+  const total = Math.max(1, Math.floor((axisW + gap) / (cell + gap)));
 
   const recent = trades.slice(-total);
   const maxAbs = Math.max(1, ...recent.map(t => Math.abs(pnl(t))));
