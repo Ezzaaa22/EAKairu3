@@ -123,7 +123,14 @@
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
     #hist td, #hist th { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); }
-    .day { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; padding: 4px; font-size: var(--fs-small); transition: transform .15s; }
+    #cal-card { display: flex; flex-direction: column; }
+    #days { grid-auto-rows: minmax(0, 1fr); }
+    .day { position: relative; min-height: 54px; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; padding: 4px; font-size: var(--fs-small); display: flex; flex-direction: column; justify-content: space-between; overflow: visible; transition: transform .15s; }
+    @media (orientation: landscape) and (min-width: 768px) {
+      #cal-card { max-height: calc(100dvh - 5.5rem); }
+      #days { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+      .day { aspect-ratio: auto; min-height: 0; height: 100%; padding: 5px 7px; }
+    }
     .day.has:hover, .day.has:focus { transform: scale(1.18); z-index: 3; background: var(--surface); box-shadow: 0 8px 24px rgba(2, 6, 23, 0.35); outline: 0; }
     .pop { display: none; position: absolute; bottom: 105%; left: 50%; transform: translateX(-50%); background: var(--subtle); color: var(--ink); border: 1px solid var(--line); padding: 8px 10px; border-radius: 10px; white-space: nowrap; text-align: left; }
     .day:nth-child(7n+1) .pop { left: 0; transform: none; }
@@ -516,7 +523,7 @@
 
         <!-- CALENDAR -->
         <section id="page-calendar" class="hidden space-y-4">
-          <div class="ui-card p-5">
+          <div id="cal-card" class="ui-card p-5">
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h2 id="month" class="text-title font-bold">Desember 2026</h2>
@@ -1984,6 +1991,7 @@ function syncPageScrollLock() {
   document.body.style.overflowY = '';
 }
 window.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
+document.addEventListener('fullscreenchange', () => requestAnimationFrame(syncPageScrollLock));
 window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
 
 setTheme((() => { try { return localStorage.getItem('theme') || 'light'; } catch { return 'light'; } })());
