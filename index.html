@@ -1760,8 +1760,8 @@ function daftarStat(d, ddDays) {
 const axisEdgeLabelsPlugin = {
   id: 'axisEdgeLabels',
   afterDraw(c) {
-    const labels = c.$edgeLabels;
-    if (!labels) return;
+    const ticks = c.$edgeTicks;
+    if (!Array.isArray(ticks) || !ticks.length) return;
     const xScale = c.scales?.x;
     const yScale = c.scales?.y;
     if (!xScale || !yScale) return;
@@ -1771,14 +1771,15 @@ const axisEdgeLabelsPlugin = {
     ctx.fillStyle = warna('muted');
     ctx.textBaseline = 'top';
     const yPos = yScale.bottom + 6;
-    if (labels.start) {
-      ctx.textAlign = 'left';
-      ctx.fillText(labels.start, xScale.left, yPos);
-    }
-    if (labels.end) {
-      ctx.textAlign = 'right';
-      ctx.fillText(labels.end, xScale.right, yPos);
-    }
+    const lastIdx = ticks.length - 1;
+    ticks.forEach((item, i) => {
+      if (!item?.text) return;
+      const xPos = xScale.getPixelForTick(item.index);
+      if (i === 0) ctx.textAlign = 'left';
+      else if (i === lastIdx) ctx.textAlign = 'right';
+      else ctx.textAlign = 'center';
+      ctx.fillText(item.text, xPos, yPos);
+    });
     ctx.restore();
   }
 };
@@ -1819,7 +1820,7 @@ function grafik(canvas, points) {
     options: {
       maintainAspectRatio: false,
       animation: false,
-      layout: { padding: { bottom: 20 } },
+      layout: { padding: { bottom: 0 } },
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
@@ -1850,7 +1851,11 @@ function grafik(canvas, points) {
     },
     plugins: [lineRevealPlugin, crosshair, axisEdgeLabelsPlugin]
   });
-  c.$edgeLabels = { start: fmtMY(labels[0]), end: fmtMY(labels[last]) };
+  const idxs = window.innerWidth < 640 ? [0, .5, 1] : [0, .25, .5, .75, 1];
+  c.$edgeTicks = idxs.map(f => {
+    const idx = Math.round(last * f);
+    return { index: idx, text: fmtMY(labels[idx]) };
+  });
   c.draw();
   animateLineChart(c, 950);
   return c;
