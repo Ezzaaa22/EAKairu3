@@ -505,8 +505,6 @@
                     <th>Lot</th>
                     <th>Open</th>
                     <th>Close</th>
-                    <th>Swap</th>
-                    <th>Comm</th>
                     <th>Profit</th>
                   </tr>
                 </thead>
@@ -1602,7 +1600,7 @@ function renderHist() {
   }
 
   if (!histList.length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="m">Belum ada riwayat transaksi.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="m">Belum ada riwayat transaksi.</td></tr>';
     return;
   }
 
@@ -1617,8 +1615,6 @@ function renderHist() {
       <td>${esc(n(r.volume ?? r.lots, 2))}</td>
       <td>${esc(n(r.open_price))}</td>
       <td>${esc(n(r.close_price))}</td>
-      <td class="${cls(r.swap)}">${esc(money(r.swap))}</td>
-      <td class="${cls(r.commission)}">${esc(money(r.commission))}</td>
       <td class="${cls(p)} font-bold">${esc(money(p))}</td>
     </tr>`;
   }).join('');
