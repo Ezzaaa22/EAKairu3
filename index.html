@@ -137,8 +137,8 @@
       70% { opacity: 1; transform: translateY(-1px) scale(1.08); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .pnl-dist-grid { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; width: 100%; margin-top: 6px; box-sizing: border-box; overflow: visible; contain: layout style; }
-    .pnl-dist-grid i { --glow: rgba(148, 163, 184, 0.35); flex: 0 0 auto; border-radius: 2px; background: var(--line); will-change: transform, opacity; transition: transform 0.14s ease, box-shadow 0.14s ease; cursor: pointer; }
+    .pnl-dist-grid { display: grid; grid-template-columns: repeat(var(--n, 42), minmax(0, 14px)); justify-content: space-between; align-items: center; column-gap: 3px; width: 100%; min-width: 0; margin-top: 6px; box-sizing: border-box; overflow: visible; contain: layout style; }
+    .pnl-dist-grid i { --glow: rgba(148, 163, 184, 0.35); width: 100%; min-width: 0; aspect-ratio: 1; border-radius: 2px; background: var(--line); will-change: transform, opacity; transition: transform 0.14s ease, box-shadow 0.14s ease; cursor: pointer; }
     .pnl-dist-grid.is-animating i { opacity: 0; animation: pnlBoxPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
     .pnl-dist-grid i:hover, .pnl-dist-grid i.is-hover { transform: scale(1.22); z-index: 3; box-shadow: 0 0 10px var(--glow), 0 0 3px var(--glow); }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
@@ -403,7 +403,7 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch">
-            <div class="lg:col-span-7 ui-card p-5 flex flex-col justify-between">
+            <div class="lg:col-span-7 min-w-0 ui-card p-5 flex flex-col justify-between">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div class="flex flex-wrap items-center gap-2">
                   <button id="bg-btn-balance" type="button" data-mode="balance" onclick="setBalanceGrowthMode('balance')"
@@ -415,7 +415,7 @@
                 </div>
                 <div class="flex gap-2 text-small text-muted"><span id="c1"></span><span>–</span><span id="c2"></span></div>
               </div>
-              <div class="flex-1 min-h-64 w-full"><canvas id="chart"></canvas></div>
+              <div class="relative flex-1 min-h-64 min-w-0 w-full"><canvas id="chart"></canvas></div>
               <div id="bg-pnl-dist" class="pnl-dist-grid" aria-label="Distribusi profit/loss"></div>
             </div>
 
@@ -1530,7 +1530,7 @@ function drawChart(line) {
           : { ...yAxis(), grace: '5%' }
       }
     },
-    plugins: [lineRevealPlugin, crosshair]
+    plugins: [lineRevealPlugin, crosshair, distSync]
   });
   animateLineChart(chart, 950);
 }
@@ -1588,32 +1588,26 @@ function renderBgPnlDist(activeRatio = null) {
   const rightOffset = area ? Math.max(0, Math.round(canvasW - area.right)) : 0;
   const axisW = area ? Math.max(20, Math.floor(area.right - area.left)) : (wrap.clientWidth || 300);
 
-  const isPortrait = window.matchMedia('(orientation: portrait), (max-width: 639px)').matches;
-  const ratioBucket = isPortrait ? 'portrait' : 'landscape';
-  const presetTotals = { portrait: 24, landscape: 42 };
-  const targetByRatio = presetTotals[ratioBucket] || 36;
-  const minGap = isPortrait ? 3 : 4;
-  const maxByWidth = Math.max(8, Math.floor((axisW + minGap) / (8 + minGap)));
-  const total = Math.max(1, Math.min(targetByRatio, maxByWidth));
-  const cell = total > 1 ? Math.max(6, Math.min(14, (axisW - (total - 1) * minGap) / total)) : Math.min(14, axisW);
-  const gap = total > 1 ? Math.max(minGap, (axisW - total * cell) / (total - 1)) : 0;
+  // Jumlah kotak ditentukan lebar sumbu; ukuran & jarak diatur CSS grid
+  const total = axisW < 420 ? 24 : 42;
 
   const activeIdx = (activeRatio != null && Number.isFinite(activeRatio))
     ? Math.min(total - 1, Math.max(0, Math.round(activeRatio * (total - 1))))
     : -1;
 
-  const layoutSig = `${ratioBucket}|${leftOffset}|${rightOffset}|${total}|${cell.toFixed(2)}|${gap.toFixed(2)}|${warna('primary')}|${warna('danger')}`;
+  // Posisi selalu disamakan dengan sumbu chart (murah, tanpa rebuild)
+  wrap.style.paddingLeft = leftOffset + 'px';
+  wrap.style.paddingRight = rightOffset + 'px';
+
+  const layoutSig = `${total}|${warna('primary')}|${warna('danger')}`;
   const { buckets, maxAbs } = getPnlDistBuckets(total);
 
-  // Fast path: jika hanya hover crosshair yang berubah, cukup toggle class tanpa rebuild DOM
+  // Rebuild DOM hanya jika jumlah kotak, warna, atau data berubah
   if (wrap.dataset.layoutSig === layoutSig && wrap.children.length === total) {
     setActivePnlDistIndex(wrap, total, activeIdx);
     return;
   }
-
-  wrap.style.paddingLeft = leftOffset + 'px';
-  wrap.style.paddingRight = rightOffset + 'px';
-  wrap.style.gap = gap.toFixed(2) + 'px';
+  wrap.style.setProperty('--n', total);
   wrap.dataset.layoutSig = layoutSig;
 
   const hexToRgb = hex => {
@@ -1626,13 +1620,10 @@ function renderBgPnlDist(activeRatio = null) {
   const dRgb = hexToRgb(warna('danger')) || [220, 38, 38];
 
   const frag = document.createDocumentFragment();
-  const sizePx = `${cell.toFixed(2)}px`;
   const stepDelay = Math.min(28, Math.max(8, Math.round(520 / Math.max(1, total))));
   for (let i = 0; i < total; i++) {
     const b = buckets[i];
     const el = document.createElement('i');
-    el.style.width = sizePx;
-    el.style.height = sizePx;
     el.style.setProperty('--d', `${Math.min(750, i * stepDelay)}ms`);
 
     if (!b || b.count === 0) {
@@ -1676,16 +1667,11 @@ function scheduleBgPnlDist(ratio = null) {
   _pnlDistRaf = requestAnimationFrame(() => renderBgPnlDist(ratio));
 }
 
-if (typeof ResizeObserver !== 'undefined') {
-  const distWrap = $('bg-pnl-dist');
-  const distHost = distWrap?.parentElement;
-  if (distHost) {
-    const ro = new ResizeObserver(() => {
-      if (halaman === 'overview') scheduleBgPnlDist(chart?.$lastDistRatio ?? null);
-    });
-    ro.observe(distHost);
-  }
-}
+// Dipanggil Chart.js setelah layout baru selesai dihitung (termasuk saat resize)
+const distSync = {
+  id: 'distSync',
+  afterLayout: c => scheduleBgPnlDist(c.$lastDistRatio ?? null)
+};
 
 function pairs(names) {
   const col = ['primary', 'ink', 'muted', 'primary-2', 'primary-hover', 'line'].map(warna);
