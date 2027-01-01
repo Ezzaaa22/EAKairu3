@@ -1588,17 +1588,21 @@ function renderBgPnlDist(activeRatio = null) {
   const rightOffset = area ? Math.max(0, Math.round(canvasW - area.right)) : 0;
   const axisW = area ? Math.max(20, Math.floor(area.right - area.left)) : (wrap.clientWidth || 300);
 
-  const baseCell = 12;
-  const minGap = 4;
-  const total = Math.max(1, Math.floor((axisW + minGap) / (baseCell + minGap)));
-  const cell = total > 1 ? Math.max(8, Math.min(14, (axisW - (total - 1) * minGap) / total)) : baseCell;
-  const gap = total > 1 ? Math.max(0, (axisW - total * cell) / (total - 1)) : 0;
+  const isPortrait = window.matchMedia('(orientation: portrait), (max-width: 639px)').matches;
+  const ratioBucket = isPortrait ? 'portrait' : 'landscape';
+  const presetTotals = { portrait: 24, landscape: 42 };
+  const targetByRatio = presetTotals[ratioBucket] || 36;
+  const minGap = isPortrait ? 3 : 4;
+  const maxByWidth = Math.max(8, Math.floor((axisW + minGap) / (8 + minGap)));
+  const total = Math.max(1, Math.min(targetByRatio, maxByWidth));
+  const cell = total > 1 ? Math.max(6, Math.min(14, (axisW - (total - 1) * minGap) / total)) : Math.min(14, axisW);
+  const gap = total > 1 ? Math.max(minGap, (axisW - total * cell) / (total - 1)) : 0;
 
   const activeIdx = (activeRatio != null && Number.isFinite(activeRatio))
     ? Math.min(total - 1, Math.max(0, Math.round(activeRatio * (total - 1))))
     : -1;
 
-  const layoutSig = `${leftOffset}|${rightOffset}|${total}|${cell.toFixed(2)}|${gap.toFixed(2)}|${warna('primary')}|${warna('danger')}`;
+  const layoutSig = `${ratioBucket}|${leftOffset}|${rightOffset}|${total}|${cell.toFixed(2)}|${gap.toFixed(2)}|${warna('primary')}|${warna('danger')}`;
   const { buckets, maxAbs } = getPnlDistBuckets(total);
 
   // Fast path: jika hanya hover crosshair yang berubah, cukup toggle class tanpa rebuild DOM
@@ -2252,8 +2256,12 @@ window.addEventListener('resize', () => {
 document.addEventListener('fullscreenchange', () => requestAnimationFrame(syncPageScrollLock));
 window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
 
-// gambar ulang label tanggal saat HP diputar
+// gambar ulang label tanggal & kotak distribusi saat HP diputar
 window.matchMedia('(orientation: portrait)').addEventListener('change', () => {
+  if (halaman === 'overview' && rows.length) {
+    if ($('bg-pnl-dist')) $('bg-pnl-dist').dataset.layoutSig = '';
+    scheduleBgPnlDist(chart?.$lastDistRatio ?? null);
+  }
   if (!Object.keys(btData).length) return;
   Object.keys(btData).forEach(gambar);
   renderGab();
