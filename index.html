@@ -246,6 +246,25 @@
       .bg-tab-btn[data-mode="drawdown"]:hover:not(.is-active) { border-color: var(--danger) !important; color: var(--ink) !important; }
     }
   </style>
+<style id="jarak-global">
+  /* ===== JARAK: cukup ubah --card-gap ===== */
+  :root { --card-gap: 1.25rem; --space-sm: calc(var(--card-gap) * 0.6); }
+
+  .card-stack { display: flex; flex-direction: column; gap: var(--card-gap); }
+  .card-stack > * { min-width: 0; }
+  .card-stack > * + * { margin-top: 0; }
+  .card-stack.hidden, .card-stack[hidden], #msg:empty { display: none; }
+  .card-grid { gap: var(--card-gap); }
+
+  .flex.min-h-dvh > div > div.card-stack { padding: var(--card-gap) var(--card-gap) 0; }
+  header.ui-card { padding-left: var(--card-gap); padding-right: var(--card-gap); }
+  @media (min-width: 768px) { .flex.min-h-dvh > div.flex-1 { padding-bottom: var(--card-gap); } }
+
+  .card-stack .ui-card:not(#gab-settings-popover) { padding: var(--card-gap); }
+  .card-stack .ui-card .grid:not(.card-grid):not(.grid-cols-7) { gap: var(--space-sm); }
+  .card-stack .ui-card .mb-3, .card-stack .ui-card .mb-4 { margin-bottom: var(--space-sm); }
+  #page-overview .ui-card.justify-between { justify-content: flex-start; }
+</style>
 </head>
 <body class="min-h-dvh bg-bg text-ink">
   <svg class="hidden"><symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></symbol></svg>
