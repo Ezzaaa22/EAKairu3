@@ -442,6 +442,24 @@
             <p class="text-heading font-bold tracking-tight" style="color:var(--ghost)">Coming Soon</p>
           </div>
           <div id="files" hidden class="card-stack">
+            <div class="ui-card p-5">
+              <h3 class="text-title font-bold">Upload Backtest</h3>
+              <p class="m mt-0.5">Pilih laporan .xlsx. File dikonversi di browser lalu langsung disimpan ke Lab.</p>
+              <div class="flex flex-wrap items-end gap-2 mt-3">
+                <label class="text-small text-muted">Perhitungan risiko
+                  <select id="up-mode" class="ui-subtle rounded-xl px-3 py-2 block mt-1 text-body text-ink">
+                    <option value="tetap">Dari modal awal (tetap)</option>
+                    <option value="saldo">Dari saldo (compound)</option>
+                  </select>
+                </label>
+                <label class="text-small text-muted">Deposit cadangan
+                  <input id="up-dep" type="number" step="any" placeholder="contoh: 10000" class="ui-subtle rounded-xl px-3 py-2 block mt-1 w-36 text-body text-ink">
+                </label>
+                <button type="button" id="up-btn" class="btn-primary px-3.5 py-2">Pilih File Excel</button>
+                <input id="up-file" type="file" accept=".xlsx" multiple class="hidden">
+              </div>
+              <div id="up-out" class="text-body mt-3 space-y-1" aria-live="polite"></div>
+            </div>
             <div class="ui-card p-5 md:p-6 relative">
               <div class="flex items-start justify-between gap-3 pb-4 border-b" style="border-color:var(--line)">
                 <div class="min-w-0">
@@ -2280,6 +2298,144 @@ const run = (f, ms) => { const go = () => f().catch(err => { console.error(f.nam
 run(history, 60000);
 initAccountRealtime();
 run(live, 5000);
+</script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+// ===== Upload backtest: Excel -> JSON -> Supabase Storage (bucket "lab") =====
+(() => {
+const num = v => +String(v ?? '').replace(/[\s,]/g, '') || 0;
+
+function ringkas(rows, name, fallbackDep) {
+  const h = rows.findIndex(r => {
+    const norm = r.map(x => String(x).trim().toLowerCase());
+    return ['open time', 'symbol', 'type', 'profit'].every(k => norm.includes(k));
+  });
+  if (h < 0) throw new Error('Header (Open Time, Symbol, Type, Profit) tidak ditemukan');
+  const normH = rows[h].map(x => String(x).trim().toLowerCase());
+  const c = k => normH.indexOf(k);
+
+  // Cari kolom Deposit Awal di baris header
+  const depCol = normH.findIndex(k => k === 'deposit awal' || k === 'deposit' || k === 'balance');
+  let dep = 0;
+  if (depCol >= 0 && rows[h + 1]) {
+    dep = num(rows[h + 1][depCol]);
+  }
+  if (!dep && fallbackDep > 0) dep = fallbackDep;
+
+  let bal = dep, peak = dep, dd = 0, gp = 0, gl = 0, w = 0, n = 0, cw = 0, cl = 0, mw = 0, ml = 0, start, end;
+  const curve = [], trx = [], sym = new Set();
+
+  // Urutkan menurut waktu, supaya kurva, drawdown, dan menang/kalah beruntun benar
+  const timeOf = r => String(r[c('open time')] || '').trim();
+  const data = rows.slice(h + 1);
+  const trades = data.filter(r => /^\d{4}\./.test(timeOf(r)));
+  const acak = trades.some((r, i) => i && timeOf(r) < timeOf(trades[i - 1]));
+  trades.sort((a, b) => timeOf(a).localeCompare(timeOf(b)));
+
+  // Periode drawdown dihitung dari semua transaksi, bukan dari kurva yang diringkas
+  const hari = t => Date.parse(t.replaceAll('.', '-') + 'T00:00:00Z') / 864e5;
+  let peakDay, ddDays = 0;
+
+  for (const r of trades) {
+    const time = String(r[c('open time')] || '').trim();
+    if (!/^\d{4}\./.test(time)) continue;
+    const type = String(r[c('type')] || '').trim().toLowerCase();
+    if (type !== 'buy' && type !== 'sell') continue;
+
+    const v = num(r[c('profit')]);
+    start ??= time.slice(0, 10);
+    end = time.slice(0, 10);
+    const s = String(r[c('symbol')] || '').trim();
+    if (s) sym.add(s);
+
+    peakDay ??= hari(end);
+    bal += v;
+    ddDays = Math.max(ddDays, hari(end) - peakDay);
+    if (bal >= peak) peakDay = hari(end);
+    n++;
+    if (v > 0) {
+      gp += v; w++; cw++; cl = 0; mw = Math.max(mw, cw);
+    } else {
+      gl -= v; cl++; cw = 0; ml = Math.max(ml, cl);
+    }
+    peak = Math.max(peak, bal);
+    if (peak > 0) dd = Math.max(dd, (peak - bal) / peak * 100);
+    curve.push([end, +bal.toFixed(2)]);
+    trx.push([time, v]); // data per transaksi untuk gabungan
+  }
+
+  if (!n) throw new Error('Tidak ada transaksi tertutup (Buy/Sell)');
+  const net = bal - dep;
+  const step = Math.ceil(curve.length / 300);
+
+  return {
+    nama: name,
+    pasangan: [...sym].join(', '),
+    mulai: start,
+    akhir: end,
+    deposit: +dep.toFixed(2),
+    laba: +net.toFixed(2),
+    imbal: dep > 0 ? +(net / dep * 100).toFixed(2) : 0,
+    pf: gl ? +(gp / gl).toFixed(2) : null,
+    dd: +dd.toFixed(2),
+    menang: +(w / n * 100).toFixed(2),
+    transaksi: n,
+    rataMenang: w ? +(gp / w).toFixed(2) : 0,
+    rataKalah: n - w ? +(gl / (n - w)).toFixed(2) : 0,
+    menangBeruntun: mw,
+    kalahBeruntun: ml,
+    periodeDdHari: ddDays,
+    acak,
+    kurva: curve.filter((_, i) => i % step === 0 || i === curve.length - 1),
+    trx
+  };
+}
+
+  const input = $('up-file'), btn = $('up-btn'), out = $('up-out');
+  btn.onclick = () => input.click();
+
+  input.onchange = async () => {
+    out.innerHTML = '';
+    btn.disabled = true;
+    let berhasil = 0;
+    for (const file of input.files) {
+      const p = document.createElement('p');
+      out.append(p);
+      p.textContent = `${file.name}: memproses…`;
+      try {
+        const wb = XLSX.read(await file.arrayBuffer());
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        const name = file.name.replace(/\.xlsx$/i, '');
+        const res = ringkas(rows, name, num($('up-dep').value));
+        if (!res.deposit) throw new Error('Deposit Awal kosong, isi "Deposit cadangan" lalu pilih ulang');
+        res.mode = $('up-mode').value;
+
+        // Storage menolak sebagian karakter, jadi nama file dibersihkan
+        const key = name.replace(/[^A-Za-z0-9 ._()-]/g, '_') + '.json';
+        if (btData[key] && !confirm(`${key} sudah ada. Timpa?`)) { p.textContent = `${file.name}: dilewati`; continue; }
+
+        // fetch langsung, supaya penolakan izin tidak membuat kamu ter-logout
+        const r = await fetch(`${CFG.url}/storage/v1/object/lab/${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { apikey: CFG.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'x-upsert': 'true' },
+          body: JSON.stringify(res)
+        });
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          throw new Error('Upload ditolak: ' + (err.message || r.status));
+        }
+        berhasil++;
+        p.textContent = `✅ ${key} tersimpan (Laba ${res.laba}, Imbal ${res.imbal}%, DD ${res.dd}%)`
+          + (res.acak ? ' ⚠️ Urutan tanggal acak, sudah diurutkan. Cek apakah ada dua backtest tergabung.' : '');
+      } catch (e) {
+        p.textContent = `❌ ${file.name}: ${e.message}`;
+      }
+    }
+    input.value = '';
+    btn.disabled = false;
+    if (berhasil) await files(); // muat ulang daftar backtest
+  };
+})();
 </script>
 </body>
 </html>
