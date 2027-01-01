@@ -2151,15 +2151,16 @@ function persen(d) {
   const saldo = d.mode === 'saldo';
   return d.trx.map(row => {
     const [t, pRaw, lot = 0, sym = '', pipsRaw = 0] = row;
+    const lotNum = Math.max(0, num(lot));
     const p = num(pRaw) * riskScale;
     const pipVal = pipUsdPerLot(sym);
     const pips = num(pipsRaw) !== 0
       ? num(pipsRaw)
-      : (num(lot) > 0 ? p / (num(lot) * pipVal) : 0);
+      : (lotNum > 0 ? p / (lotNum * pipVal) : 0);
     const dasar = saldo ? Math.max(bal, 1e-9) : dep;
     const r = dasar > 0 ? p / dasar : 0;
     bal = Math.max(0, bal + p);
-    return [t, r, saldo, pips, pipVal, p, dep, riskPct];
+    return [t, r, saldo, pips, pipVal, p, dep, riskPct, lotNum];
   });
 }
 
@@ -2167,15 +2168,22 @@ function hitung(list, modal) {
   const urut = list.flatMap(persen).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const hari = t => Date.parse(String(t).slice(0, 10).replaceAll('.', '-') + 'T00:00:00Z') / 864e5;
   let bal = modal, peak = modal, dd = 0, peakDay = hari(urut[0][0]), ddDays = 0, cw = 0, cl = 0, mw = 0, ml = 0, w = 0, gp = 0, gl = 0;
-  const trx = urut.map(([t, r, saldo, pips, pipVal, pRaw, depRaw, riskPct]) => {
+  const trx = urut.map(([t, r, saldo, pips, pipVal, pRaw, depRaw, riskPct, lotNum]) => {
     let p;
     if (saldo) {
-      // Compound murni berbasis return relatif terhadap saldo berjalan (bal)
+      // Compound berbasis pips + lot terukur terhadap saldo berjalan (referensi modal)
       const curBal = Math.max(bal, 0);
-      if (num(riskPct) > 0 && curBal > 0) {
+      const baseDep = num(depRaw) > 0 ? num(depRaw) : Math.max(modal, 1);
+      const lotScale = curBal / Math.max(modal, 1);
+      if (Math.abs(num(pips)) > 0 && (lotNum > 0 || num(riskPct) > 0)) {
+        const effLot = lotNum > 0
+          ? Math.max(0.01, lotNum * lotScale)
+          : Math.max(0.01, (curBal * (num(riskPct) / 100)) / Math.max(Math.abs(num(pips)) * pipVal, 1e-6));
+        p = num(pips) * effLot * pipVal;
+      } else if (num(riskPct) > 0 && curBal > 0) {
         p = curBal * r;
       } else {
-        p = r * curBal;
+        p = r * curBal * (baseDep > 0 ? 1 : 1);
       }
     } else if (num(riskPct) > 0 && modal > 0) {
       // Fixed Risk berdasarkan Start Balance (modal): skala risiko tetap dari modal awal
