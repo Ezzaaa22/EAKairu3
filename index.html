@@ -2534,18 +2534,16 @@ function ringkas(rows, name, fallbackDep) {
       }
       const wb = XLSX.utils.book_new();
       const templateRows = [
-        ['Deposit Awal', 'Open Time', 'Symbol', 'Type', 'Lot', 'Profit'],
-        [10000, '2025.01.05 08:00:00', 'XAUUSD', 'buy', 0.2, 145.5],
-        ['', '2025.01.06 14:30:00', 'USDJPY', 'sell', 0.5, -62.25],
-        ['', '2025.01.08 10:15:00', 'XAUUSD', 'sell', 0.3, 210.0]
+        ['Open Time', 'Symbol', 'Type', 'Lot', 'Profit'],
+        ['2025.01.05 08:00:00', 'XAUUSD', 'buy', 0.2, 145.5],
+        ['2025.01.08 10:15:00', 'XAUUSD', 'buy', 0.3, 210.0]
       ];
       const wsData = XLSX.utils.aoa_to_sheet(templateRows);
-      wsData['!cols'] = [{ wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 14 }];
+      wsData['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 14 }];
       XLSX.utils.book_append_sheet(wb, wsData, 'Backtest');
 
       const guideRows = [
         ['Kolom', 'Wajib', 'Format / Contoh', 'Keterangan'],
-        ['Deposit Awal', 'Ya*', '10000', 'Isi di baris data pertama (atau isi Deposit cadangan saat upload).'],
         ['Open Time', 'Ya', '2025.01.05 08:00:00', 'Format YYYY.MM.DD HH:MM:SS agar terbaca parser.'],
         ['Symbol', 'Ya', 'XAUUSD', 'Nama pair/instrumen (dipakai untuk hitung nilai pip).'],
         ['Type', 'Ya', 'buy / sell', 'Hanya transaksi buy atau sell yang diproses.'],
@@ -2553,7 +2551,7 @@ function ringkas(rows, name, fallbackDep) {
         ['Profit', 'Ya', '145.5 / -62.25', 'Profit/loss bersih per transaksi (angka tanpa simbol mata uang).']
       ];
       const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
-      wsGuide['!cols'] = [{ wch: 16 }, { wch: 10 }, { wch: 24 }, { wch: 58 }];
+      wsGuide['!cols'] = [{ wch: 16 }, { wch: 10 }, { wch: 24 }, { wch: 56 }];
       XLSX.utils.book_append_sheet(wb, wsGuide, 'Panduan');
 
       XLSX.writeFile(wb, 'template-backtest-supabase.xlsx');
