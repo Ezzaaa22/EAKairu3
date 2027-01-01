@@ -1771,7 +1771,7 @@ function daftarStat(d, ddDays) {
     ['Net Profit', +d.laba < 0 ? span(d.laba) : money(+d.laba)],
     ['Return', fmtAngka(d.imbal, '%')],
     ['Max Drawdown', `<span class="text-danger">${fmtAngka(d.dd, '%')}</span>`],
-    ['Drawdown Duration', `${ddDays} hari`],
+    ['Max Drawdown Period', `${ddDays} hari`],
     ['Profit Factor', fmtAngka(d.pf)],
     ['Win Rate', fmtAngka(d.menang, '%')],
     ['Total Trades', +d.transaksi],
