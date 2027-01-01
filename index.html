@@ -132,7 +132,7 @@
     .m { color: var(--muted); font-size: var(--fs-body); }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
-    .pnl-dist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10px, 1fr)); gap: 3px; width: 100%; margin-top: 8px; }
+    .pnl-dist-grid { display: grid; grid-auto-flow: column; gap: 3px; width: 100%; margin-top: 4px; box-sizing: border-box; }
     .pnl-dist-grid i { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 2px; background: var(--line); transition: transform 0.12s ease; }
     .pnl-dist-grid i:hover { transform: scale(1.35); z-index: 2; }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
@@ -1401,7 +1401,7 @@ function setBalanceGrowthMode(mode) {
   if (mode !== 'balance' && mode !== 'drawdown') return;
   bgMode = mode;
   syncBgModeButtons();
-  if (lastBgLine.length) drawChart(lastBgLine);
+  if (lastBgLine.length) { drawChart(lastBgLine); renderBgPnlDist(); }
 }
 
 function drawChart(line) {
@@ -1515,15 +1515,20 @@ function renderBgPnlDist() {
   const wrap = $('bg-pnl-dist');
   if (!wrap) return;
 
-  const isPortrait = window.matchMedia('(orientation: portrait)').matches;
-  const w = wrap.clientWidth || 300;
-  const cell = isPortrait ? 12 : 11;
-  const gap = 3;
-  const cols = Math.max(10, Math.floor((w + gap) / (cell + gap)));
-  const rowsCount = isPortrait ? 4 : 2;
-  const total = Math.min(100, cols * rowsCount);
+  const area = chart?.chartArea;
+  const canvasW = chart?.width || wrap.parentElement?.clientWidth || 300;
+  const leftOffset = area ? Math.max(0, Math.round(area.left)) : 0;
+  const rightOffset = area ? Math.max(0, Math.round(canvasW - area.right)) : 0;
+  const axisW = area ? Math.max(40, Math.floor(area.right - area.left)) : (wrap.clientWidth || 300);
 
-  wrap.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  wrap.style.paddingLeft = leftOffset + 'px';
+  wrap.style.paddingRight = rightOffset + 'px';
+
+  const gap = 3;
+  const cell = 11;
+  const total = Math.max(10, Math.floor((axisW + gap) / (cell + gap)));
+
+  wrap.style.gridTemplateColumns = `repeat(${total}, minmax(0, 1fr))`;
 
   const recent = trades.slice(-total);
   const maxAbs = Math.max(1, ...recent.map(t => Math.abs(pnl(t))));
@@ -2122,8 +2127,10 @@ function syncPageScrollLock() {
   document.body.style.overflowY = '';
 }
 window.addEventListener('resize', () => {
-  requestAnimationFrame(syncPageScrollLock);
-  if (halaman === 'overview') renderBgPnlDist();
+  requestAnimationFrame(() => {
+    syncPageScrollLock();
+    if (halaman === 'overview') renderBgPnlDist();
+  });
 });
 document.addEventListener('fullscreenchange', () => requestAnimationFrame(syncPageScrollLock));
 window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(syncPageScrollLock));
