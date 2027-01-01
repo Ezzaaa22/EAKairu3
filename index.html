@@ -456,6 +456,7 @@
                   <input id="up-dep" type="number" step="any" placeholder="contoh: 10000" class="ui-subtle rounded-xl px-3 py-2 block mt-1 w-36 text-body text-ink">
                 </label>
                 <button type="button" id="up-btn" class="btn-primary px-3.5 py-2">Pilih File Excel</button>
+                <button type="button" id="up-tpl-btn" class="ui-subtle btn-ghost px-3.5 py-2">Unduh template Excel</button>
                 <input id="up-file" type="file" accept=".xlsx" multiple class="hidden">
               </div>
               <div id="up-out" class="text-body mt-3 space-y-1 empty:hidden" aria-live="polite"></div>
@@ -2419,6 +2420,41 @@ function ringkas(rows, name, fallbackDep) {
     trx
   };
 }
+
+  const tplBtn = $('up-tpl-btn');
+  if (tplBtn) {
+    tplBtn.onclick = () => {
+      if (!window.XLSX) {
+        out.innerHTML = '<p class="text-danger">Library Excel (XLSX) belum termuat.</p>';
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      const templateRows = [
+        ['Deposit Awal', 'Open Time', 'Symbol', 'Type', 'Profit'],
+        [10000, '2025.01.05 08:00:00', 'XAUUSD', 'buy', 145.5],
+        ['', '2025.01.06 14:30:00', 'USDJPY', 'sell', -62.25],
+        ['', '2025.01.08 10:15:00', 'XAUUSD', 'sell', 210.0]
+      ];
+      const wsData = XLSX.utils.aoa_to_sheet(templateRows);
+      wsData['!cols'] = [{ wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 10 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, wsData, 'Backtest');
+
+      const guideRows = [
+        ['Kolom', 'Wajib', 'Format / Contoh', 'Keterangan'],
+        ['Deposit Awal', 'Ya*', '10000', 'Isi di baris data pertama (atau isi Deposit cadangan saat upload).'],
+        ['Open Time', 'Ya', '2025.01.05 08:00:00', 'Format YYYY.MM.DD HH:MM:SS agar terbaca parser.'],
+        ['Symbol', 'Ya', 'XAUUSD', 'Nama pair/instrumen.'],
+        ['Type', 'Ya', 'buy / sell', 'Hanya transaksi buy atau sell yang diproses.'],
+        ['Profit', 'Ya', '145.5 / -62.25', 'Profit/loss bersih per transaksi (angka tanpa simbol mata uang).']
+      ];
+      const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
+      wsGuide['!cols'] = [{ wch: 16 }, { wch: 10 }, { wch: 24 }, { wch: 58 }];
+      XLSX.utils.book_append_sheet(wb, wsGuide, 'Panduan');
+
+      XLSX.writeFile(wb, 'template-backtest-supabase.xlsx');
+      showToast('Template Excel diunduh');
+    };
+  }
 
   const input = $('up-file'), btn = $('up-btn'), out = $('up-out');
   btn.onclick = () => input.click();
