@@ -132,8 +132,8 @@
     .m { color: var(--muted); font-size: var(--fs-body); }
     .dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
     .dots i { aspect-ratio: 1; border-radius: 3px; background: var(--line); }
-    .pnl-dist-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 12px; justify-content: space-between; align-items: center; width: 100%; margin-top: 4px; box-sizing: border-box; overflow: hidden; }
-    .pnl-dist-grid i { display: block; width: 12px; height: 12px; border-radius: 2px; background: var(--line); transition: transform 0.12s ease; }
+    .pnl-dist-grid { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; width: 100%; margin-top: 4px; box-sizing: border-box; overflow: hidden; }
+    .pnl-dist-grid i { flex: 0 0 12px; width: 12px; height: 12px; border-radius: 2px; background: var(--line); transition: transform 0.12s ease; }
     .pnl-dist-grid i:hover { transform: scale(1.35); z-index: 2; }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
     #hist td, #hist th { padding: 8px; text-align: center; border-bottom: 1px solid var(--line); }
@@ -829,7 +829,13 @@ const crosshair = {
   id: 'v',
   afterDraw: c => {
     const e = c.tooltip?.getActiveElements()[0];
-    if (!e) return;
+    if (!e) {
+      if (c.canvas?.id === 'chart' && c.$lastDistRatio != null) {
+        c.$lastDistRatio = null;
+        renderBgPnlDist(null);
+      }
+      return;
+    }
     const x = c.ctx, a = c.chartArea;
     const lineCol = c.data?.datasets?.[e.datasetIndex]?.borderColor || warna('primary');
     x.save();
@@ -840,6 +846,14 @@ const crosshair = {
     x.lineTo(e.element.x, a.bottom);
     x.stroke();
     x.restore();
+
+    if (c.canvas?.id === 'chart' && a && a.right > a.left) {
+      const ratio = Math.min(1, Math.max(0, (e.element.x - a.left) / (a.right - a.left)));
+      if (Math.abs(ratio - (c.$lastDistRatio ?? -1)) > 0.01) {
+        c.$lastDistRatio = ratio;
+        renderBgPnlDist(ratio);
+      }
+    }
   }
 };
 
@@ -1514,7 +1528,7 @@ function drawChart(line) {
   animateLineChart(chart, 950);
 }
 
-function renderBgPnlDist() {
+function renderBgPnlDist(activeRatio = null) {
   const wrap = $('bg-pnl-dist');
   if (!wrap) return;
 
@@ -1528,11 +1542,27 @@ function renderBgPnlDist() {
   wrap.style.paddingRight = rightOffset + 'px';
 
   const cell = 12;
-  const minGap = 4;
-  const total = Math.max(1, Math.floor((axisW + minGap) / (cell + minGap)));
+  const gap = 4;
+  const total = Math.max(1, Math.floor((axisW + gap) / (cell + gap)));
 
-  const recent = trades.slice(-total);
-  const maxAbs = Math.max(1, ...recent.map(t => Math.abs(pnl(t))));
+  // Petakan trade ke bucket slot 0..total-1 berdasarkan urutan waktu (sejajar dengan sumbu X grafik)
+  const buckets = Array.from({ length: total }, () => ({ pnl: 0, count: 0, symbols: [] }));
+  if (trades.length) {
+    const startMs = parseDate(trades[0].closed_at)?.getTime() ?? 0;
+    const endMs = parseDate(trades[trades.length - 1].closed_at)?.getTime() ?? startMs;
+    const spanMs = endMs - startMs;
+
+    trades.forEach((t, idx) => {
+      const ms = parseDate(t.closed_at)?.getTime() ?? startMs;
+      const frac = spanMs > 0 ? (ms - startMs) / spanMs : (trades.length > 1 ? idx / (trades.length - 1) : 0);
+      const bIdx = Math.min(total - 1, Math.max(0, Math.round(frac * (total - 1))));
+      buckets[bIdx].pnl += pnl(t);
+      buckets[bIdx].count += 1;
+      if (t.symbol) buckets[bIdx].symbols.push(t.symbol);
+    });
+  }
+
+  const maxAbs = Math.max(1, ...buckets.map(b => Math.abs(b.pnl)));
 
   const hexToRgb = hex => {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -1543,25 +1573,31 @@ function renderBgPnlDist() {
   const pRgb = hexToRgb(warna('primary')) || [37, 99, 235];
   const dRgb = hexToRgb(warna('danger')) || [220, 38, 38];
 
+  const activeIdx = (activeRatio != null && Number.isFinite(activeRatio))
+    ? Math.min(total - 1, Math.max(0, Math.round(activeRatio * (total - 1))))
+    : -1;
+
   const items = [];
   for (let i = 0; i < total; i++) {
-    const t = recent[i];
-    if (!t) {
-      items.push(`<i title="Belum ada trade"></i>`);
+    const b = buckets[i];
+    const isActive = i === activeIdx ? ' style="outline:2px solid var(--ink);outline-offset:1px;transform:scale(1.2);z-index:2;"' : '';
+    if (!b || b.count === 0) {
+      items.push(`<i title="Tidak ada trade"${isActive}></i>`);
       continue;
     }
-    const v = pnl(t);
+    const v = b.pnl;
     const ratio = Math.min(1, Math.max(0.25, Math.abs(v) / maxAbs));
+    const symLabel = [...new Set(b.symbols)].join(', ') || 'Trade';
     if (v > 0) {
       const a1 = (0.35 + 0.65 * ratio).toFixed(2);
       const a2 = (0.18 + 0.42 * ratio).toFixed(2);
-      items.push(`<i style="background:linear-gradient(135deg, rgba(${pRgb[0]},${pRgb[1]},${pRgb[2]},${a1}), rgba(${pRgb[0]},${pRgb[1]},${pRgb[2]},${a2}))" title="${esc(t.symbol)}: ${money(v)}"></i>`);
+      items.push(`<i style="background:linear-gradient(135deg, rgba(${pRgb[0]},${pRgb[1]},${pRgb[2]},${a1}), rgba(${pRgb[0]},${pRgb[1]},${pRgb[2]},${a2}));${i === activeIdx ? 'outline:2px solid var(--ink);outline-offset:1px;transform:scale(1.2);z-index:2;' : ''}" title="${esc(symLabel)} (${b.count} trade): ${money(v)}"></i>`);
     } else if (v < 0) {
       const a1 = (0.35 + 0.65 * ratio).toFixed(2);
       const a2 = (0.18 + 0.42 * ratio).toFixed(2);
-      items.push(`<i style="background:linear-gradient(135deg, rgba(${dRgb[0]},${dRgb[1]},${dRgb[2]},${a1}), rgba(${dRgb[0]},${dRgb[1]},${dRgb[2]},${a2}))" title="${esc(t.symbol)}: ${money(v)}"></i>`);
+      items.push(`<i style="background:linear-gradient(135deg, rgba(${dRgb[0]},${dRgb[1]},${dRgb[2]},${a1}), rgba(${dRgb[0]},${dRgb[1]},${dRgb[2]},${a2}));${i === activeIdx ? 'outline:2px solid var(--ink);outline-offset:1px;transform:scale(1.2);z-index:2;' : ''}" title="${esc(symLabel)} (${b.count} trade): ${money(v)}"></i>`);
     } else {
-      items.push(`<i title="${esc(t.symbol)}: $0.00"></i>`);
+      items.push(`<i title="${esc(symLabel)}: $0.00"${isActive}></i>`);
     }
   }
   wrap.innerHTML = items.join('');
