@@ -137,8 +137,8 @@
       70% { opacity: 1; transform: translateY(-1px) scale(1.08); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .pnl-dist-grid { display: grid; grid-template-columns: repeat(var(--n, 42), minmax(0, 14px)); justify-content: space-between; align-items: center; column-gap: 3px; width: 100%; min-width: 0; margin-top: 6px; box-sizing: border-box; overflow: visible; contain: layout style; }
-    .pnl-dist-grid i { --glow: rgba(148, 163, 184, 0.35); width: 100%; min-width: 0; aspect-ratio: 1; border-radius: 2px; background: var(--line); will-change: transform, opacity; transition: transform 0.14s ease, box-shadow 0.14s ease; cursor: pointer; }
+    .pnl-dist-grid { --cell: 10px; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; width: 100%; min-width: 0; margin-top: 6px; box-sizing: border-box; overflow: visible; contain: layout style; }
+    .pnl-dist-grid i { --glow: rgba(148, 163, 184, 0.35); flex: 0 0 var(--cell); width: var(--cell); height: var(--cell); border-radius: 2px; background: var(--line); will-change: transform, opacity; transition: transform 0.14s ease, box-shadow 0.14s ease; cursor: pointer; }
     .pnl-dist-grid.is-animating i { opacity: 0; animation: pnlBoxPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
     .pnl-dist-grid i:hover, .pnl-dist-grid i.is-hover { transform: scale(1.22); z-index: 3; box-shadow: 0 0 10px var(--glow), 0 0 3px var(--glow); }
     #hist { width: 100%; white-space: nowrap; font-size: var(--fs-body); }
@@ -1588,8 +1588,10 @@ function renderBgPnlDist(activeRatio = null) {
   const rightOffset = area ? Math.max(0, Math.round(canvasW - area.right)) : 0;
   const axisW = area ? Math.max(20, Math.floor(area.right - area.left)) : (wrap.clientWidth || 300);
 
-  // Jumlah kotak ditentukan lebar sumbu; ukuran & jarak diatur CSS grid
-  const total = axisW < 420 ? 24 : 42;
+  // Ukuran kotak tetap (--cell di CSS); jumlahnya sebanyak yang muat di lebar sumbu
+  const cell = parseFloat(getComputedStyle(wrap).getPropertyValue('--cell')) || 10;
+  const minGap = 4;
+  const total = Math.max(1, Math.floor((axisW + minGap) / (cell + minGap)));
 
   const activeIdx = (activeRatio != null && Number.isFinite(activeRatio))
     ? Math.min(total - 1, Math.max(0, Math.round(activeRatio * (total - 1))))
@@ -1599,7 +1601,8 @@ function renderBgPnlDist(activeRatio = null) {
   wrap.style.paddingLeft = leftOffset + 'px';
   wrap.style.paddingRight = rightOffset + 'px';
 
-  const layoutSig = `${total}|${warna('primary')}|${warna('danger')}`;
+  const colorSig = `${warna('primary')}|${warna('danger')}`;
+  const layoutSig = `${total}|${colorSig}`;
   const { buckets, maxAbs } = getPnlDistBuckets(total);
 
   // Rebuild DOM hanya jika jumlah kotak, warna, atau data berubah
@@ -1607,7 +1610,8 @@ function renderBgPnlDist(activeRatio = null) {
     setActivePnlDistIndex(wrap, total, activeIdx);
     return;
   }
-  wrap.style.setProperty('--n', total);
+  // Animasi hanya saat data/tema berubah, bukan saat jumlah berubah karena resize
+  const animate = !wrap.dataset.layoutSig?.endsWith(colorSig);
   wrap.dataset.layoutSig = layoutSig;
 
   const hexToRgb = hex => {
@@ -1655,8 +1659,10 @@ function renderBgPnlDist(activeRatio = null) {
   }
   wrap.classList.remove('is-animating');
   wrap.replaceChildren(frag);
-  void wrap.offsetWidth;
-  wrap.classList.add('is-animating');
+  if (animate) {
+    void wrap.offsetWidth;
+    wrap.classList.add('is-animating');
+  }
   clearTimeout(wrap._animTimer);
   wrap._animTimer = setTimeout(() => wrap.classList.remove('is-animating'), Math.min(1150, total * stepDelay + 340));
   _pnlDistActiveEl = activeIdx >= 0 ? wrap.children[activeIdx] || null : null;
