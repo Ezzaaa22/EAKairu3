@@ -212,33 +212,6 @@
       background: var(--muted);
       opacity: 0.45;
     }
-    .trade-tri {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: none;
-      width: 14px;
-      height: 12px;
-      white-space: nowrap;
-    }
-    .trade-tri svg {
-      width: 10px;
-      height: 10px;
-      display: block;
-      flex: none;
-    }
-    .trade-tri.is-buy svg {
-      fill: var(--primary-soft);
-      stroke: var(--primary);
-      stroke-width: 2.4;
-      stroke-linejoin: round;
-    }
-    .trade-tri.is-sell svg {
-      fill: var(--danger-soft);
-      stroke: var(--danger);
-      stroke-width: 2.4;
-      stroke-linejoin: round;
-    }
     .pair-logo { --logo: 24px; position: relative; display: inline-block; flex: none; width: var(--logo); aspect-ratio: 1; }
     .koin { position: absolute; width: 68%; height: 68%; border-radius: 9999px; object-fit: cover; background: var(--surface); box-shadow: 0 0 0 1.5px var(--surface); }
     .koin:first-child { bottom: 0; left: 0; z-index: 1; }
@@ -271,6 +244,7 @@
 
   .card-stack .ui-card:not(#gab-settings-popover) { padding: var(--card-gap); }
   .card-stack .ui-card .grid:not(.card-grid):not(.grid-cols-7) { gap: var(--space-sm); }
+  .card-stack .ui-card #recent-trades .grid { gap: 6px; }
   .card-stack .ui-card .mb-3, .card-stack .ui-card .mb-4 { margin-bottom: var(--space-sm); }
   #page-overview .ui-card.justify-between { justify-content: flex-start; }
 </style>
@@ -401,11 +375,11 @@
               </div>
 
               <div class="ui-card p-4 sm:p-5 pb-3 sm:pb-4 flex flex-col gap-2 min-w-0">
-                <div class="flex items-center justify-between gap-1 pr-2">
+                <div class="flex items-center justify-between gap-1">
                   <h2 class="text-title font-bold truncate">Recent Trades</h2>
                   <button onclick="switchPage('performance')" class="text-small font-semibold text-primary hover:underline shrink-0 tabular-nums">Semua</button>
                 </div>
-                <div id="recent-trades" tabindex="0" class="scroll-hover flex-1 max-h-[216px] pr-2 text-body">
+                <div id="recent-trades" tabindex="0" class="scroll-hover flex-1 max-h-[216px] text-body">
                   <p class="m">Belum ada transaksi tercatat.</p>
                 </div>
               </div>
@@ -1208,10 +1182,10 @@ function barisTrade(t) {
   const v = pnl(t);
   const side = String(t.side || '').toLowerCase();
   const sell = side === 'sell' || (!side && v < 0);
-  const triSvg = sell
-    ? `<span class="trade-tri is-sell" title="Sell" aria-label="Sell"><svg viewBox="0 0 16 14" aria-hidden="true"><polygon points="8,12.5 1.8,2 14.2,2"/></svg></span>`
-    : `<span class="trade-tri is-buy" title="Buy" aria-label="Buy"><svg viewBox="0 0 16 14" aria-hidden="true"><polygon points="8,1.5 14.2,12 1.8,12"/></svg></span>`;
-  return `<div class="flex items-center justify-between gap-2 h-9 whitespace-nowrap"><div class="flex items-center gap-2 min-w-0 whitespace-nowrap"><span class="font-semibold truncate whitespace-nowrap">${namaPair(t.symbol, true)}</span>${triSvg}</div><span class="font-bold tabular-nums shrink-0 whitespace-nowrap ${cls(v)}">${moneyCompact(v)}</span></div>`;
+  // Buy: panah naik biru. Sell: panah turun warna teks (hitam / putih)
+  const panah = `<span class="flex justify-center ${sell ? 'text-ink' : 'text-primary'}" title="${sell ? 'Sell' : 'Buy'}" aria-label="${sell ? 'Sell' : 'Buy'}"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${sell ? 'M12 5v14M19 12l-7 7-7-7' : 'M12 19V5M5 12l7-7 7 7'}"/></svg></span>`;
+  // 3 kolom berlebar tetap agar panah selalu sejajar antar baris
+  return `<div class="grid grid-cols-[minmax(0,1.3fr)_16px_minmax(0,1fr)] items-center gap-x-1.5 h-9 whitespace-nowrap" style="--logo:20px"><span class="font-semibold truncate">${namaPair(t.symbol, true)}</span>${panah}<span class="font-bold tabular-nums text-right truncate ${cls(v)}">${moneyCompact(v)}</span></div>`;
 }
 
 function renderRecent() {
