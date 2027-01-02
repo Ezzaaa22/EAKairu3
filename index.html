@@ -1030,16 +1030,14 @@
                       </div>
 
                       <div class="space-y-2">
-                        <label
-                          class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"
-                        >
-                          <span class="truncate">Mode Modal Gabungan</span>
-                          <select id="gab-mode" class="bg-transparent font-bold text-current outline-none text-right cursor-pointer">
-                            <option value="cards" class="bg-surface text-ink">Kalkulasi per kartu</option>
-                            <option value="start" class="bg-surface text-ink">Pakai Start Balance</option>
-                            <option value="saldo" class="bg-surface text-ink">Compound</option>
-                          </select>
-                        </label>
+                        <div class="space-y-1.5">
+                          <p class="text-small font-semibold text-muted uppercase tracking-wider">Mode Modal Gabungan</p>
+                          <div id="gab-mode-boxes" class="grid grid-cols-3 gap-2">
+                            <button type="button" data-gab-mode="cards" onclick="setGabMode('cards')" class="gab-mode-box text-body font-medium rounded-xl px-2 py-2 border border-line ui-subtle text-muted transition cursor-pointer text-center">Per Kartu</button>
+                            <button type="button" data-gab-mode="start" onclick="setGabMode('start')" class="gab-mode-box text-body font-medium rounded-xl px-2 py-2 border border-line ui-subtle text-muted transition cursor-pointer text-center">Start Bal</button>
+                            <button type="button" data-gab-mode="saldo" onclick="setGabMode('saldo')" class="gab-mode-box text-body font-medium rounded-xl px-2 py-2 border border-line ui-subtle text-muted transition cursor-pointer text-center">Compound</button>
+                          </div>
+                        </div>
                         <label
                           id="gab-start-wrap"
                           class="hidden text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"
@@ -1051,6 +1049,20 @@
                             min="0"
                             step="any"
                             placeholder="otomatis"
+                            class="bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"
+                          />
+                        </label>
+                        <label
+                          class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"
+                        >
+                          <span class="truncate">Risk / trade (%)</span>
+                          <input
+                            type="number"
+                            id="gab-risk"
+                            min="0"
+                            max="100"
+                            step="0.1"
+                            placeholder="per kartu"
                             class="bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"
                           />
                         </label>
@@ -1828,13 +1840,27 @@
       let gabOpen = false,
         draftPilihan = new Set(),
         draftModalValue = '',
-        draftGabMode = 'cards';
+        gabModeVal = 'cards',
+        draftGabMode = 'cards',
+        gabRiskVal = '',
+        draftGabRiskVal = '';
+
+      function setGabMode(mode) {
+        draftGabMode = mode || 'cards';
+        syncGabModeField();
+      }
 
       function syncGabModeField() {
-        const mode = $('gab-mode')?.value || 'cards';
+        const mode = draftGabMode || gabModeVal || 'cards';
         $('gab-start-wrap')?.classList.toggle('hidden', mode !== 'start' && mode !== 'saldo');
+        document.querySelectorAll('#gab-mode-boxes .gab-mode-box').forEach(btn => {
+          const active = btn.dataset.gabMode === mode;
+          btn.className = active
+            ? 'gab-mode-box text-body font-semibold rounded-xl px-2 py-2 border border-primary bg-primary text-on-primary transition cursor-pointer text-center'
+            : 'gab-mode-box text-body font-medium rounded-xl px-2 py-2 border border-line ui-subtle text-muted transition cursor-pointer text-center';
+        });
       }
-      $('gab-mode')?.addEventListener('change', syncGabModeField);
+      $('gab-risk')?.addEventListener('input', e => { draftGabRiskVal = e.target.value; });
 
       let gabSwapOn = false, gabSwapVal = '', gabKomisiOn = false, gabKomisiVal = '';
       let draftGabSwapOn = false, draftGabSwapVal = '', draftGabKomisiOn = false, draftGabKomisiVal = '';
@@ -1871,7 +1897,9 @@
       function openGabSettings() {
         draftPilihan = new Set(pilihan);
         draftModalValue = $('sim-modal')?.value ?? '';
-        draftGabMode = $('gab-mode')?.value || 'cards';
+        draftGabMode = gabModeVal || 'cards';
+        draftGabRiskVal = gabRiskVal;
+        if ($('gab-risk')) $('gab-risk').value = draftGabRiskVal;
         draftGabSwapOn = gabSwapOn;
         draftGabSwapVal = gabSwapVal;
         draftGabKomisiOn = gabKomisiOn;
@@ -1887,7 +1915,8 @@
       function cancelGabSettings() {
         gabOpen = false;
         if ($('sim-modal')) $('sim-modal').value = draftModalValue;
-        if ($('gab-mode')) $('gab-mode').value = draftGabMode;
+        draftGabMode = gabModeVal;
+        if ($('gab-risk')) $('gab-risk').value = gabRiskVal;
         syncGabModeField();
         $('gab-settings-popover')?.classList.add('hidden');
         $('gab-settings-btn')?.setAttribute('aria-expanded', 'false');
@@ -1895,6 +1924,8 @@
 
       function applyGabSettings() {
         pilihan = new Set(draftPilihan);
+        gabModeVal = draftGabMode || 'cards';
+        gabRiskVal = $('gab-risk')?.value ?? draftGabRiskVal;
         gabSwapOn = draftGabSwapOn;
         gabSwapVal = $('gab-swap-val')?.value ?? draftGabSwapVal;
         gabKomisiOn = draftGabKomisiOn;
@@ -3302,7 +3333,9 @@
       function persen(d) {
         const risk = (Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : 1) / 100;
         const saldo = d.mode === 'saldo';
-        return d.trx.map(([t, , , , pips, R]) => [t, risk * R, saldo, pips]);
+        const komisi = d.komisiOn ? (Number(d.komisiVal) || 0) : 0;
+        const swap = d.swapOn ? (Number(d.swapVal) || 0) : 0;
+        return d.trx.map(([t, , , , pips, R]) => [t, risk * R, saldo, pips, komisi, swap]);
       }
 
       function hitung(list, modal) {
@@ -3320,9 +3353,10 @@
           w = 0,
           gp = 0,
           gl = 0;
-        const trx = urut.map(([t, r, saldo]) => {
+        const trx = urut.map(([t, r, saldo, , komisi = 0, swap = 0]) => {
           // Compound: return dikali saldo berjalan. Tetap: return dikali modal awal
-          const p = r * (saldo ? Math.max(bal, 0) : modal);
+          // Komisi mengurangi profit per trade; swap dijumlahkan sesuai tanda (+/-)
+          const p = r * (saldo ? Math.max(bal, 0) : modal) - Math.abs(komisi) + swap;
           bal += p;
           ddDays = Math.max(ddDays, hari(t) - peakDay);
           if (bal >= peak) {
@@ -3446,15 +3480,21 @@
           box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div><div class="lg:col-span-6">${heroStat(kosong, 0, 'Net Profit Gabungan')}</div></div>`;
           return;
         }
-        const gabMode = $('gab-mode')?.value || 'cards';
+        const gabMode = gabModeVal || 'cards';
+        const gabRiskN = Number(gabRiskVal);
+        const hasGabRisk = gabRiskVal !== '' && Number.isFinite(gabRiskN) && gabRiskN > 0 && gabRiskN <= 100;
         const cardDeposits = files.map(f => cardStartBalance(f) || +btData[f].deposit || 0);
         const sumCardDeposits = cardDeposits.reduce((a, b) => a + b, 0);
         const modalGab = (gabMode === 'start' || gabMode === 'saldo') ? modalSim() || sumCardDeposits : sumCardDeposits;
         const listWithCardDep = files.map((f, idx) => ({
           ...btData[f],
           deposit: cardDeposits[idx] || +btData[f].deposit || 0,
-          risikoPersen: cardRiskPct(f),
-          mode: gabMode === 'saldo' ? 'saldo' : cardMode(f)
+          risikoPersen: hasGabRisk ? gabRiskN : cardRiskPct(f),
+          mode: gabMode === 'saldo' ? 'saldo' : cardMode(f),
+          swapOn: gabSwapOn || Boolean(btSwapOn[f]),
+          swapVal: gabSwapOn ? gabSwapVal : (btSwapVal[f] ?? 0),
+          komisiOn: gabKomisiOn || Boolean(btKomisiOn[f]),
+          komisiVal: gabKomisiOn ? gabKomisiVal : (btKomisiVal[f] ?? 0)
         }));
         const g = hitung(listWithCardDep, modalGab);
         box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(g, g.ddDays, 'Net Profit Gabungan')}</div></div>`;
@@ -3551,7 +3591,7 @@
         const depCard = cardStartBalance(file) || +asli.deposit;
         const riskCard = cardRiskPct(file);
         const modeCard = cardMode(file);
-        const d = sim ? hitung([{ ...asli, deposit: depCard, risikoPersen: riskCard, mode: modeCard }], depCard) : asli;
+        const d = sim ? hitung([{ ...asli, deposit: depCard, risikoPersen: riskCard, mode: modeCard, swapOn: Boolean(btSwapOn[file]), swapVal: btSwapVal[file] ?? 0, komisiOn: Boolean(btKomisiOn[file]), komisiVal: btKomisiVal[file] ?? 0 }], depCard) : asli;
         const ddDays = sim ? d.ddDays : (asli.periodeDdHari ?? asli.ddHari ?? asli.maxDdDays ?? calcMaxDdDays(asli.kurva));
         btGraf[file]?.destroy();
         box.classList.add('relative');
@@ -3585,7 +3625,7 @@
 
         const panelOpen = Boolean(btSettingsOpen[file]);
         const draft = btDraft[file] || { mode: modeCard, start: btStartBalance[file] ?? '', risk: btRiskPct[file] ?? '', swapOn: Boolean(btSwapOn[file]), swapVal: btSwapVal[file] ?? '', komisiOn: Boolean(btKomisiOn[file]), komisiVal: btKomisiVal[file] ?? '' };
-        const settingsBtn = `<div class="relative shrink-0"><button type="button" class="bt-cfg ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer" title="Pengaturan kartu" aria-label="Pengaturan kartu" aria-expanded="${panelOpen ? 'true' : 'false'}"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button><div class="bt-settings-popover ${panelOpen ? '' : 'hidden'} absolute right-0 mt-2 w-[calc(100vw-3.5rem)] max-w-sm sm:w-96 z-30 ui-card p-4 shadow-xl space-y-4"><div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--line)"><p class="text-title font-bold">Pengaturan Strategi</p><span class="text-caption font-semibold text-muted truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</span></div><div class="space-y-2"><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Mode Risiko</span><select class="bt-mode-sel bg-transparent font-bold text-current outline-none text-right cursor-pointer"><option value="tetap" ${draft.mode === 'tetap' ? 'selected' : ''} class="bg-surface text-ink">Fixed Risk (Start Balance)</option><option value="saldo" ${draft.mode === 'saldo' ? 'selected' : ''} class="bg-surface text-ink">Compound</option></select></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(draft.start)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(draft.risk)}" placeholder="1" class="bt-risk-pct bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><div class="flex items-center gap-2"><button type="button" class="bt-swap-toggle flex-1 text-body rounded-xl px-3 py-2 border transition cursor-pointer text-left ${draft.swapOn ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Swap</button><label class="flex-1 text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="shrink-0">$</span><input type="number" step="any" value="${esc(draft.swapVal)}" placeholder="0" ${draft.swapOn ? '' : 'disabled'} class="bt-swap-val bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"></label></div><div class="flex items-center gap-2"><button type="button" class="bt-komisi-toggle flex-1 text-body rounded-xl px-3 py-2 border transition cursor-pointer text-left ${draft.komisiOn ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Komisi</button><label class="flex-1 text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="shrink-0">$</span><input type="number" min="0" step="any" value="${esc(draft.komisiVal)}" placeholder="0" ${draft.komisiOn ? '' : 'disabled'} class="bt-komisi-val bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"></label></div></div><div class="grid grid-cols-2 gap-2 pt-2 border-t" style="border-color:var(--line)"><button type="button" class="bt-cancel ui-subtle btn-ghost w-full px-2 py-2 text-center cursor-pointer">Batal</button><button type="button" class="bt-apply btn-primary w-full px-2 py-2 text-center cursor-pointer">Selesai</button></div></div></div>`;
+        const settingsBtn = `<div class="relative shrink-0"><button type="button" class="bt-cfg ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer" title="Pengaturan kartu" aria-label="Pengaturan kartu" aria-expanded="${panelOpen ? 'true' : 'false'}"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button><div class="bt-settings-popover ${panelOpen ? '' : 'hidden'} absolute right-0 mt-2 w-[calc(100vw-3.5rem)] max-w-sm sm:w-96 z-30 ui-card p-4 shadow-xl space-y-4"><div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--line)"><p class="text-title font-bold">Pengaturan Strategi</p><span class="text-caption font-semibold text-muted truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</span></div><div class="space-y-2"><div class="space-y-1.5"><p class="text-small font-semibold text-muted uppercase tracking-wider">Mode Risiko</p><div class="grid grid-cols-2 gap-2"><button type="button" data-bt-mode="tetap" class="bt-mode-box text-body rounded-xl px-2 py-2 border transition cursor-pointer text-center ${draft.mode !== 'saldo' ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Fixed Risk</button><button type="button" data-bt-mode="saldo" class="bt-mode-box text-body rounded-xl px-2 py-2 border transition cursor-pointer text-center ${draft.mode === 'saldo' ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Compound</button></div></div><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(draft.start)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(draft.risk)}" placeholder="1" class="bt-risk-pct bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><div class="flex items-center gap-2"><button type="button" class="bt-swap-toggle flex-1 text-body rounded-xl px-3 py-2 border transition cursor-pointer text-left ${draft.swapOn ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Swap</button><label class="flex-1 text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="shrink-0">$</span><input type="number" step="any" value="${esc(draft.swapVal)}" placeholder="0" ${draft.swapOn ? '' : 'disabled'} class="bt-swap-val bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"></label></div><div class="flex items-center gap-2"><button type="button" class="bt-komisi-toggle flex-1 text-body rounded-xl px-3 py-2 border transition cursor-pointer text-left ${draft.komisiOn ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Komisi</button><label class="flex-1 text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="shrink-0">$</span><input type="number" min="0" step="any" value="${esc(draft.komisiVal)}" placeholder="0" ${draft.komisiOn ? '' : 'disabled'} class="bt-komisi-val bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"></label></div></div><div class="grid grid-cols-2 gap-2 pt-2 border-t" style="border-color:var(--line)"><button type="button" class="bt-cancel ui-subtle btn-ghost w-full px-2 py-2 text-center cursor-pointer">Batal</button><button type="button" class="bt-apply btn-primary w-full px-2 py-2 text-center cursor-pointer">Selesai</button></div></div></div>`;
         const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center gap-2"><div class="flex flex-1 items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${
           cleanPair(asli.pasangan)
             ? cleanPair(asli.pasangan)
@@ -3604,11 +3644,14 @@
         const popEl = box.querySelector('.bt-settings-popover');
         popEl?.addEventListener('click', e => e.stopPropagation());
         box.querySelector('.bt-cfg')?.addEventListener('click', e => toggleBtSettings(file, e));
-        box.querySelector('.bt-mode-sel')?.addEventListener('change', e => {
-          btDraft[file] = {
-            ...(btDraft[file] || { mode: modeCard, start: btStartBalance[file] ?? '', risk: btRiskPct[file] ?? '' }),
-            mode: e.target.value
-          };
+        box.querySelectorAll('.bt-mode-box').forEach(btn => {
+          btn.addEventListener('click', () => {
+            btDraft[file] = {
+              ...(btDraft[file] || { mode: modeCard, start: btStartBalance[file] ?? '', risk: btRiskPct[file] ?? '', swapOn: Boolean(btSwapOn[file]), swapVal: btSwapVal[file] ?? '', komisiOn: Boolean(btKomisiOn[file]), komisiVal: btKomisiVal[file] ?? '' }),
+              mode: btn.dataset.btMode
+            };
+            gambar(file);
+          });
         });
         box.querySelector('.bt-start-bal')?.addEventListener('input', e => {
           btDraft[file] = {
