@@ -1814,8 +1814,8 @@
           syncModalScrollLock();
           return;
         }
-        $('settings-modal').classList.remove('hidden');
-        syncModalScrollLock();
+        sessionStorage.removeItem('t');
+        location.reload(); // kembali ke halaman masuk (email + sandi)
       }
       function closeLogoutModal() {
         $('logout-modal').classList.add('hidden');
@@ -1913,6 +1913,7 @@
       }
 
       function cancelGabSettings() {
+        if (!gabOpen) return;
         gabOpen = false;
         if ($('sim-modal')) $('sim-modal').value = draftModalValue;
         draftGabMode = gabModeVal;
@@ -2970,7 +2971,7 @@
         tbody.innerHTML = slice
           .map(r => {
             const p = pnl(r);
-            const side = String(r.side || '').toUpperCase() || (p < 0 ? 'SELL' : 'BUY');
+            const side = String(r.side || '').toUpperCase() || '–';
             return `<tr>
       <td>${esc(dt(r.closed_at))}</td>
       <td class="font-semibold">${namaPair(r.symbol, true)}</td>
@@ -3385,13 +3386,14 @@
 
       const sen = x => Math.round(x * 100) / 100;
 
-      function persen(d) {
+      function persen(d, id) {
         const risk = (Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : 1) / 100;
         const isi = v => v !== '' && v != null;
         return d.trx.map(([t, , , simbol, pips, R, exitTime, masuk, sl, keluar, arah, quoteUsd]) => ({
           t,
           exit: exitTime && exitTime > t ? exitTime : t,
-          simbol, pips, R, masuk, sl, keluar, arah, quoteUsd, risk,
+          simbol, pips, R, masuk, sl, keluar, arah, quoteUsd, risk, id,
+          sendiri: d.sendiri ? +d.deposit || 0 : 0,
           saldo: d.mode === 'saldo',
           komisi: d.komisiOn ? Math.abs(Number(d.komisiVal) || 0) : 0,
           swapOn: Boolean(d.swapOn),
@@ -3439,13 +3441,19 @@
           totalSwap = 0,
           lotMin = 0,
           tanpaHarga = 0;
-        const trx = [];
+        const trx = [],
+          daftarPips = [],
+          saldoSendiri = list.map(d => +d.deposit || 0);
         let antre = []; // posisi yang masih terbuka
-        const tutup = ({ exit: t, p: hasilTrade }) => {
-          if (bal <= 0) return; // akun sudah habis
-          const p = Math.max(hasilTrade, -bal); // rugi maksimal sebesar sisa saldo
+        const tutup = ({ exit: t, p: hasilTrade, id }) => {
+          const terpisah = list[id].sendiri;
+          const sisa = terpisah ? saldoSendiri[id] : bal;
+          if (sisa <= 0) return; // saldo sudah habis
+          const p = Math.max(hasilTrade, -sisa); // rugi maksimal sebesar sisa saldo
+          if (terpisah) saldoSendiri[id] = sen(sisa + p);
+          const sedangDd = bal < peak;
           bal = sen(bal + p);
-          ddDays = Math.max(ddDays, hari(t) - peakDay);
+          if (sedangDd || bal < peak) ddDays = Math.max(ddDays, hari(t) - peakDay);
           if (bal >= peak) {
             peak = bal;
             peakDay = hari(t);
@@ -3472,13 +3480,16 @@
         for (const x of urut) {
           tutupSampai(x.t);
           if (bal <= 0) break; // saldo habis: tidak ada entry baru
-          const h = isiTrade(x, x.saldo ? bal : modal);
+          const akun = x.sendiri ? saldoSendiri[x.id] : bal;
+          if (akun <= 0) continue;
+          const h = isiTrade(x, x.saldo ? akun : x.sendiri || modal);
+          if (x.pips != null) daftarPips.push(x.pips);
           totalLot += h.lot;
           totalKomisi += h.komisi;
           totalSwap += h.swap;
           lotMin += h.min;
           tanpaHarga += h.lama;
-          antre.push({ exit: x.exit, p: h.p });
+          antre.push({ exit: x.exit, p: h.p, id: x.id });
         }
         tutupSampai('9999');
         const n = trx.length,
@@ -3489,7 +3500,6 @@
           bulan[k] = (bulan[k] || 0) + p;
         }
         const hasil = Object.values(bulan);
-        const daftarPips = urut.map(x => x.pips).filter(x => x != null);
         const totalPips = daftarPips.length ? daftarPips.reduce((a, b) => a + b, 0) : null;
         const rataPips = daftarPips.length ? totalPips / daftarPips.length : null;
         return {
@@ -3612,6 +3622,7 @@
             }))
           : files.map((f, idx) => ({
               ...btData[f],
+              sendiri: true,
               deposit: cardDeposits[idx] || +btData[f].deposit || 0,
               risikoPersen: hasGabRisk ? gabRiskN : cardRiskPct(f),
               mode: cardMode(f),
