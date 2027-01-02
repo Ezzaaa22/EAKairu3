@@ -2637,7 +2637,7 @@ function ringkas(rows, name, fallbackDep) {
   btn.onclick = () => input.click();
 
   const fungsi = async body => {
-    const r = await fetch(CFG.url + '/functions/v1/lab-upload', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(CFG.url + '/functions/v1/smooth-function', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || j.message || r.status);
     return j;
