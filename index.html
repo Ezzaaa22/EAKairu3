@@ -3441,8 +3441,10 @@
           tanpaHarga = 0;
         const trx = [];
         let antre = []; // posisi yang masih terbuka
-        const tutup = ({ exit: t, p }) => {
-          bal += p;
+        const tutup = ({ exit: t, p: hasilTrade }) => {
+          if (bal <= 0) return; // akun sudah habis
+          const p = Math.max(hasilTrade, -bal); // rugi maksimal sebesar sisa saldo
+          bal = sen(bal + p);
           ddDays = Math.max(ddDays, hari(t) - peakDay);
           if (bal >= peak) {
             peak = bal;
@@ -3469,6 +3471,7 @@
         };
         for (const x of urut) {
           tutupSampai(x.t);
+          if (bal <= 0) break; // saldo habis: tidak ada entry baru
           const h = isiTrade(x, x.saldo ? bal : modal);
           totalLot += h.lot;
           totalKomisi += h.komisi;
