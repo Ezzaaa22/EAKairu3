@@ -1081,7 +1081,7 @@
                               type="number"
                               id="gab-swap-val"
                               step="any"
-                              placeholder="0"
+                              placeholder="/lot/malam"
                               disabled
                               class="bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"
                             />
@@ -1103,7 +1103,7 @@
                               id="gab-komisi-val"
                               min="0"
                               step="any"
-                              placeholder="0"
+                              placeholder="/lot"
                               disabled
                               class="bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"
                             />
@@ -3342,36 +3342,90 @@
 
       const modalSim = () => Math.max(0, +$('sim-modal').value || 0);
 
-      // Return tiap trade = risk% x R (default risk 1%). Compounding dilakukan di hitung()
-      function swapDays(openTime, exitTime) {
-        const parseDay = t => {
-          if (!t) return null;
-          const m = String(t).trim().match(/^(\d{4})[.\/\-](\d{1,2})[.\/\-](\d{1,2})/);
-          if (!m) return null;
-          return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5;
-        };
-        const d0 = parseDay(openTime);
-        const d1 = parseDay(exitTime);
-        if (d0 == null || d1 == null) return 1;
-        return Math.max(0, Math.round(d1 - d0));
+      // ===== SPESIFIKASI: samakan dengan MT5 (klik kanan simbol > Specification) =====
+      const LOT = { min: 0.01, step: 0.01, max: 100 };
+      const KONTRAK = { XAUUSD: 100, XAGUSD: 5000, BTCUSD: 1, ETHUSD: 1, US30: 1, US500: 1, US100: 1, NAS100: 1, USTEC: 1, GER40: 1, UK100: 1, JP225: 1, USOIL: 1000, UKOIL: 1000 };
+      // Swap $ per 1 lot per malam [buy, sell]. Dipakai jika kolom Swap aktif tapi dikosongkan.
+      // Contoh: { XAUUSD: [-40, 20] }
+      const SWAP_PAIR = {};
+      const MATA = 'USD|EUR|GBP|JPY|CHF|CAD|AUD|NZD|SGD|HKD|CNH|SEK|NOK|ZAR|MXN|TRY|PLN';
+
+      // hari3 = hari swap 3x (3 Rabu, 4 Kamis, 5 Jumat, 0 = swap tiap hari)
+      function spekPair(simbol) {
+        const s = String(simbol || '').toUpperCase().replace(/^GOLD/, 'XAUUSD').replace(/^SILVER/, 'XAGUSD');
+        const fx = s.match(new RegExp(`^(${MATA})(${MATA})`));
+        if (fx) return { kode: fx[0], kontrak: 100000, base: fx[1], quote: fx[2], hari3: /^USD(CAD|TRY)$/.test(fx[0]) ? 4 : 3 };
+        const kode = Object.keys(KONTRAK).find(k => s.startsWith(k));
+        if (!kode) return null;
+        const quote = { GER40: 'EUR', UK100: 'GBP', JP225: 'JPY' }[kode] || 'USD';
+        const hari3 = /^(BTC|ETH)/.test(kode) ? 0 : /^(XAU|XAG)/.test(kode) ? 3 : 5;
+        return { kode, kontrak: KONTRAK[kode], quote, hari3 };
       }
+
+      // Nilai 1 unit mata uang quote dalam USD (akun USD)
+      const kursUsd = (sp, harga, manual) => (manual > 0 ? manual : sp.quote === 'USD' ? 1 : sp.base === 'USD' ? 1 / harga : null);
+
+      // Dibulatkan ke bawah per step, dijepit ke min/max
+      function lotMt5(raw) {
+        const lot = Math.floor(raw / LOT.step + 1e-7) * LOT.step;
+        return +Math.min(LOT.max, Math.max(LOT.min, lot)).toFixed(2);
+      }
+
+      // Jumlah malam swap, waktu dianggap jam server broker
+      function malamSwap(buka, tutup, hari3) {
+        const hari = t => Math.floor(Date.parse(String(t).slice(0, 10).replaceAll('.', '-') + 'T00:00:00Z') / 864e5);
+        let n = 0;
+        for (let d = hari(buka); d < hari(tutup); d++) {
+          const dow = new Date(d * 864e5).getUTCDay();
+          if (!hari3) n++;
+          else if (dow >= 1 && dow <= 5) n += dow === hari3 ? 3 : 1;
+        }
+        return n;
+      }
+
+      const sen = x => Math.round(x * 100) / 100;
 
       function persen(d) {
         const risk = (Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : 1) / 100;
-        const saldo = d.mode === 'saldo';
-        const baseDep = Number(d.deposit) > 0 ? Number(d.deposit) : 10000;
-        const komisi = d.komisiOn ? (Number(d.komisiVal) || 0) : 0;
-        const swap = d.swapOn ? (Number(d.swapVal) || 0) : 0;
-        return d.trx.map(([t, , , , pips, R, exitTime]) => [t, risk * R, saldo, pips, komisi, swap, exitTime || t, baseDep, risk]);
+        const isi = v => v !== '' && v != null;
+        return d.trx.map(([t, , , simbol, pips, R, exitTime, masuk, sl, keluar, arah, quoteUsd]) => ({
+          t,
+          exit: exitTime && exitTime > t ? exitTime : t,
+          simbol, pips, R, masuk, sl, keluar, arah, quoteUsd, risk,
+          saldo: d.mode === 'saldo',
+          komisi: d.komisiOn ? Math.abs(Number(d.komisiVal) || 0) : 0,
+          swapOn: Boolean(d.swapOn),
+          swapVal: isi(d.swapVal) ? Number(d.swapVal) || 0 : null
+        }));
+      }
+
+      // Hasil 1 trade, lot ditentukan dari saldo saat posisi dibuka
+      function isiTrade(x, dasar) {
+        const uangRisk = Math.max(dasar, 0) * x.risk;
+        const sp = spekPair(x.simbol);
+        const kurs = sp && x.masuk > 0 ? kursUsd(sp, x.sl, x.quoteUsd) : null;
+        // File lama tidak menyimpan harga: lot, komisi, swap tidak bisa dihitung
+        if (!kurs) return { p: sen(uangRisk * x.R), lot: 0, komisi: 0, swap: 0, lama: 1, min: 0 };
+        if (!uangRisk) return { p: 0, lot: 0, komisi: 0, swap: 0, lama: 0, min: 0 };
+        const raw = uangRisk / (Math.abs(x.masuk - x.sl) * sp.kontrak * kurs);
+        const lot = lotMt5(raw);
+        const kotor = sen((x.keluar - x.masuk) * x.arah * sp.kontrak * lot * kursUsd(sp, x.keluar, x.quoteUsd));
+        const komisi = sen(-x.komisi * lot);
+        let swap = 0;
+        if (x.swapOn) {
+          const tarif = x.swapVal ?? SWAP_PAIR[sp.kode]?.[x.arah > 0 ? 0 : 1] ?? 0;
+          swap = sen(tarif * lot * malamSwap(x.t, x.exit, sp.hari3));
+        }
+        return { p: sen(kotor + komisi + swap), lot, komisi, swap, lama: 0, min: raw < LOT.min ? 1 : 0 };
       }
 
       function hitung(list, modal) {
-        const urut = list.flatMap(persen).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+        const urut = list.flatMap(persen).sort((a, b) => String(a.t).localeCompare(String(b.t)));
         const hari = t => Date.parse(String(t).slice(0, 10).replaceAll('.', '-') + 'T00:00:00Z') / 864e5;
         let bal = modal,
           peak = modal,
           dd = 0,
-          peakDay = hari(urut[0][0]),
+          peakDay = hari(urut[0].t),
           ddDays = 0,
           cw = 0,
           cl = 0,
@@ -3379,18 +3433,15 @@
           ml = 0,
           w = 0,
           gp = 0,
-          gl = 0;
-        const MIN_LOT = 0.01;
-        const trx = urut.map(([t, r, saldo, , komisi = 0, swap = 0, exitTime = t, baseDep = modal, risk = 0.01]) => {
-          // Compound: return dikali saldo berjalan. Tetap: return dikali modal awal
-          // Kalkulasi lot minimum di backend dari saldo/modal dan risk % (tanpa UI / tanpa default lot)
-          const activeBal = saldo ? Math.max(bal, 0) : Math.max(modal, 0);
-          const denom = Math.max(baseDep || modal || 1, 1);
-          const rawLot = (activeBal * Math.max(risk || 0.01, 1e-6)) / Math.max(denom * 0.01, 1e-6);
-          const lot = Math.max(MIN_LOT, rawLot);
-          const feeScale = lot / Math.max(denom / Math.max(denom * 0.01, 1e-6), 1e-6);
-          const nights = swap !== 0 ? swapDays(t, exitTime) : 0;
-          const p = r * activeBal - (Math.abs(komisi) - swap * nights) * feeScale;
+          gl = 0,
+          totalLot = 0,
+          totalKomisi = 0,
+          totalSwap = 0,
+          lotMin = 0,
+          tanpaHarga = 0;
+        const trx = [];
+        let antre = []; // posisi yang masih terbuka
+        const tutup = ({ exit: t, p }) => {
           bal += p;
           ddDays = Math.max(ddDays, hari(t) - peakDay);
           if (bal >= peak) {
@@ -3410,8 +3461,23 @@
             cw = 0;
             ml = Math.max(ml, cl);
           }
-          return [t, p];
-        });
+          trx.push([t, p]);
+        };
+        const tutupSampai = batas => {
+          antre.sort((a, b) => a.exit.localeCompare(b.exit));
+          while (antre.length && antre[0].exit <= batas) tutup(antre.shift());
+        };
+        for (const x of urut) {
+          tutupSampai(x.t);
+          const h = isiTrade(x, x.saldo ? bal : modal);
+          totalLot += h.lot;
+          totalKomisi += h.komisi;
+          totalSwap += h.swap;
+          lotMin += h.min;
+          tanpaHarga += h.lama;
+          antre.push({ exit: x.exit, p: h.p });
+        }
+        tutupSampai('9999');
         const n = trx.length,
           laba = bal - modal;
         const bulan = {};
@@ -3420,7 +3486,7 @@
           bulan[k] = (bulan[k] || 0) + p;
         }
         const hasil = Object.values(bulan);
-        const daftarPips = urut.map(x => x[3]).filter(x => x != null);
+        const daftarPips = urut.map(x => x.pips).filter(x => x != null);
         const totalPips = daftarPips.length ? daftarPips.reduce((a, b) => a + b, 0) : null;
         const rataPips = daftarPips.length ? totalPips / daftarPips.length : null;
         return {
@@ -3428,7 +3494,12 @@
           rataPips,
           trx,
           ddDays,
-          mulai: trx[0][0],
+          totalLot,
+          totalKomisi,
+          totalSwap,
+          lotMin,
+          tanpaHarga,
+          mulai: urut[0].t,
           akhir: trx[n - 1][0],
           deposit: modal,
           laba,
@@ -3478,7 +3549,12 @@
         ['Total Pips', fmtAngka(d.totalPips), d.totalPips < 0 ? 'text-danger' : 'text-primary'],
         ['Average Pips', fmtAngka(d.rataPips), d.rataPips < 0 ? 'text-danger' : 'text-primary'],
         ['Profitable Month', d.bulanUntung, 'text-primary'],
-        ['Losing Month', d.bulanRugi, 'text-danger']
+        ['Losing Month', d.bulanRugi, 'text-danger'],
+        ['Total Lot', fmtAngka(d.totalLot)],
+        ['Total Komisi', uang(d.totalKomisi)],
+        ['Total Swap', uang(d.totalSwap)],
+        ['Trade Kena Min Lot', d.lotMin ?? '–'],
+        ['Tanpa Harga (upload ulang)', d.tanpaHarga ?? '–']
       ]
         .map(
           ([a, b, c = '']) =>
@@ -3642,7 +3718,7 @@
         const riskCard = cardRiskPct(file);
         const modeCard = cardMode(file);
         const hasCardFee = Boolean(btSwapOn[file]) || Boolean(btKomisiOn[file]);
-        const d = sim ? hitung([{ ...asli, deposit: depCard, risikoPersen: riskCard, mode: modeCard, swapOn: Boolean(btSwapOn[file]), swapVal: btSwapVal[file] ?? 0, komisiOn: Boolean(btKomisiOn[file]), komisiVal: btKomisiVal[file] ?? 0 }], depCard) : asli;
+        const d = sim ? hitung([{ ...asli, deposit: depCard, risikoPersen: riskCard, mode: modeCard, swapOn: Boolean(btSwapOn[file]), swapVal: btSwapVal[file] ?? '', komisiOn: Boolean(btKomisiOn[file]), komisiVal: btKomisiVal[file] ?? 0 }], depCard) : asli;
         const dBase = sim && hasCardFee ? hitung([{ ...asli, deposit: depCard, risikoPersen: riskCard, mode: modeCard, swapOn: false, swapVal: 0, komisiOn: false, komisiVal: 0 }], depCard) : null;
         const ddDays = sim ? d.ddDays : (asli.periodeDdHari ?? asli.ddHari ?? asli.maxDdDays ?? calcMaxDdDays(asli.kurva));
         btGraf[file]?.destroy();
@@ -3677,7 +3753,7 @@
 
         const panelOpen = Boolean(btSettingsOpen[file]);
         const draft = btDraft[file] || { mode: modeCard, start: btStartBalance[file] ?? '', risk: btRiskPct[file] ?? '', swapOn: Boolean(btSwapOn[file]), swapVal: btSwapVal[file] ?? '', komisiOn: Boolean(btKomisiOn[file]), komisiVal: btKomisiVal[file] ?? '' };
-        const settingsBtn = `<div class="relative shrink-0"><button type="button" class="bt-cfg ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer" title="Pengaturan kartu" aria-label="Pengaturan kartu" aria-expanded="${panelOpen ? 'true' : 'false'}"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button><div class="bt-settings-popover ${panelOpen ? '' : 'hidden'} absolute right-0 mt-2 w-[calc(100vw-3.5rem)] max-w-sm sm:w-96 z-30 ui-card p-4 shadow-xl space-y-4"><div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--line)"><p class="text-title font-bold">Pengaturan Strategi</p><span class="text-caption font-semibold text-muted truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</span></div><div class="space-y-2"><div class="space-y-1.5"><p class="text-small font-semibold text-muted uppercase tracking-wider">Mode Risiko</p><div class="grid grid-cols-2 gap-2"><button type="button" data-bt-mode="tetap" class="bt-mode-box text-body rounded-xl px-2 py-2 border transition cursor-pointer text-center ${draft.mode !== 'saldo' ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Fixed Risk</button><button type="button" data-bt-mode="saldo" class="bt-mode-box text-body rounded-xl px-2 py-2 border transition cursor-pointer text-center ${draft.mode === 'saldo' ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Compound</button></div></div><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(draft.start)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(draft.risk)}" placeholder="1" class="bt-risk-pct bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><div class="flex items-center gap-2"><button type="button" class="bt-swap-toggle flex-1 text-body rounded-xl px-3 py-2 border transition cursor-pointer text-left ${draft.swapOn ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Swap</button><label class="flex-1 text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="shrink-0">$</span><input type="number" step="any" value="${esc(draft.swapVal)}" placeholder="0" ${draft.swapOn ? '' : 'disabled'} class="bt-swap-val bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"></label></div><div class="flex items-center gap-2"><button type="button" class="bt-komisi-toggle flex-1 text-body rounded-xl px-3 py-2 border transition cursor-pointer text-left ${draft.komisiOn ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Komisi</button><label class="flex-1 text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="shrink-0">$</span><input type="number" min="0" step="any" value="${esc(draft.komisiVal)}" placeholder="0" ${draft.komisiOn ? '' : 'disabled'} class="bt-komisi-val bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"></label></div></div><div class="grid grid-cols-2 gap-2 pt-2 border-t" style="border-color:var(--line)"><button type="button" class="bt-cancel ui-subtle btn-ghost w-full px-2 py-2 text-center cursor-pointer">Batal</button><button type="button" class="bt-apply btn-primary w-full px-2 py-2 text-center cursor-pointer">Selesai</button></div></div></div>`;
+        const settingsBtn = `<div class="relative shrink-0"><button type="button" class="bt-cfg ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer" title="Pengaturan kartu" aria-label="Pengaturan kartu" aria-expanded="${panelOpen ? 'true' : 'false'}"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></button><div class="bt-settings-popover ${panelOpen ? '' : 'hidden'} absolute right-0 mt-2 w-[calc(100vw-3.5rem)] max-w-sm sm:w-96 z-30 ui-card p-4 shadow-xl space-y-4"><div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--line)"><p class="text-title font-bold">Pengaturan Strategi</p><span class="text-caption font-semibold text-muted truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</span></div><div class="space-y-2"><div class="space-y-1.5"><p class="text-small font-semibold text-muted uppercase tracking-wider">Mode Risiko</p><div class="grid grid-cols-2 gap-2"><button type="button" data-bt-mode="tetap" class="bt-mode-box text-body rounded-xl px-2 py-2 border transition cursor-pointer text-center ${draft.mode !== 'saldo' ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Fixed Risk</button><button type="button" data-bt-mode="saldo" class="bt-mode-box text-body rounded-xl px-2 py-2 border transition cursor-pointer text-center ${draft.mode === 'saldo' ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Compound</button></div></div><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Start Balance ($)</span><input type="number" min="0" step="any" value="${esc(draft.start)}" placeholder="${esc(+asli.deposit || 0)}" class="bt-start-bal bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><label class="text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="truncate">Risk / trade (%)</span><input type="number" min="0" max="100" step="0.1" value="${esc(draft.risk)}" placeholder="1" class="bt-risk-pct bg-transparent font-bold text-current outline-none w-28 text-right shrink-0"></label><div class="flex items-center gap-2"><button type="button" class="bt-swap-toggle flex-1 text-body rounded-xl px-3 py-2 border transition cursor-pointer text-left ${draft.swapOn ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Swap</button><label class="flex-1 text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="shrink-0">$</span><input type="number" step="any" value="${esc(draft.swapVal)}" placeholder="/lot/malam" ${draft.swapOn ? '' : 'disabled'} class="bt-swap-val bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"></label></div><div class="flex items-center gap-2"><button type="button" class="bt-komisi-toggle flex-1 text-body rounded-xl px-3 py-2 border transition cursor-pointer text-left ${draft.komisiOn ? 'font-semibold border-primary bg-primary text-on-primary' : 'font-medium border-line ui-subtle text-muted'}">Komisi</button><label class="flex-1 text-body font-medium text-muted flex items-center justify-between gap-2 ui-subtle rounded-xl px-3 py-2"><span class="shrink-0">$</span><input type="number" min="0" step="any" value="${esc(draft.komisiVal)}" placeholder="/lot" ${draft.komisiOn ? '' : 'disabled'} class="bt-komisi-val bg-transparent font-bold text-current outline-none w-full text-right min-w-0 disabled:opacity-40"></label></div></div><div class="grid grid-cols-2 gap-2 pt-2 border-t" style="border-color:var(--line)"><button type="button" class="bt-cancel ui-subtle btn-ghost w-full px-2 py-2 text-center cursor-pointer">Batal</button><button type="button" class="bt-apply btn-primary w-full px-2 py-2 text-center cursor-pointer">Selesai</button></div></div></div>`;
         const head = `<div class="pb-3 border-b space-y-2" style="border-color:var(--line)"><div class="flex items-center gap-2"><div class="flex flex-1 items-center gap-2.5 flex-wrap min-w-0"><p class="text-page font-bold tracking-tight truncate" style="--logo:28px">${
           cleanPair(asli.pasangan)
             ? cleanPair(asli.pasangan)
@@ -3995,7 +4071,12 @@
             if (peak > 0) dd = Math.max(dd, ((peak - bal) / peak) * 100);
             curve.push([end, +bal.toFixed(2)]);
             const exitTime = exitTimeOf(r);
-            trx.push([time, v, 0, s, pips, R, exitTime]); // [openTime, profit @risk 1%, lot (tidak dipakai), symbol, pips, R, exitTime]
+            const sp = spekPair(s);
+            if (!sp) throw new Error(`Simbol ${s} belum ada di tabel KONTRAK`);
+            const qCol = c('quote usd');
+            const quoteUsd = qCol >= 0 ? num(r[qCol]) || 0 : 0;
+            if (!kursUsd(sp, keluar, quoteUsd)) throw new Error(`${s}: isi kolom Quote USD (nilai 1 ${sp.quote} dalam USD)`);
+            trx.push([time, v, 0, s, pips, R, exitTime, masuk, sl, keluar, arah, quoteUsd]);
           }
 
           if (!n) throw new Error('Tidak ada transaksi tertutup (Buy/Sell)');
@@ -4036,12 +4117,12 @@
             }
             const wb = XLSX.utils.book_new();
             const templateRows = [
-              ['Open Time', 'Exit Time', 'Symbol', 'Type', 'Price In', 'SL Price', 'Exit Price'],
+              ['Open Time', 'Exit Time', 'Symbol', 'Type', 'Price In', 'SL Price', 'Exit Price', 'Quote USD'],
               ['2025.01.05 08:00:00', '2025.01.06 14:30:00', 'XAUUSD', 'buy', 2650, 2645, 2660],
               ['2025.01.08 10:15:00', '2025.01.08 18:00:00', 'XAUUSD', 'sell', 2670, 2675, 2675]
             ];
             const wsData = XLSX.utils.aoa_to_sheet(templateRows);
-            wsData['!cols'] = [22, 22, 14, 10, 14, 14, 14].map(wch => ({ wch }));
+            wsData['!cols'] = [22, 22, 14, 10, 14, 14, 14, 14].map(wch => ({ wch }));
             XLSX.utils.book_append_sheet(wb, wsData, 'Backtest');
 
             const guideRows = [
@@ -4052,7 +4133,8 @@
               ['Type', 'Ya', 'buy / sell', 'Hanya transaksi buy atau sell yang diproses.'],
               ['Price In', 'Ya', '2650', 'Harga entry.'],
               ['SL Price', 'Ya', '2645', 'Harga stop loss awal, bukan yang sudah digeser.'],
-              ['Exit Price', 'Ya', '2660', 'Harga keluar.']
+              ['Exit Price', 'Ya', '2660', 'Harga keluar.'],
+              ['Quote USD', 'Hanya cross/indeks non-USD', '0.0065', 'Nilai 1 unit mata uang quote dalam USD. Contoh EURJPY: 1 JPY = 0.0065 USD.']
             ];
             const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
             wsGuide['!cols'] = [{ wch: 16 }, { wch: 10 }, { wch: 24 }, { wch: 56 }];
