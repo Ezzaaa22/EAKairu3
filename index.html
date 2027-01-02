@@ -3213,10 +3213,7 @@
               ...(basePoints && basePoints.length
                 ? [
                     {
-                      pointRadius: 0,
-                      pointHoverRadius: 4,
-                      borderWidth: 1.5,
-                      borderDash: [5, 4],
+                      ...garis,
                       label: 'Tanpa Swap/Komisi',
                       data: basePoints.map(x => x[1]),
                       borderColor: warna('muted'),
@@ -3497,21 +3494,35 @@
           return;
         }
         const gabMode = gabModeVal || 'cards';
+        const isPortfolioMode = gabMode === 'start' || gabMode === 'saldo';
         const gabRiskN = Number(gabRiskVal);
         const hasGabRisk = gabRiskVal !== '' && Number.isFinite(gabRiskN) && gabRiskN > 0 && gabRiskN <= 100;
+        const rawDeposits = files.map(f => +btData[f].deposit || 0);
+        const sumRawDeposits = rawDeposits.reduce((a, b) => a + b, 0);
         const cardDeposits = files.map(f => cardStartBalance(f) || +btData[f].deposit || 0);
         const sumCardDeposits = cardDeposits.reduce((a, b) => a + b, 0);
-        const modalGab = (gabMode === 'start' || gabMode === 'saldo') ? modalSim() || sumCardDeposits : sumCardDeposits;
-        const listWithCardDep = files.map((f, idx) => ({
-          ...btData[f],
-          deposit: cardDeposits[idx] || +btData[f].deposit || 0,
-          risikoPersen: hasGabRisk ? gabRiskN : cardRiskPct(f),
-          mode: gabMode === 'saldo' ? 'saldo' : cardMode(f),
-          swapOn: gabSwapOn || Boolean(btSwapOn[f]),
-          swapVal: gabSwapOn ? gabSwapVal : (btSwapVal[f] ?? 0),
-          komisiOn: gabKomisiOn || Boolean(btKomisiOn[f]),
-          komisiVal: gabKomisiOn ? gabKomisiVal : (btKomisiVal[f] ?? 0)
-        }));
+        const modalGab = isPortfolioMode ? (modalSim() || sumRawDeposits) : sumCardDeposits;
+        const listWithCardDep = isPortfolioMode
+          ? files.map((f, idx) => ({
+              ...btData[f],
+              deposit: rawDeposits[idx] || +btData[f].deposit || 0,
+              risikoPersen: hasGabRisk ? gabRiskN : (Number(btData[f]?.risikoPersen) > 0 ? Number(btData[f].risikoPersen) : 1),
+              mode: gabMode === 'saldo' ? 'saldo' : 'tetap',
+              swapOn: gabSwapOn,
+              swapVal: gabSwapOn ? gabSwapVal : 0,
+              komisiOn: gabKomisiOn,
+              komisiVal: gabKomisiOn ? gabKomisiVal : 0
+            }))
+          : files.map((f, idx) => ({
+              ...btData[f],
+              deposit: cardDeposits[idx] || +btData[f].deposit || 0,
+              risikoPersen: hasGabRisk ? gabRiskN : cardRiskPct(f),
+              mode: cardMode(f),
+              swapOn: gabSwapOn || Boolean(btSwapOn[f]),
+              swapVal: gabSwapOn ? gabSwapVal : (btSwapVal[f] ?? 0),
+              komisiOn: gabKomisiOn || Boolean(btKomisiOn[f]),
+              komisiVal: gabKomisiOn ? gabKomisiVal : (btKomisiVal[f] ?? 0)
+            }));
         const g = hitung(listWithCardDep, modalGab);
         const hasGabFee = listWithCardDep.some(item => item.swapOn || item.komisiOn);
         const gBase = hasGabFee ? hitung(listWithCardDep.map(item => ({ ...item, swapOn: false, swapVal: 0, komisiOn: false, komisiVal: 0 })), modalGab) : null;
