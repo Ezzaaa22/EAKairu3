@@ -3550,11 +3550,8 @@
         ['Average Pips', fmtAngka(d.rataPips), d.rataPips < 0 ? 'text-danger' : 'text-primary'],
         ['Profitable Month', d.bulanUntung, 'text-primary'],
         ['Losing Month', d.bulanRugi, 'text-danger'],
-        ['Total Lot', fmtAngka(d.totalLot)],
         ['Total Komisi', uang(d.totalKomisi)],
         ['Total Swap', uang(d.totalSwap)],
-        ['Trade Kena Min Lot', d.lotMin ?? '–'],
-        ['Tanpa Harga (upload ulang)', d.tanpaHarga ?? '–']
       ]
         .map(
           ([a, b, c = '']) =>
