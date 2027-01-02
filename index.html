@@ -3359,9 +3359,10 @@
       function persen(d) {
         const risk = (Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : 1) / 100;
         const saldo = d.mode === 'saldo';
+        const baseDep = Number(d.deposit) > 0 ? Number(d.deposit) : 10000;
         const komisi = d.komisiOn ? (Number(d.komisiVal) || 0) : 0;
         const swap = d.swapOn ? (Number(d.swapVal) || 0) : 0;
-        return d.trx.map(([t, , , , pips, R, exitTime]) => [t, risk * R, saldo, pips, komisi, swap, exitTime || t]);
+        return d.trx.map(([t, , , , pips, R, exitTime]) => [t, risk * R, saldo, pips, komisi, swap, exitTime || t, baseDep]);
       }
 
       function hitung(list, modal) {
@@ -3379,11 +3380,12 @@
           w = 0,
           gp = 0,
           gl = 0;
-        const trx = urut.map(([t, r, saldo, , komisi = 0, swap = 0, exitTime = t]) => {
+        const trx = urut.map(([t, r, saldo, , komisi = 0, swap = 0, exitTime = t, baseDep = modal]) => {
           // Compound: return dikali saldo berjalan. Tetap: return dikali modal awal
-          // Komisi mengurangi profit per trade; swap dikali jumlah hari menginap sesuai tanda (+/-)
+          // Komisi & swap diskalakan dengan rasio modal/saldo agar tetap terasa saat saldo besar
+          const scale = saldo ? Math.max(bal, 0) / Math.max(baseDep || modal || 1, 1) : (modal / Math.max(baseDep || modal || 1, 1));
           const nights = swap !== 0 ? swapDays(t, exitTime) : 0;
-          const p = r * (saldo ? Math.max(bal, 0) : modal) - Math.abs(komisi) + swap * nights;
+          const p = r * (saldo ? Math.max(bal, 0) : modal) - (Math.abs(komisi) - swap * nights) * scale;
           bal += p;
           ddDays = Math.max(ddDays, hari(t) - peakDay);
           if (bal >= peak) {
