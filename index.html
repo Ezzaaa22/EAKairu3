@@ -711,6 +711,27 @@
     </style>
   </head>
   <body class="min-h-dvh bg-bg text-ink">
+    <div id="gate" class="fixed inset-0 bg-bg flex overflow-y-auto p-4" style="z-index: 55">
+      <div class="ui-card m-auto w-full max-w-sm p-6">
+        <form id="g-masuk" class="flex flex-col gap-4">
+          <h1 class="text-page font-bold">Masuk</h1>
+          <input id="g-email" type="email" autocomplete="username" placeholder="Alamat email" required class="w-full ui-subtle rounded-xl px-4 py-2" />
+          <input id="g-sandi" type="password" autocomplete="current-password" placeholder="Kata sandi" required class="w-full ui-subtle rounded-xl px-4 py-2" />
+          <button class="btn-primary px-4 py-2">Masuk</button>
+          <a href="#" id="g-lupa" class="text-small text-primary text-center hover:underline">Lupa atau ubah kata sandi?</a>
+        </form>
+        <form id="g-reset" class="flex flex-col gap-4" style="display: none">
+          <h1 class="text-page font-bold">Ubah kata sandi</h1>
+          <input id="g-email2" type="email" autocomplete="username" placeholder="Alamat email" required class="w-full ui-subtle rounded-xl px-4 py-2" />
+          <button type="button" id="g-minta" class="ui-subtle btn-ghost px-4 py-2">Kirim kode ke email</button>
+          <input id="g-kode" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="Kode 8 digit" required class="w-full ui-subtle rounded-xl px-4 py-2" />
+          <input id="g-baru" type="password" autocomplete="new-password" minlength="8" placeholder="Sandi baru" required class="w-full ui-subtle rounded-xl px-4 py-2" />
+          <input id="g-ulang" type="password" autocomplete="new-password" minlength="8" placeholder="Konfirmasi sandi baru" required class="w-full ui-subtle rounded-xl px-4 py-2" />
+          <button class="btn-primary px-4 py-2">Simpan sandi</button>
+          <a href="#" id="g-kembali" class="text-small text-primary text-center hover:underline">Kembali ke halaman masuk</a>
+        </form>
+      </div>
+    </div>
     <svg class="hidden">
       <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path
@@ -1102,7 +1123,9 @@
                       <th>Lot</th>
                       <th>Open</th>
                       <th>Close</th>
-                      <th>Profit</th>
+                      <th>Komisi</th>
+                      <th>Swap</th>
+                      <th>Net Profit</th>
                     </tr>
                   </thead>
                   <tbody id="hist-body"></tbody>
@@ -1166,7 +1189,7 @@
           </div>
           <input id="up-file" type="file" accept=".xlsx" multiple class="hidden" />
           <div id="up-form" class="shrink-0 flex flex-col gap-4">
-            <select id="up-visib" class="w-full ui-subtle rounded-xl px-4 py-2"><option value="private">Pribadi (hanya saya)</option><option value="public">Publik</option></select>
+            <select id="up-visib" style="display: none" class="w-full ui-subtle rounded-xl px-4 py-2"><option value="private">Pribadi (hanya saya)</option><option value="public">Publik</option></select>
             <div id="up-kode-box" class="flex flex-wrap gap-2"><input id="up-kode" inputmode="numeric" maxlength="8" placeholder="Kode 8 digit" class="min-w-0 flex-1 ui-subtle rounded-xl px-4 py-2" /><button type="button" id="up-minta" class="ui-subtle btn-ghost px-4 py-2">Minta kode</button></div>
           </div>
         </div>
@@ -1241,8 +1264,7 @@
     <script>
       const CFG = {
         url: 'https://aciduvgqgabvnsxsmjqj.supabase.co',
-        key: 'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x',
-        email: 'afrianfajar45@gmail.com'
+        key: 'sb_publishable_tX_zdQeSNqYDIEJ6YTK-NQ_Y1ytil4x'
       };
       const ukuran = nama => parseInt(getComputedStyle(document.documentElement).getPropertyValue('--fs-' + nama), 10);
       const FONT_FAMILY = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -1746,9 +1768,7 @@
         histN = 50;
         $('hist-card')?.classList.add('hidden');
         if ($('hist-body')) $('hist-body').innerHTML = '';
-        pilihan.clear();
-        files();
-        showToast('Berhasil keluar');
+        location.reload();
       }
       function closeSettingsModal() {
         $('settings-modal').classList.add('hidden');
@@ -1849,7 +1869,11 @@
         return activeAccount;
       }
       const get = async path => {
-        const r = await fetch(CFG.url + '/rest/v1/' + path, { headers: { apikey: CFG.key } });
+        const r = await fetch(CFG.url + '/rest/v1/' + path, { headers: { apikey: CFG.key, Authorization: 'Bearer ' + token } });
+        if (r.status === 401) {
+          sessionStorage.clear();
+          location.reload();
+        }
         if (!r.ok) throw r.status;
         return r.json();
       };
@@ -2820,7 +2844,7 @@
         }
 
         if (!histList.length) {
-          tbody.innerHTML = '<tr><td colspan="7" class="m">Belum ada riwayat transaksi.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" class="m">Belum ada riwayat transaksi.</td></tr>';
           return;
         }
 
@@ -2836,6 +2860,8 @@
       <td>${esc(n(r.volume ?? r.lots, 2))}</td>
       <td>${esc(n(r.open_price))}</td>
       <td>${esc(n(r.close_price))}</td>
+      <td>${esc(money(num(r.commission) + num(r.fee)))}</td>
+      <td>${esc(money(num(r.swap)))}</td>
       <td class="${cls(p)} font-bold">${esc(money(p))}</td>
     </tr>`;
           })
@@ -2870,11 +2896,11 @@
         const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', {
           method: 'POST',
           headers: { apikey: CFG.key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: CFG.email, password: inp.value })
+          body: JSON.stringify({ email: '', password: inp.value })
         });
         if (!r.ok) {
           shakeWrongPassword();
-          return showToast('Kata sandi salah.');
+          return showToast('Email atau kata sandi salah.');
         }
         token = (await r.json()).access_token;
         sessionStorage.setItem('t', token);
@@ -3467,7 +3493,7 @@
                 .map(p => namaPair(p, true))
                 .join(' ')
             : '–'
-        }</p>${publik(file) ? '<span class="shrink-0 text-ink" title="Publik" aria-label="Publik" role="img"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>' : '<span class="shrink-0 text-primary" title="Pribadi" aria-label="Pribadi" role="img"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></span>'}<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeCard === 'saldo' ? 'Compound' : 'Fixed Risk'}</span>${riskCard > 0 ? `<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-primary-soft text-primary shrink-0">Risk ${riskCard}%</span>` : ''}</div>${settingsBtn}<button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
+        }</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeCard === 'saldo' ? 'Compound' : 'Fixed Risk'}</span>${riskCard > 0 ? `<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-primary-soft text-primary shrink-0">Risk ${riskCard}%</span>` : ''}</div>${settingsBtn}<button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
         // Kecil: ringkasan + chart. Besar: chart kiri + statistik kanan, sama seperti kartu gabungan
         box.innerHTML =
           head +
@@ -3592,6 +3618,7 @@
       switchPage('overview');
       requestAnimationFrame(syncPageScrollLock);
       renderAuthButton();
+      if (token) {
       files();
       loadHist();
       const run = (f, ms) => {
@@ -3607,6 +3634,7 @@
       run(history, 60000);
       initAccountRealtime();
       run(live, 5000);
+      }
     </script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script>
@@ -3964,6 +3992,65 @@
             showToast(e.message);
           }
           $('up-minta').disabled = false;
+        };
+      })();
+    </script>
+  <script>
+      (() => {
+        const el = id => document.getElementById(id);
+        const post = async (path, body) => {
+          const r = await fetch(CFG.url + path, { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || j.msg || 'Gagal (' + r.status + ')');
+          return j;
+        };
+        const simpan = j => {
+          token = j.access_token;
+          sessionStorage.setItem('t', token);
+          sessionStorage.setItem('rt', j.refresh_token);
+        };
+        const pindah = reset => {
+          el('g-masuk').style.display = reset ? 'none' : '';
+          el('g-reset').style.display = reset ? '' : 'none';
+        };
+        if (token) {
+          el('gate').remove();
+          setInterval(() => {
+            post('/auth/v1/token?grant_type=refresh_token', { refresh_token: sessionStorage.getItem('rt') }).then(simpan).catch(() => {});
+          }, 45 * 60000);
+          return;
+        }
+        el('g-lupa').onclick = e => { e.preventDefault(); pindah(true); };
+        el('g-kembali').onclick = e => { e.preventDefault(); pindah(false); };
+        el('g-masuk').onsubmit = async e => {
+          e.preventDefault();
+          try {
+            simpan(await post('/auth/v1/token?grant_type=password', { email: el('g-email').value.trim(), password: el('g-sandi').value }));
+            location.reload();
+          } catch {
+            showToast('Email atau kata sandi salah.');
+          }
+        };
+        el('g-minta').onclick = async () => {
+          if (!el('g-email2').value || !el('g-email2').checkValidity()) return showToast('Isi alamat email dulu.');
+          try {
+            sessionStorage.setItem('kodeId', (await post('/functions/v1/smooth-function', { aksi: 'minta', email: el('g-email2').value.trim() })).id);
+            showToast('Jika email benar, kode sudah dikirim.');
+          } catch (err) {
+            showToast(err.message);
+          }
+        };
+        el('g-reset').onsubmit = async e => {
+          e.preventDefault();
+          if (el('g-baru').value !== el('g-ulang').value) return showToast('Konfirmasi sandi tidak sama.');
+          try {
+            await post('/functions/v1/smooth-function', { id: sessionStorage.getItem('kodeId'), kode: el('g-kode').value, sandi: el('g-baru').value });
+            e.target.reset();
+            pindah(false);
+            showToast('Kata sandi diubah. Silakan masuk.');
+          } catch (err) {
+            showToast(err.message);
+          }
         };
       })();
     </script>
