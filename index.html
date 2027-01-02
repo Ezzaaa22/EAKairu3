@@ -829,8 +829,8 @@
                   <div class="mt-1">
                     <p id="balance" class="text-display font-bold tracking-tight">-</p>
                   </div>
-                  <div class="flex flex-wrap items-center gap-2 mt-1.5">
-                    <div id="floating" class="text-title font-semibold empty:hidden"></div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1">
+                    <div id="floating" class="empty:hidden"></div>
                     <span id="week" class="hidden"></span>
                   </div>
                 </div>
@@ -849,7 +849,7 @@
                       <p id="count-num" class="text-body sm:text-title font-bold mt-0.5 truncate">0</p>
                     </div>
                   </div>
-                  <div id="pair-perf" class="grid grid-cols-3 gap-2 empty:hidden" aria-label="Performa pair"></div>
+                  <div id="pair-perf" class="flex flex-wrap items-center gap-2 empty:hidden" aria-label="Performa pair"></div>
                   <div class="flex flex-wrap items-center gap-2">
                     <button onclick="switchPage('control')" class="btn-primary px-3.5 py-2">Analisis Lab</button>
                     <button onclick="switchPage('performance')" class="ui-subtle btn-ghost px-3.5 py-2">Lihat Performance</button>
@@ -1926,12 +1926,12 @@
         const fresh = Boolean(acc && hbDt && Date.now() - hbDt.getTime() < 60000);
         const p = fresh && Array.isArray(acc.positions) ? acc.positions : [];
         const labelAcc = acc ? `${acc.broker_server} #${acc.account_login}` : 'Belum ada akun aktif';
-        const floatVal = p.length ? p.reduce((a, x) => a + num(x.pnl), 0) : null;
-        $('floating').innerHTML = floatVal !== null
+        const floatVal = p.reduce((a, x) => a + num(x.pnl), 0);
+        $('floating').innerHTML = p.length
           ? `<span class="badge mt-0 ${cls(floatVal)}">${money(floatVal)}</span>`
           : fresh
             ? ''
-            : '<span class="m">Floating terputus</span>';
+            : '<span class="badge mt-0 text-muted" style="background:var(--subtle)">Floating terputus</span>';
         $('account').textContent = labelAcc;
         const hbEl = $('heartbeat-text');
         const statusLabel = fresh ? 'Live' : 'Offline';
@@ -2244,7 +2244,7 @@
                 .slice(0, 3)
                 .map(([s, persen]) => {
                   const warnaPair = persen < 0 ? 'text-danger' : 'text-primary';
-                  return `<span class="ui-subtle min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 rounded-xl px-1.5 py-[7px] text-body font-medium tabular-nums whitespace-nowrap">${namaPair(s)}<span class="font-bold ${warnaPair}">${persen < 0 ? '▼' : '▲'} ${Math.abs(persen).toFixed(2)}%</span></span>`;
+                  return `<span class="ui-subtle inline-flex items-center justify-center gap-x-1.5 rounded-xl px-2.5 py-[7px] text-body font-medium tabular-nums whitespace-nowrap w-fit">${namaPair(s)}<span class="font-bold ${warnaPair}">${persen < 0 ? '▼' : '▲'} ${Math.abs(persen).toFixed(2)}%</span></span>`;
                 })
                 .join('')
             : '';
