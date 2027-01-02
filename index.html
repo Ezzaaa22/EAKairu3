@@ -3343,12 +3343,25 @@
       const modalSim = () => Math.max(0, +$('sim-modal').value || 0);
 
       // Return tiap trade = risk% x R (default risk 1%). Compounding dilakukan di hitung()
+      function swapDays(openTime, exitTime) {
+        const parseDay = t => {
+          if (!t) return null;
+          const m = String(t).trim().match(/^(\d{4})[.\/\-](\d{1,2})[.\/\-](\d{1,2})/);
+          if (!m) return null;
+          return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5;
+        };
+        const d0 = parseDay(openTime);
+        const d1 = parseDay(exitTime);
+        if (d0 == null || d1 == null) return 1;
+        return Math.max(0, Math.round(d1 - d0));
+      }
+
       function persen(d) {
         const risk = (Number(d.risikoPersen) > 0 ? Number(d.risikoPersen) : 1) / 100;
         const saldo = d.mode === 'saldo';
         const komisi = d.komisiOn ? (Number(d.komisiVal) || 0) : 0;
         const swap = d.swapOn ? (Number(d.swapVal) || 0) : 0;
-        return d.trx.map(([t, , , , pips, R]) => [t, risk * R, saldo, pips, komisi, swap]);
+        return d.trx.map(([t, , , , pips, R, exitTime]) => [t, risk * R, saldo, pips, komisi, swap, exitTime || t]);
       }
 
       function hitung(list, modal) {
@@ -3366,10 +3379,11 @@
           w = 0,
           gp = 0,
           gl = 0;
-        const trx = urut.map(([t, r, saldo, , komisi = 0, swap = 0]) => {
+        const trx = urut.map(([t, r, saldo, , komisi = 0, swap = 0, exitTime = t]) => {
           // Compound: return dikali saldo berjalan. Tetap: return dikali modal awal
-          // Komisi mengurangi profit per trade; swap dijumlahkan sesuai tanda (+/-)
-          const p = r * (saldo ? Math.max(bal, 0) : modal) - Math.abs(komisi) + swap;
+          // Komisi mengurangi profit per trade; swap dikali jumlah hari menginap sesuai tanda (+/-)
+          const nights = swap !== 0 ? swapDays(t, exitTime) : 0;
+          const p = r * (saldo ? Math.max(bal, 0) : modal) - Math.abs(komisi) + swap * nights;
           bal += p;
           ddDays = Math.max(ddDays, hari(t) - peakDay);
           if (bal >= peak) {
@@ -3902,6 +3916,8 @@
 
           // Urutkan menurut waktu, supaya kurva, drawdown, dan menang/kalah beruntun benar
           const timeOf = r => waktu(r[c('open time')]);
+          const exitCol = normH.findIndex(k => k === 'exit time' || k === 'close time');
+          const exitTimeOf = r => (exitCol >= 0 ? waktu(r[exitCol]) : '') || timeOf(r);
           const isTrade = r =>
             ['buy', 'sell'].includes(
               String(r[c('type')] || '')
@@ -3971,7 +3987,8 @@
             peak = Math.max(peak, bal);
             if (peak > 0) dd = Math.max(dd, ((peak - bal) / peak) * 100);
             curve.push([end, +bal.toFixed(2)]);
-            trx.push([time, v, 0, s, pips, R]); // [waktu, profit @risk 1%, lot (tidak dipakai), symbol, pips, R]
+            const exitTime = exitTimeOf(r);
+            trx.push([time, v, 0, s, pips, R, exitTime]); // [openTime, profit @risk 1%, lot (tidak dipakai), symbol, pips, R, exitTime]
           }
 
           if (!n) throw new Error('Tidak ada transaksi tertutup (Buy/Sell)');
@@ -4012,17 +4029,18 @@
             }
             const wb = XLSX.utils.book_new();
             const templateRows = [
-              ['Open Time', 'Symbol', 'Type', 'Price In', 'SL Price', 'Exit Price'],
-              ['2025.01.05 08:00:00', 'XAUUSD', 'buy', 2650, 2645, 2660],
-              ['2025.01.08 10:15:00', 'XAUUSD', 'sell', 2670, 2675, 2675]
+              ['Open Time', 'Exit Time', 'Symbol', 'Type', 'Price In', 'SL Price', 'Exit Price'],
+              ['2025.01.05 08:00:00', '2025.01.06 14:30:00', 'XAUUSD', 'buy', 2650, 2645, 2660],
+              ['2025.01.08 10:15:00', '2025.01.08 18:00:00', 'XAUUSD', 'sell', 2670, 2675, 2675]
             ];
             const wsData = XLSX.utils.aoa_to_sheet(templateRows);
-            wsData['!cols'] = [22, 14, 10, 14, 14, 14].map(wch => ({ wch }));
+            wsData['!cols'] = [22, 22, 14, 10, 14, 14, 14].map(wch => ({ wch }));
             XLSX.utils.book_append_sheet(wb, wsData, 'Backtest');
 
             const guideRows = [
               ['Kolom', 'Wajib', 'Format / Contoh', 'Keterangan'],
-              ['Open Time', 'Ya', '2025.01.05 08:00:00', 'Format YYYY.MM.DD HH:MM:SS agar terbaca parser.'],
+              ['Open Time', 'Ya', '2025.01.05 08:00:00', 'Waktu masuk posisi; format YYYY.MM.DD HH:MM:SS agar terbaca parser.'],
+              ['Exit Time', 'Disarankan', '2025.01.06 14:30:00', 'Waktu keluar posisi di sebelah Open Time untuk menghitung durasi swap.'],
               ['Symbol', 'Ya', 'XAUUSD', 'Nama pair/instrumen (dipakai untuk hitung nilai pip).'],
               ['Type', 'Ya', 'buy / sell', 'Hanya transaksi buy atau sell yang diproses.'],
               ['Price In', 'Ya', '2650', 'Harga entry.'],
