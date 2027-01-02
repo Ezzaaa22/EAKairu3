@@ -3158,7 +3158,7 @@
         }
       };
 
-      function grafik(canvas, points) {
+      function grafik(canvas, points, basePoints = null) {
         if (!window.Chart || !points.length) return;
         const tickCol = warna('muted');
         const baseBlue = warna('primary');
@@ -3209,7 +3209,23 @@
                 backgroundColor: peakFill,
                 fill: { target: 0, above: peakFill, below: 'transparent' },
                 tension: 0.35
-              }
+              },
+              ...(basePoints && basePoints.length
+                ? [
+                    {
+                      pointRadius: 0,
+                      pointHoverRadius: 4,
+                      borderWidth: 1.5,
+                      borderDash: [5, 4],
+                      label: 'Tanpa Swap/Komisi',
+                      data: basePoints.map(x => x[1]),
+                      borderColor: warna('muted'),
+                      backgroundColor: warna('muted'),
+                      fill: false,
+                      tension: 0.35
+                    }
+                  ]
+                : [])
             ]
           },
           options: {
@@ -3223,7 +3239,7 @@
                 displayColors: false,
                 titleFont: { family: FONT_FAMILY, size: ukuran('small') },
                 bodyFont: { family: FONT_FAMILY, size: ukuran('body') },
-                filter: item => item.datasetIndex === 0,
+                filter: item => item.datasetIndex !== 1,
                 callbacks: {
                   title: items => (items[0] ? tgl(items[0].label) : ''),
                   label: c => c.dataset.label + ': ' + money(c.parsed.y)
@@ -3477,7 +3493,7 @@
             bulanUntung: '–',
             bulanRugi: '–'
           };
-          box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.length ? esc(list[0].nama || files[0]) + ' + ...' : 'Belum ada gabungan aktif'}</p><p class="m">– sampai –</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div><div class="lg:col-span-6">${heroStat(kosong, 0, 'Net Profit Gabungan')}</div></div>`;
+          box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5">${list.length ? `<span class="px-2 py-0.5 rounded-md text-caption font-semibold bg-primary-soft text-primary">${esc(list[0].nama || files[0])}</span>` : `<span class="text-body font-semibold text-primary">Belum ada gabungan aktif</span>`}</div></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 px-4 flex items-center justify-center text-center border border-dashed rounded-xl text-body text-muted bt-chart-bg">Pilih minimal 2 strategi di menu pengaturan (pojok kanan atas) lalu klik Selesai.</div><div class="lg:col-span-6">${heroStat(kosong, 0, 'Net Profit Gabungan')}</div></div>`;
           return;
         }
         const gabMode = gabModeVal || 'cards';
@@ -3497,8 +3513,10 @@
           komisiVal: gabKomisiOn ? gabKomisiVal : (btKomisiVal[f] ?? 0)
         }));
         const g = hitung(listWithCardDep, modalGab);
-        box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-body font-semibold text-primary">${list.map((d, i) => esc(d.nama || files[i])).join(' + ')}</p><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(g, g.ddDays, 'Net Profit Gabungan')}</div></div>`;
-        gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx));
+        const hasGabFee = listWithCardDep.some(item => item.swapOn || item.komisiOn);
+        const gBase = hasGabFee ? hitung(listWithCardDep.map(item => ({ ...item, swapOn: false, swapVal: 0, komisiOn: false, komisiVal: 0 })), modalGab) : null;
+        box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5">${list.map((d, i) => `<span class="px-2 py-0.5 rounded-md text-caption font-semibold bg-primary-soft text-primary">${esc(d.nama || files[i])}</span>`).join('')}</div><p class="m">${hariBt(g.mulai)} sampai ${hariBt(g.akhir)}</p></div><div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(g, g.ddDays, 'Net Profit Gabungan')}</div></div>`;
+        gabChart = grafik(box.querySelector('canvas'), seri(g.deposit, g.trx), gBase ? seri(gBase.deposit, gBase.trx) : null);
       }
 
       let btBox = {},
@@ -3591,7 +3609,9 @@
         const depCard = cardStartBalance(file) || +asli.deposit;
         const riskCard = cardRiskPct(file);
         const modeCard = cardMode(file);
+        const hasCardFee = Boolean(btSwapOn[file]) || Boolean(btKomisiOn[file]);
         const d = sim ? hitung([{ ...asli, deposit: depCard, risikoPersen: riskCard, mode: modeCard, swapOn: Boolean(btSwapOn[file]), swapVal: btSwapVal[file] ?? 0, komisiOn: Boolean(btKomisiOn[file]), komisiVal: btKomisiVal[file] ?? 0 }], depCard) : asli;
+        const dBase = sim && hasCardFee ? hitung([{ ...asli, deposit: depCard, risikoPersen: riskCard, mode: modeCard, swapOn: false, swapVal: 0, komisiOn: false, komisiVal: 0 }], depCard) : null;
         const ddDays = sim ? d.ddDays : (asli.periodeDdHari ?? asli.ddHari ?? asli.maxDdDays ?? calcMaxDdDays(asli.kurva));
         btGraf[file]?.destroy();
         box.classList.add('relative');
@@ -3599,7 +3619,7 @@
         const iconSvg = kecil
           ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5h-4m4 0v-4m0 4l-5-5"/></svg>`
           : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m5 5L3 3m12 6V4h5m-5 5l6-6M9 15v5H4m5-5l-6 6m12-6v5h5m-5-5l6 6"/></svg>`;
-        const quickStat = `<div class="flex flex-wrap items-center gap-2 mt-2 text-small"><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Pips: <span class="${d.totalPips < 0 ? 'text-danger' : 'text-primary'}">${fmtAngka(d.totalPips)}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit: <span class="${(+d.laba || 0) < 0 ? 'text-danger' : 'text-primary'}">${d.laba == null ? '–' : money(+d.laba)}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Drawdown: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit Factor: ${fmtAngka(d.pf)}</span></div>`;
+        const quickStat = `<div class="flex flex-wrap items-center gap-2 text-small" style="margin:var(--card-gap) 0"><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Return: <span class="${(+d.imbal || 0) < 0 ? 'text-danger' : 'text-primary'}">${fmtAngka(d.imbal, '%')}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Drawdown: <span class="text-danger">${fmtAngka(d.dd, '%')}</span></span><span class="px-2 py-0.5 rounded-md bg-surface border border-line font-semibold">Profit Factor: ${fmtAngka(d.pf)}</span></div>`;
 
         let prev = +asli.deposit || 0;
         const trx = sim
@@ -3638,7 +3658,7 @@
         box.innerHTML =
           head +
           (kecil
-            ? `${quickStat}<div class="chart-aspect-16-9 rounded-xl p-2 bt-chart-bg" style="margin-top:var(--card-gap)"><canvas></canvas></div>`
+            ? `${quickStat}<div class="chart-aspect-16-9 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div>`
             : `<div class="grid grid-cols-1 lg:grid-cols-12 card-grid items-stretch" style="margin-top:var(--card-gap)"><div class="lg:col-span-6 self-stretch gab-chart-3-4 rounded-xl p-2 bt-chart-bg"><canvas></canvas></div><div class="lg:col-span-6">${heroStat(stat, ddDays)}</div></div>`);
         box.querySelector('.bt-zoom')?.addEventListener('click', () => toggleBt(file));
         const popEl = box.querySelector('.bt-settings-popover');
@@ -3687,7 +3707,7 @@
         box.querySelector('.bt-apply')?.addEventListener('click', () => applyBtSettings(file));
         box.querySelector('.bt-del')?.addEventListener('click', e => hapusBacktest(file, box, e.currentTarget));
         if (!token) box.querySelector('.bt-del')?.remove();
-        btGraf[file] = grafik(box.querySelector('canvas'), seri(+d.deposit || 0, trx));
+        btGraf[file] = grafik(box.querySelector('canvas'), seri(+d.deposit || 0, trx), dBase ? seri(+dBase.deposit || 0, dBase.trx) : null);
       }
 
       const tombolHapus = `<button type="button" class="bt-del ui-subtle p-1.5 rounded-lg text-muted hover:text-danger transition shrink-0" title="Hapus backtest" aria-label="Hapus backtest"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12M9 7V4h6v3"/></svg></button>`;
