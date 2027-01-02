@@ -247,12 +247,14 @@
         border-radius: 0;
       }
       .badge {
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
         padding: 2px 8px;
         border-radius: 6px;
         font-size: var(--fs-small);
         font-weight: 600;
-        margin-top: 8px;
+        line-height: 1.5;
+        margin-top: 0;
       }
       .badge.up {
         background: var(--primary-soft);
@@ -829,8 +831,8 @@
                   <div class="mt-1">
                     <p id="balance" class="text-display font-bold tracking-tight">-</p>
                   </div>
-                  <div class="flex flex-wrap items-center gap-2 mt-1">
-                    <div id="floating" class="empty:hidden"></div>
+                  <div class="flex flex-wrap items-center gap-2 mt-2">
+                    <span id="floating" class="hidden"></span>
                     <span id="week" class="hidden"></span>
                   </div>
                 </div>
@@ -1926,12 +1928,18 @@
         const fresh = Boolean(acc && hbDt && Date.now() - hbDt.getTime() < 60000);
         const p = fresh && Array.isArray(acc.positions) ? acc.positions : [];
         const labelAcc = acc ? `${acc.broker_server} #${acc.account_login}` : 'Belum ada akun aktif';
-        const floatVal = p.reduce((a, x) => a + num(x.pnl), 0);
-        $('floating').innerHTML = p.length
-          ? `<span class="badge mt-0 ${cls(floatVal)}">${money(floatVal)}</span>`
-          : fresh
-            ? ''
-            : '<span class="badge mt-0 text-muted" style="background:var(--subtle)">Floating terputus</span>';
+        const flEl = $('floating');
+        if (p.length) {
+          const flVal = p.reduce((a, x) => a + num(x.pnl), 0);
+          flEl.className = 'badge mt-0 ' + cls(flVal);
+          flEl.textContent = money(flVal);
+        } else if (fresh) {
+          flEl.className = 'hidden';
+          flEl.textContent = '';
+        } else {
+          flEl.className = 'badge mt-0 text-muted ui-subtle';
+          flEl.textContent = 'Floating terputus';
+        }
         $('account').textContent = labelAcc;
         const hbEl = $('heartbeat-text');
         const statusLabel = fresh ? 'Live' : 'Offline';
@@ -2105,7 +2113,7 @@
           $('week').className = 'hidden';
           $('c1').textContent = '';
           $('c2').textContent = '';
-          $('floating').innerHTML = '';
+          $('floating').className = 'hidden'; $('floating').textContent = '';
           $('pair-chart-empty').classList.remove('hidden');
           $('pair-chart-wrap').classList.add('hidden');
           $('pair-legend').innerHTML = '';
@@ -2244,7 +2252,7 @@
                 .slice(0, 3)
                 .map(([s, persen]) => {
                   const warnaPair = persen < 0 ? 'text-danger' : 'text-primary';
-                  return `<span class="ui-subtle inline-flex items-center justify-center gap-x-1.5 rounded-xl px-2.5 py-[7px] text-body font-medium tabular-nums whitespace-nowrap w-fit">${namaPair(s)}<span class="font-bold ${warnaPair}">${persen < 0 ? '▼' : '▲'} ${Math.abs(persen).toFixed(2)}%</span></span>`;
+                  return `<span class="ui-subtle inline-flex items-center gap-x-1.5 rounded-xl px-2.5 py-[7px] text-body font-medium tabular-nums whitespace-nowrap">${namaPair(s)}<span class="font-bold ${warnaPair}">${persen < 0 ? '▼' : '▲'} ${Math.abs(persen).toFixed(2)}%</span></span>`;
                 })
                 .join('')
             : '';
