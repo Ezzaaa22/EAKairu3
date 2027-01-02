@@ -948,7 +948,7 @@
                   <h3 class="text-title font-bold">Upload Backtest</h3>
                   <p class="m mt-1">Tambahkan hasil backtest dari file Excel (.xlsx).</p>
                 </div>
-                <button type="button" id="up-btn" class="btn-primary px-4 py-2">Upload Backtest</button>
+                <div class="flex flex-wrap gap-3"><button type="button" id="up-tpl-btn" class="ui-subtle btn-ghost px-4 py-2">Unduh template</button><button type="button" id="up-btn" class="btn-primary px-4 py-2">Upload Backtest</button></div>
               </div>
               <div class="ui-card p-5 md:p-6 relative">
                 <div class="flex items-start justify-between gap-3 pb-4 border-b" style="border-color: var(--line)">
@@ -1155,32 +1155,23 @@
     ></nav>
 
     <!-- Modals & Toast -->
+    <style>#up-modal [hidden] { display: none !important; }</style>
     <div id="up-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="ui-card p-5 w-full max-w-md space-y-3 max-h-full overflow-y-auto">
-        <h3 class="text-title font-bold">Upload Backtest</h3>
-        <div id="up-form" class="space-y-3">
-          <button type="button" id="up-drop" class="w-full border border-dashed border-line rounded-xl px-4 py-8 text-body text-muted">
-            Tarik file .xlsx ke sini atau <span class="font-semibold text-primary">pilih file</span>
-          </button>
+      <div class="ui-card w-full max-w-md flex flex-col overflow-hidden" style="max-height: calc(100dvh - 2rem)">
+        <h3 class="text-title font-bold p-4 shrink-0">Upload Backtest</h3>
+        <div class="px-4 flex-1 min-h-0 overflow-y-auto flex flex-col gap-4">
+          <div id="up-drop" class="shrink-0 border border-dashed border-line rounded-xl p-4 flex flex-col gap-2 text-center">
+            <button type="button" id="up-pilih" class="w-full py-2 text-body text-muted">Tarik file .xlsx ke sini atau <span class="font-semibold text-primary">pilih file</span></button>
+            <div id="up-out" class="text-body text-left break-words flex flex-col gap-2 empty:hidden" aria-live="polite"></div>
+          </div>
           <input id="up-file" type="file" accept=".xlsx" multiple class="hidden" />
-          <button type="button" id="up-tpl-btn" class="text-small font-semibold text-primary hover:underline">Unduh template Excel</button>
-          <select id="up-visib" class="w-full ui-subtle rounded-xl px-3 py-2">
-            <option value="private">Pribadi (hanya saya)</option>
-            <option value="public">Publik</option>
-          </select>
-          <div id="up-kode-box" class="flex gap-2">
-            <input
-              id="up-kode"
-              inputmode="numeric"
-              maxlength="8"
-              placeholder="Kode 8 digit"
-              class="min-w-0 flex-1 ui-subtle rounded-xl px-3 py-2"
-            /><button type="button" id="up-minta" class="ui-subtle btn-ghost px-3.5 py-2">Minta kode</button>
+          <div id="up-form" class="shrink-0 flex flex-col gap-4">
+            <select id="up-visib" class="w-full ui-subtle rounded-xl px-4 py-2"><option value="private">Pribadi (hanya saya)</option><option value="public">Publik</option></select>
+            <div id="up-kode-box" class="flex flex-wrap gap-2"><input id="up-kode" inputmode="numeric" maxlength="8" placeholder="Kode 8 digit" class="min-w-0 flex-1 ui-subtle rounded-xl px-4 py-2" /><button type="button" id="up-minta" class="ui-subtle btn-ghost px-4 py-2">Minta kode</button></div>
           </div>
         </div>
-        <div id="up-out" class="text-body space-y-1 empty:hidden" aria-live="polite"></div>
-        <div class="flex justify-end gap-2">
-          <button type="button" id="up-batal" class="ui-subtle btn-ghost px-3.5 py-2">Batal</button>
+        <div class="flex justify-end gap-2 p-4 shrink-0">
+          <button type="button" id="up-batal" class="ui-subtle btn-ghost px-4 py-2">Batal</button>
           <button type="button" id="up-lanjut" class="btn-primary px-4 py-2 disabled:opacity-50" disabled>Lanjut</button>
         </div>
       </div>
@@ -2893,7 +2884,6 @@
 
       const enc = p => p.split('/').map(encodeURIComponent).join('/');
       const publik = f => f.startsWith('public/');
-      const judul = f => (publik(f) ? 'Data Publik' : 'Data Pribadi');
 
       async function files() {
         try {
@@ -2923,13 +2913,8 @@
           btData = {};
           btBox = {};
           $('bt').innerHTML = names.length ? '' : '<p class="m ui-card p-5">Belum ada hasil backtest.</p>';
-          let grup;
           await Promise.all(
             names.map(n => {
-              if (judul(n) !== grup) {
-                grup = judul(n);
-                $('bt').insertAdjacentHTML('beforeend', `<p class="text-title font-bold lg:col-span-2">${grup}</p>`);
-              }
               const box = document.createElement('div');
               box.className = 'ui-card p-5 lg:col-span-2';
               box.innerHTML = '<p class="m">Memuat…</p>';
@@ -3155,14 +3140,9 @@
         }
         wrap.innerHTML = '';
         const activeSet = gabOpen ? draftPilihan : pilihan;
-        let grup;
         [...keys]
           .sort((a, b) => publik(a) - publik(b))
           .forEach(file => {
-            if (judul(file) !== grup) {
-              grup = judul(file);
-              wrap.insertAdjacentHTML('beforeend', `<p class="w-full text-caption font-bold text-muted">${grup}</p>`);
-            }
             const d = btData[file],
               sim = bisaSim(d),
               on = activeSet.has(file);
@@ -3487,7 +3467,7 @@
                 .map(p => namaPair(p, true))
                 .join(' ')
             : '–'
-        }</p><span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeCard === 'saldo' ? 'Compound' : 'Fixed Risk'}</span>${riskCard > 0 ? `<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-primary-soft text-primary shrink-0">Risk ${riskCard}%</span>` : ''}</div>${settingsBtn}<button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
+        }</p>${publik(file) ? '<span class="shrink-0 text-ink" title="Publik" aria-label="Publik" role="img"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>' : '<span class="shrink-0 text-primary" title="Pribadi" aria-label="Pribadi" role="img"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg></span>'}<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-subtle text-muted shrink-0">${modeCard === 'saldo' ? 'Compound' : 'Fixed Risk'}</span>${riskCard > 0 ? `<span class="px-2 py-0.5 rounded-full text-caption font-semibold bg-primary-soft text-primary shrink-0">Risk ${riskCard}%</span>` : ''}</div>${settingsBtn}<button type="button" class="bt-zoom ui-subtle hover:border-primary p-1.5 rounded-lg text-muted hover:text-current transition shrink-0 cursor-pointer">${iconSvg}</button>${tombolHapus}</div><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="m shrink-0">${hariBt(asli.mulai)} – ${hariBt(asli.akhir)}</p><p class="text-body font-semibold text-primary truncate">${esc(asli.nama || file.replace(/\.json$/i, ''))}</p></div></div>`;
         // Kecil: ringkasan + chart. Besar: chart kiri + statistik kanan, sama seperti kartu gabungan
         box.innerHTML =
           head +
@@ -3840,7 +3820,6 @@
 
         const input = $('up-file'),
           out = $('up-out'),
-          drop = $('up-drop'),
           lanjut = $('up-lanjut'),
           batal = $('up-batal'),
           modal = $('up-modal');
@@ -3885,7 +3864,7 @@
                   (token && btData[kunci(it)] ? ' (menimpa file lama)' : '')
               );
           }
-          $('up-form').hidden = konfirmasi;
+          $('up-form').hidden = $('up-pilih').hidden = konfirmasi;
           batal.textContent = konfirmasi ? 'Kembali' : 'Batal';
           lanjut.textContent = konfirmasi ? 'Ya, upload' : 'Lanjut';
           lanjut.disabled = sibuk || !items.some(it => it.res);
@@ -3949,7 +3928,7 @@
           modal.classList.remove('hidden');
           syncModalScrollLock();
         };
-        drop.onclick = () => input.click();
+        $('up-pilih').onclick = () => input.click();
         input.onchange = () => tambah(input.files);
         modal.ondragover = e => e.preventDefault();
         modal.ondrop = e => {
