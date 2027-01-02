@@ -1986,23 +1986,11 @@
         };
       }
 
-      function readCache(accKey) {
-        try {
-          const raw = sessionStorage.getItem('trades_cache:' + accKey);
-          if (!raw) return [];
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? parsed : [];
-        } catch {
-          return [];
-        }
+      // Tanpa cache browser: setiap halaman dibuka, data diambil utuh dari database
+      function readCache() {
+        return [];
       }
-
-      function writeCache(accKey, list) {
-        try {
-          if (list.length <= 5000) sessionStorage.setItem('trades_cache:' + accKey, JSON.stringify(list));
-        } catch {}
-      }
-
+      function writeCache() {}
       async function history() {
         const acc = activeAccount || (await fetchActiveAccount());
         let all = [];
@@ -2048,7 +2036,8 @@
         const s = `${acc ? `${acc.broker_server}:${acc.account_login}` : 'none'}|${all.length}|${lastRow?.id ?? ''}|${lastRow?.closed_at ?? ''}`;
         if (s !== sig) {
           sig = s;
-          rows = all;
+          // Credit/bonus kredit bukan bagian dari Balance MT5
+          rows = all.filter(r => String(r?.symbol || '').toUpperCase() !== 'CREDIT');
           if ($('bg-pnl-dist')) $('bg-pnl-dist').dataset.layoutSig = '';
           render();
           loadHist();
@@ -2076,7 +2065,7 @@
       });
 
       function render() {
-        trades = rows.filter(r => String(r?.symbol || '').toUpperCase() !== 'DEPOSIT');
+        trades = rows.filter(r => !['DEPOSIT', 'ADJUST'].includes(String(r?.symbol || '').toUpperCase()));
         if (!rows.length) {
           days = {};
           chart?.destroy();
@@ -2130,7 +2119,7 @@
         for (const r of rows) {
           const dt = parseDate(r.closed_at);
           if (!dt) continue;
-          const isDep = String(r?.symbol || '').toUpperCase() === 'DEPOSIT';
+          const isDep = ['DEPOSIT', 'ADJUST'].includes(String(r?.symbol || '').toUpperCase());
           const v = pnl(r),
             before = bal;
           bal += v;
@@ -2808,7 +2797,7 @@
         if (!acc?.broker_server || acc?.account_login == null) {
           return;
         }
-        const q = `ea_trades?select=*&symbol=neq.DEPOSIT&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}&order=closed_at.desc&limit=500`;
+        const q = `ea_trades?select=*&symbol=not.in.(DEPOSIT,CREDIT,ADJUST)&broker_server=eq.${encodeURIComponent(acc.broker_server)}&account_login=eq.${encodeURIComponent(acc.account_login)}&order=closed_at.desc&limit=500`;
         const res = await fetch(`${CFG.url}/rest/v1/${q}`, { headers: { apikey: CFG.key, Authorization: 'Bearer ' + token } });
         if (res.status === 401) {
           sessionStorage.clear();
