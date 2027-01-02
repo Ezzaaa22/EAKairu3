@@ -3362,7 +3362,7 @@
         const baseDep = Number(d.deposit) > 0 ? Number(d.deposit) : 10000;
         const komisi = d.komisiOn ? (Number(d.komisiVal) || 0) : 0;
         const swap = d.swapOn ? (Number(d.swapVal) || 0) : 0;
-        return d.trx.map(([t, , , , pips, R, exitTime]) => [t, risk * R, saldo, pips, komisi, swap, exitTime || t, baseDep]);
+        return d.trx.map(([t, , , , pips, R, exitTime]) => [t, risk * R, saldo, pips, komisi, swap, exitTime || t, baseDep, risk]);
       }
 
       function hitung(list, modal) {
@@ -3380,12 +3380,17 @@
           w = 0,
           gp = 0,
           gl = 0;
-        const trx = urut.map(([t, r, saldo, , komisi = 0, swap = 0, exitTime = t, baseDep = modal]) => {
+        const MIN_LOT = 0.01;
+        const trx = urut.map(([t, r, saldo, , komisi = 0, swap = 0, exitTime = t, baseDep = modal, risk = 0.01]) => {
           // Compound: return dikali saldo berjalan. Tetap: return dikali modal awal
-          // Komisi & swap diskalakan dengan rasio modal/saldo agar tetap terasa saat saldo besar
-          const scale = saldo ? Math.max(bal, 0) / Math.max(baseDep || modal || 1, 1) : (modal / Math.max(baseDep || modal || 1, 1));
+          // Kalkulasi lot minimum di backend dari saldo/modal dan risk % (tanpa UI / tanpa default lot)
+          const activeBal = saldo ? Math.max(bal, 0) : Math.max(modal, 0);
+          const denom = Math.max(baseDep || modal || 1, 1);
+          const rawLot = (activeBal * Math.max(risk || 0.01, 1e-6)) / Math.max(denom * 0.01, 1e-6);
+          const lot = Math.max(MIN_LOT, rawLot);
+          const feeScale = lot / Math.max(denom / Math.max(denom * 0.01, 1e-6), 1e-6);
           const nights = swap !== 0 ? swapDays(t, exitTime) : 0;
-          const p = r * (saldo ? Math.max(bal, 0) : modal) - (Math.abs(komisi) - swap * nights) * scale;
+          const p = r * activeBal - (Math.abs(komisi) - swap * nights) * feeScale;
           bal += p;
           ddDays = Math.max(ddDays, hari(t) - peakDay);
           if (bal >= peak) {
